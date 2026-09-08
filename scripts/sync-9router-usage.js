@@ -1,6 +1,11 @@
 #!/usr/bin/env bun
 /**
- * Sync ringkasan pemakaian token 30 hari dari DB 9Router ke Supabase.
+ * DEPRECATED — tidak lagi dipakai.
+ * Widget sidebar sekarang membaca OpenRouter Analytics API langsung via
+ * src/app/api/router-usage/route.ts (OPENROUTER_MANAGEMENT_KEY, cache 30 menit).
+ * File ini dipertahankan sebagai arsip; jangan jalankan via cron lagi.
+ *
+ * (Isi asli: sync ringkasan pemakaian token 30 hari dari DB 9Router ke Supabase.)
  *
  * Cara pakai:
  *   bun --env-file=.env.local scripts/sync-9router-usage.js [days]

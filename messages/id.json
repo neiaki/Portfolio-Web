@@ -156,7 +156,7 @@
     "done": "Selesai"
   },
   "widgets": {
-    "routerUsageTitle": "Penggunaan Router",
+    "routerUsageTitle": "Penggunaan OpenRouter",
     "routerUsageTokens": "token (30h)",
     "routerUsageCost": "biaya (30h)",
     "routerUsageRequests": "request",

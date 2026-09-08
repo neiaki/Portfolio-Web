@@ -157,7 +157,7 @@
     "done": "Done"
   },
   "widgets": {
-    "routerUsageTitle": "Router Usage",
+    "routerUsageTitle": "OpenRouter Usage",
     "routerUsageTokens": "tokens (30d)",
     "routerUsageCost": "cost (30d)",
     "routerUsageRequests": "requests",

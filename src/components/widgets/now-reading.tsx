@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpenText } from "lucide-react";
 
 type Book = {
   title: string;
@@ -28,7 +28,7 @@ export function NowReading() {
   return (
     <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-        <BookOpen className="h-4 w-4 text-primary" />
+        <BookOpenText className="h-4 w-4 text-primary" />
         Now Reading
       </div>
 
@@ -44,7 +44,7 @@ export function NowReading() {
           />
         ) : (
           <div className="h-16 w-11 rounded border border-border bg-muted shrink-0 flex items-center justify-center">
-            <BookOpen className="h-5 w-5 text-muted-foreground/40" />
+            <BookOpenText className="h-5 w-5 text-muted-foreground/40" />
           </div>
         )}
 

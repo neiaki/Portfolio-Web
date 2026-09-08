@@ -70,7 +70,9 @@ export default async function RootLayout({
           nonce={nonce}
           strategy="afterInteractive"
           dangerouslySetInnerHTML={{
-            __html: `if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js')`,
+            // SW hanya di production: di dev, cache-first SW menyajikan chunk
+            // Turbopack lama ("module factory is not available" setelah ganti import).
+            __html: `if('serviceWorker'in navigator&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'){navigator.serviceWorker.register('/sw.js')}else if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}`,
           }}
         />
         <a

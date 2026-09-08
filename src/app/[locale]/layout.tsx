@@ -47,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: "Febiyanto Rizki Qurbandi — Software Engineer",
       description: t("heroDesc"),
       creator: "@nateeki",
-      images: ["/opengraph-image"],
+      images: [`/api/og?title=Febiyanto+Rizki+Qurbandi&desc=Software+Engineer+%C2%B7+Linux+Enthusiast`],
     },
     alternates: {
       canonical: `${baseUrl}/${locale}`,
