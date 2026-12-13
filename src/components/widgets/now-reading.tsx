@@ -70,7 +70,7 @@ export function NowReading() {
           <div className="mt-1 flex items-center gap-2">
             <div className="flex-1 h-1 rounded-full bg-muted overflow-hidden">
               <div
-                className="h-full rounded-full bg-primary transition-all"
+                className="h-full rounded-full bg-primary transition-[width] duration-700"
                 style={{ width: `${BOOK.progress}%` }}
               />
             </div>

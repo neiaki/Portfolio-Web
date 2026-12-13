@@ -17,7 +17,7 @@ export function ScrollProgress() {
       const el = document.documentElement;
       const scrolled = el.scrollTop || document.body.scrollTop;
       const total = el.scrollHeight - el.clientHeight;
-      const ratio = total > 0 ? scrolled / total : 0;
+      const ratio = total > 0 ? Math.min(1, Math.max(0, scrolled / total)) : 0;
       if (barRef.current) {
         barRef.current.style.transform = `scaleX(${ratio})`;
       }

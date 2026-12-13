@@ -130,11 +130,12 @@ export function ShortcutModal() {
           ))}
         </div>
         <div className="flex items-center justify-between border-t border-border px-5 py-3">
-          <span className="text-xs text-muted-foreground">{tCommon("keyboardShortcuts")}</span>
+          <span id="shortcuts-toggle-label" className="text-xs text-muted-foreground">{tCommon("keyboardShortcuts")}</span>
           <button
             type="button"
             onClick={toggleShortcuts}
             aria-pressed={shortcutsDisabled}
+            aria-labelledby="shortcuts-toggle-label"
             className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
               shortcutsDisabled ? "justify-end border-primary bg-primary" : "justify-start border-border bg-muted"
             }`}

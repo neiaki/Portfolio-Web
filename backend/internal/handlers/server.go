@@ -327,6 +327,11 @@ func (r *statusRecorder) Write(b []byte) (int, error) {
 // writeJSON menulis value sebagai JSON. Kegagalan marshal (seharusnya
 // tidak terjadi) dibalas 500 generik.
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	// Default aman: respons JSON tanpa header eksplisit adalah no-store,
+	// bukan cacheable secara heuristik oleh shared cache mana pun.
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "no-store")
+	}
 	body, err := marshalJSON(v)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")

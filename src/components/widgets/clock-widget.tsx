@@ -14,8 +14,17 @@ export function ClockWidget() {
 
   useEffect(() => {
     setNow(getJakartaTime());
-    const id = setInterval(() => setNow(getJakartaTime()), 1000);
-    return () => clearInterval(id);
+    const id = setInterval(() => {
+      if (!document.hidden) setNow(getJakartaTime());
+    }, 1000);
+    const onVisible = () => {
+      if (!document.hidden) setNow(getJakartaTime());
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   if (!now) return null;

@@ -37,8 +37,9 @@ Isi semua di **Coolify UI → Environment / Secrets** (jangan hardcode di `docke
 
 ## Backend Go (service `api`)
 
-`docker-compose.yml` kini punya dua service: `web` (Next.js, satu-satunya yang
-dipublish) dan `api` (Go, port 8080 hanya di jaringan internal Docker).
+`docker-compose.yml` kini punya dua service: `web` (Next.js — satu-satunya yang
+terhubung ke domain/proxy Coolify, tanpa publish port ke host) dan `api` (Go,
+port 8080 hanya di jaringan internal Docker).
 Tidak ada variable baru yang wajib diisi di Coolify UI:
 
 - `BACKEND_API_URL` di compose memakai interpolasi `${BACKEND_API_URL-http://api:8080}`
@@ -54,6 +55,13 @@ Tidak ada variable baru yang wajib diisi di Coolify UI:
   kosong** di UI Coolify, lalu **rebuild + redeploy** service `web` (rewrite
   dibake saat build — restart saja tidak cukup). Tanpa perubahan kode.
 - Panduan lengkap: `backend/README.md`.
+- `TRUSTED_PROXY_CIDRS` (opsional, default compose `172.16.0.0/12`): CIDR proxy
+  yang header `X-Forwarded-For`-nya dihormati rate-limit Go. Kosongkan hanya
+  bila request publik langsung menyentuh service `api`.
+- **Kebutuhan VPS minimum:** build mengeksekusi `next build` di mesin yang sama —
+  siapkan **RAM 2 GB bebas (disarankan 4 GB) + swap 2 GB**, disk ±5 GB bebas
+  (image web ±950MB + cache build). Limit runtime di compose: web 1G, api 256M
+  (belum termasuk Coolify/Traefik di host yang sama).
 
 ## Catatan
 - `NEXT_PUBLIC_*` dieskspos ke browser → aman untuk key publik (anon/publishable).

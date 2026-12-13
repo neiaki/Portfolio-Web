@@ -67,7 +67,11 @@ export function CodeCopyInit() {
       });
 
       pre.addEventListener("mouseenter", () => { btn.style.opacity = "1"; });
-      pre.addEventListener("mouseleave", () => { btn.style.opacity = "0"; });
+      pre.addEventListener("mouseleave", () => {
+        if (document.activeElement !== btn) btn.style.opacity = "0";
+      });
+      btn.addEventListener("focus", () => { btn.style.opacity = "1"; });
+      btn.addEventListener("blur", () => { btn.style.opacity = "0"; });
       pre.appendChild(btn);
     });
   }, []);

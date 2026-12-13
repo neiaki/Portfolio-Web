@@ -375,6 +375,9 @@ function MarqueeRow({
   // Hanya set inline saat pause paksa (offscreen/sentuhan) — saat running
   // biarkan stylesheet menang, termasuk rule pause-on-hover.
   const [userPaused, setUserPaused] = useState(false);
+  const touchTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(touchTimerRef.current), []);
   const trackStyle =
     !inView || touchPaused || userPaused ? ({ animationPlayState: "paused" } as const) : undefined;
 
@@ -382,8 +385,18 @@ function MarqueeRow({
     <div
       ref={rowRef}
       className="marquee-hover-pause group relative flex gap-2 overflow-hidden"
-      onTouchStart={() => setTouchPaused(true)}
-      onTouchEnd={() => window.setTimeout(() => setTouchPaused(false), 1200)}
+      onTouchStart={() => {
+        window.clearTimeout(touchTimerRef.current);
+        setTouchPaused(true);
+      }}
+      onTouchEnd={() => {
+        window.clearTimeout(touchTimerRef.current);
+        touchTimerRef.current = window.setTimeout(() => setTouchPaused(false), 1200);
+      }}
+      onTouchCancel={() => {
+        window.clearTimeout(touchTimerRef.current);
+        setTouchPaused(false);
+      }}
     >
       <div className={`flex shrink-0 gap-2 ${cls}`} style={trackStyle}>
         {skills.map((s) => (
@@ -445,7 +458,7 @@ export function SkillsSection() {
   const [colored, setColored] = useState(false);
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-4 animate-in fade-in duration-200">
       {/* Header with toggle button */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2 flex-wrap">

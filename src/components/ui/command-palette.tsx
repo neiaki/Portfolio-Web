@@ -125,6 +125,7 @@ export function CommandPalette() {
       <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
 
       <Command
+        label={t("searchPlaceholder")}
         className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
         loop

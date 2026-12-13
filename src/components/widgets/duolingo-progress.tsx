@@ -65,7 +65,7 @@ export function DuolingoProgress() {
   const courseCount = useCountUp(data?.courses.length ?? 0, 1200, animStarted && !!data);
 
   return (
-    <section ref={sectionRef} className="flex flex-col gap-4">
+    <section ref={sectionRef} className="flex flex-col gap-4 animate-in fade-in duration-200">
       <div className="flex items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="https://cdn.simpleicons.org/duolingo/58cc02" className="h-5 w-5" alt="Duolingo" loading="lazy" decoding="async" />

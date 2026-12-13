@@ -79,8 +79,10 @@ export function BlogPageClient() {
             {TABS.map((tab) => (
               <button
                 key={tab.id}
+                id={`tab-${tab.id}`}
                 role="tab"
                 aria-selected={source === tab.id}
+                aria-controls={`panel-${tab.id}`}
                 onClick={() => setSource(tab.id)}
                 className={`flex items-center rounded-full px-5 py-1.5 text-sm font-medium transition-colors ${
                   source === tab.id
@@ -95,11 +97,13 @@ export function BlogPageClient() {
           </div>
         </div>
 
-        {source === "posts" ? (
-          <LocalBlogList locale={locale} />
-        ) : (
-          <BlogList source={source} />
-        )}
+        <div role="tabpanel" id={`panel-${source}`} aria-labelledby={`tab-${source}`}>
+          {source === "posts" ? (
+            <LocalBlogList locale={locale} />
+          ) : (
+            <BlogList source={source} />
+          )}
+        </div>
       </div>
     </MainLayout>
   );

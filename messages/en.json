@@ -1,11 +1,8 @@
 {
   "nav": {
-    "main": "Main",
     "home": "Home",
     "project": "Project",
     "blog": "Blog",
-    "application": "Application",
-    "ai": "Neki AI",
     "tools": "Tools",
     "certificates": "Certificates",
     "changelog": "Changelog",
@@ -15,7 +12,6 @@
     "language": "Language: English — switch to Bahasa Indonesia",
     "theming": "Theming",
     "donate": "Donate",
-    "contact": "Contact",
     "uses": "Uses",
     "navigation": "Navigation",
     "actions": "Actions",
@@ -43,16 +39,10 @@
     "donateDesc": "Support my work",
     "changelogDesc": "What's new",
     "mobileNavLabel": "Mobile navigation",
-    "mainNavigation": "Main navigation"
+    "mainNavigation": "Main navigation",
+    "sidebarLabel": "Sidebar"
   },
   "sidebar": {
-    "openToWork": "Open to Work",
-    "darkMode": "Dark Mode",
-    "lightMode": "Light Mode",
-    "ip": "IP Address",
-    "browser": "Browser",
-    "location": "Location",
-    "projects": "Projects",
     "widgets": "Widgets"
   },
   "home": {
@@ -138,11 +128,6 @@
     "subtitle": "Useful utilities",
     "description": "Market conditions over the last 7 days — crypto, US stocks, and Indonesian stocks."
   },
-  "roadmap": {
-    "title": "Roadmap",
-    "subtitle": "What's being built",
-    "done": "Done"
-  },
   "widgets": {
     "routerUsageTitle": "OpenRouter Usage",
     "routerUsageTokens": "tokens (30d)",
@@ -152,7 +137,6 @@
     "routerUsageUpdated": "Synced"
   },
   "common": {
-    "loading": "Loading...",
     "error": "Something went wrong.",
     "retry": "Try again",
     "errorDesc": "An unexpected error occurred. Please try again.",
@@ -168,8 +152,6 @@
     "title": "Support My Work",
     "subtitle": "If you enjoy my work, consider buying me a coffee!",
     "donate": "Donate",
-    "saweria": "Trakteer",
-    "kofi": "Ko-fi",
     "saweriaDesc": "For Indonesian supporters — IDR via QRIS, GoPay, OVO, and bank transfer",
     "kofiDesc": "For international supporters — USD via credit card or PayPal",
     "whyTitle": "What your support helps with",
@@ -207,9 +189,6 @@
     "formSub": "I'll get back to you as soon as possible"
   },
   "footer": {
-    "connect": "Connect",
-    "tagline": "Software Engineer & 3D Artist",
-    "location": "Tangerang Selatan, Indonesia",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "allRights": "All rights reserved."

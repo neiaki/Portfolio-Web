@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata(locale, "/terms", locale === "id" ? "Ketentuan Layanan" : "Terms of Service", locale === "id" ? "Ketentuan layanan penggunaan situs portofolio ini." : "Terms of service for using this portfolio site.");
 }
 
-const UPDATED = "2026-05-20";
+const UPDATED = "2026-12-14";
 
 export default async function TermsPage({ params }: Props) {
   const { locale } = await params;

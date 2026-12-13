@@ -1,11 +1,8 @@
 {
   "nav": {
-    "main": "Utama",
     "home": "Beranda",
     "project": "Proyek",
     "blog": "Blog",
-    "application": "Aplikasi",
-    "ai": "Neki AI",
     "tools": "Tools",
     "certificates": "Sertifikat",
     "changelog": "Changelog",
@@ -14,7 +11,6 @@
     "language": "Bahasa: Indonesia — ganti ke English",
     "theming": "Tampilan",
     "donate": "Donasi",
-    "contact": "Kontak",
     "uses": "Uses",
     "navigation": "Navigasi",
     "actions": "Aksi",
@@ -43,16 +39,10 @@
     "changelogDesc": "Yang baru",
     "lightMode": "Mode Terang",
     "mobileNavLabel": "Navigasi seluler",
-    "mainNavigation": "Navigasi utama"
+    "mainNavigation": "Navigasi utama",
+    "sidebarLabel": "Bilah sisi"
   },
   "sidebar": {
-    "openToWork": "Buka untuk Kerja",
-    "darkMode": "Mode Gelap",
-    "lightMode": "Mode Terang",
-    "ip": "Alamat IP",
-    "browser": "Browser",
-    "location": "Lokasi",
-    "projects": "Proyek",
     "widgets": "Widget"
   },
   "home": {
@@ -138,11 +128,6 @@
     "subtitle": "Utilitas berguna",
     "description": "Kondisi market 7 hari terakhir — crypto, saham AS, dan saham Indonesia."
   },
-  "roadmap": {
-    "title": "Roadmap",
-    "subtitle": "Yang sedang dibangun",
-    "done": "Selesai"
-  },
   "widgets": {
     "routerUsageTitle": "Penggunaan OpenRouter",
     "routerUsageTokens": "token (30h)",
@@ -152,7 +137,6 @@
     "routerUsageUpdated": "Tersinkron"
   },
   "common": {
-    "loading": "Memuat...",
     "error": "Terjadi kesalahan.",
     "retry": "Coba lagi",
     "errorDesc": "Terjadi kesalahan tak terduga. Silakan coba lagi.",
@@ -168,8 +152,6 @@
     "title": "Dukung Karya Saya",
     "subtitle": "Jika kamu menikmati karya saya, pertimbangkan untuk mentraktir saya kopi!",
     "donate": "Donasi",
-    "saweria": "Trakteer",
-    "kofi": "Ko-fi",
     "saweriaDesc": "Untuk supporter Indonesia — IDR via QRIS, GoPay, OVO, transfer bank",
     "kofiDesc": "Untuk supporter internasional — USD via kartu kredit atau PayPal",
     "whyTitle": "Apa yang didukung donasimu",
@@ -207,9 +189,6 @@
     "formSub": "Saya akan membalasmu secepat mungkin"
   },
   "footer": {
-    "connect": "Terhubung",
-    "tagline": "Software Engineer & 3D Artist",
-    "location": "Tangerang Selatan, Indonesia",
     "privacy": "Kebijakan Privasi",
     "terms": "Ketentuan Layanan",
     "allRights": "Hak cipta dilindungi."

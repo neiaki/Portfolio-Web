@@ -48,7 +48,7 @@ function StatCard({
   started?: boolean;
   decimals?: number;
 }) {
-  const animated = useCountUp(numericValue ?? 0, 1400, !!started && numericValue !== undefined, decimals);
+  const animated = useCountUp(numericValue ?? 0, 1200, !!started && numericValue !== undefined, decimals);
   const display = staticValue ?? `${decimals > 0 ? animated.toFixed(decimals) : animated}${suffix}`;
 
   return (
@@ -108,7 +108,7 @@ export function MonkeyTypeWidget() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="flex flex-col gap-4">
+    <section ref={sectionRef} className="flex flex-col gap-4 animate-in fade-in duration-200">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Keyboard className="h-4 w-4 text-primary" />

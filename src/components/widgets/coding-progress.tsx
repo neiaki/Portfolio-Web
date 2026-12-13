@@ -148,7 +148,7 @@ export function CodingProgress() {
   }, [t]);
 
   return (
-    <section ref={sectionRef} className="flex flex-col gap-4">
+    <section ref={sectionRef} className="flex flex-col gap-4 animate-in fade-in duration-200">
       <div className="flex items-center gap-2">
         <Code2 className="h-4 w-4 text-primary" />
         <h2 className="text-xl font-bold text-foreground">{t("codingProgressTitle")}</h2>

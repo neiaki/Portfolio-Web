@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { safeJsonLd } from "@/lib/utils";
-import { alternates, SITE_URL } from "@/lib/seo";
+import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
 import { ShortcutModal } from "@/components/ui/shortcut-modal";
 import type { Metadata } from "next";
 
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       type: "website",
       locale: locale === "id" ? "id_ID" : "en_US",
-      url: baseUrl,
+      url: canonicalUrl(locale, "/"),
       siteName: "Febiyanto Rizki Qurbandi",
       title: "Febiyanto Rizki Qurbandi — Software Engineer",
       description: t("heroDesc"),

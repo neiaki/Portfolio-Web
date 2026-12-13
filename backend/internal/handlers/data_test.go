@@ -434,3 +434,65 @@ func TestDriftGuardRepoConfigVsTS(t *testing.T) {
 		}
 	}
 }
+
+// Drift guard lanjutan: field sertifikat lain (issuer/tanggal) & identitas
+// repo config juga harus sama dengan sumber TS.
+func TestDriftGuardSertifikatFieldLainVsTS(t *testing.T) {
+	raw, err := os.ReadFile("../../../src/data/certificates.ts")
+	if err != nil {
+		t.Fatalf("baca certificates.ts: %v", err)
+	}
+	// thumbnail_url di TS memakai konstanta (AWS, GOOG, ...) — resolve dulu.
+	consts := map[string]string{}
+	for _, m := range regexp.MustCompile(`const\s+(\w+)\s*=\s*"([^"]+)"`).FindAllStringSubmatch(string(raw), -1) {
+		consts[m[1]] = m[2]
+	}
+	fields := []struct {
+		name   string
+		quoted bool
+		pick   func(Certificate) string
+	}{
+		{"issuer", true, func(c Certificate) string { return c.Issuer }},
+		{"issued_date", true, func(c Certificate) string { return c.IssuedDate }},
+		{"thumbnail_url", false, func(c Certificate) string {
+			if c.ThumbnailURL == nil {
+				return ""
+			}
+			return *c.ThumbnailURL
+		}},
+	}
+	for _, f := range fields {
+		var matches [][]string
+		if f.quoted {
+			matches = regexp.MustCompile(f.name+`:\s*"([^"]+)"`).FindAllStringSubmatch(string(raw), -1)
+		} else {
+			for _, m := range regexp.MustCompile(f.name+`:\s*([A-Za-z0-9_]+|"[^"]+")`).FindAllStringSubmatch(string(raw), -1) {
+				matches = append(matches, []string{m[0], consts[m[1]]})
+			}
+		}
+		if len(matches) != len(fallbackCertificates) {
+			t.Fatalf("%s: jumlah TS (%d) != Go (%d)", f.name, len(matches), len(fallbackCertificates))
+		}
+		for i, m := range matches {
+			if m[1] != f.pick(fallbackCertificates[i]) {
+				t.Errorf("%s sertifikat ke-%d drift: TS=%q Go=%q", f.name, i, m[1], f.pick(fallbackCertificates[i]))
+			}
+		}
+	}
+}
+
+func TestDriftGuardRepoIdentitasVsTS(t *testing.T) {
+	raw, err := os.ReadFile("../../../src/lib/github.ts")
+	if err != nil {
+		t.Fatalf("baca github.ts: %v", err)
+	}
+	names := regexp.MustCompile(`"([A-Za-z0-9_-]+)":\s*\{`).FindAllStringSubmatch(string(raw), -1)
+	if len(names) != len(repoConfigs) {
+		t.Fatalf("jumlah repo TS (%d) != Go (%d)", len(names), len(repoConfigs))
+	}
+	for i, m := range names {
+		if m[1] != repoConfigs[i].name {
+			t.Errorf("repo ke-%d drift: TS=%q Go=%q", i, m[1], repoConfigs[i].name)
+		}
+	}
+}

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: t("title"),
       description,
       type: "website",
-      images: [{ url: `/api/og?title=${encodeURIComponent(t("title"))}&desc=${encodeURIComponent(description)}&tag=Blog`, width: 1200, height: 630 }],
+      images: [{ url: `/api/og?title=${encodeURIComponent(t("title"))}&desc=${encodeURIComponent(description)}&tag=Blog`, width: 1200, height: 630, alt: t("title") }],
     },
     twitter: {
       card: "summary_large_image",

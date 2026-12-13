@@ -422,9 +422,11 @@ export function MarketDashboard({ locale }: { locale: string }) {
       const activeKeys = TAB_KEYS[tabRef.current];
       const rest = ALL_KEYS.filter((k) => !activeKeys.includes(k));
       // Semua endpoint mulai bersamaan (dedupe inflight); loading hanya
-      // menunggu tab aktif, sisanya mengisi saat tiba.
-      await Promise.all([loadKeys(activeKeys), loadKeys(rest)]);
+      // menunggu tab aktif selesai, sisanya mengisi saat tiba.
+      const restPromise = loadKeys(rest);
+      await loadKeys(activeKeys);
       if (active) setLoading(false);
+      void restPromise;
     })();
     // Skip refresh saat tab di background; refetch begitu tab terlihat lagi.
     const interval = setInterval(() => { if (!document.hidden) void loadKeys(ALL_KEYS); }, REFRESH_MS);
@@ -446,7 +448,10 @@ export function MarketDashboard({ locale }: { locale: string }) {
       return;
     }
     setLoading(true);
-    void loadKeys(keys).then(() => setLoading(false));
+    void loadKeys(keys).then(() => {
+      // Tab mungkin sudah berganti lagi sebelum load ini selesai.
+      if (tabRef.current === tab) setLoading(false);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
