@@ -68,7 +68,7 @@ export default async function RootLayout({
     >
       <head>
         <link rel="alternate" type="application/rss+xml" title="Febiyanto Rizki Qurbandi — Blog" href="/feed.xml" />
-        <style dangerouslySetInnerHTML={{ __html: `html.was-booted [data-loader]{display:none}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `html.was-booted [data-loader]{display:none}@keyframes loader-failsafe{to{opacity:0;visibility:hidden}}[data-loader]{animation:loader-failsafe .4s ease 4s forwards}` }} />
         <script
           nonce={nonce}
           suppressHydrationWarning

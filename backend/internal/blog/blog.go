@@ -182,9 +182,10 @@ func parseFrontmatter(fm string, meta *PostMeta) {
 			}
 			// tags kosong tanpa nilai = list block di baris berikutnya.
 		case "published":
-			// Semantik gray-matter/js-yaml: hanya boolean false (YAML 1.1:
-			// false|False|FALSE|no|No|NO|off|Off|OFF, tanpa quote) yang
-			// mematikan; string "false" ter-quote tetap true di versi TS.
+			// Semantik gray-matter/js-yaml (schema YAML 1.2 core): hanya
+			// boolean false|False|FALSE tanpa quote yang mematikan;
+			// "no"/"off" adalah string biasa di js-yaml (tetap published),
+			// dan string "false" ter-quote juga tetap true di versi TS.
 			meta.Published = parseYAMLBool(value, true)
 		}
 	}
@@ -205,9 +206,9 @@ func parseYAMLBool(value string, def bool) bool {
 		v = strings.TrimSpace(v[:idx])
 	}
 	switch v {
-	case "false", "False", "FALSE", "no", "No", "NO", "off", "Off", "OFF":
+	case "false", "False", "FALSE":
 		return false
-	case "true", "True", "TRUE", "yes", "Yes", "YES", "on", "On", "ON":
+	case "true", "True", "TRUE":
 		return true
 	default:
 		return def

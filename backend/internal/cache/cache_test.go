@@ -124,3 +124,25 @@ func TestCacheMengembalikanSalinanBukanAlias(t *testing.T) {
 		t.Errorf("mutasi hasil Get tidak boleh merusak isi cache, dapat %s", b2)
 	}
 }
+
+func TestFetchPanicFnTidakMeracuniKey(t *testing.T) {
+	c := New(nil)
+	// Panic pada pengisian pertama harus propagate ke pemanggil leader...
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("panic fn harus propagate ke pemanggil")
+			}
+		}()
+		_, _ = c.Fetch(context.Background(), "k", time.Minute, func(context.Context) ([]byte, error) {
+			panic("boom")
+		})
+	}()
+	// ...dan key TIDAK boleh menggantung: fetch berikutnya harus berjalan normal.
+	b, err := c.Fetch(context.Background(), "k", time.Minute, func(context.Context) ([]byte, error) {
+		return []byte("pulih"), nil
+	})
+	if err != nil || string(b) != "pulih" {
+		t.Errorf("setelah panic, key harus bisa diisi lagi: %s %v", b, err)
+	}
+}

@@ -80,6 +80,8 @@ func TestPublishedVarianYAML(t *testing.T) {
 		"d.mdx": false, // published: FALSE
 		"e.mdx": true,  // published: "false" (ter-quote = string, bukan boolean)
 		"f.mdx": false, // published: false # draft
+		"g.mdx": true,  // published: no (string di js-yaml, bukan boolean)
+		"h.mdx": true,  // published: off (string di js-yaml)
 	}
 	bodies := map[string]string{
 		"a.mdx": "published: true",
@@ -88,6 +90,8 @@ func TestPublishedVarianYAML(t *testing.T) {
 		"d.mdx": "published: FALSE",
 		"e.mdx": "published: \"false\"",
 		"f.mdx": "published: false # draft",
+		"g.mdx": "published: no",
+		"h.mdx": "published: off",
 	}
 	for name, body := range bodies {
 		writePost(t, dir, name, "---\ntitle: T\n"+body+"\n---\nisi\n")

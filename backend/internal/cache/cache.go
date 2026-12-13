@@ -10,6 +10,7 @@ package cache
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 )
@@ -134,28 +135,63 @@ func (c *Cache) Fetch(ctx context.Context, key string, ttl time.Duration, fn fun
 		c.mu.Unlock()
 		select {
 		case <-existing.done:
-			return existing.data, existing.err
+			return copyBytes(existing.data), existing.err
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
+	}
+	// Cek ulang memory di bawah lock: leader sebelumnya mungkin baru saja
+	// selesai mengisi antara Get kita dan lock ini (cegah hitungan ganda).
+	if mem, nowHit := c.memoryEntryLocked(key); nowHit {
+		c.mu.Unlock()
+		return mem, nil
 	}
 	leader := &call{done: make(chan struct{})}
 	c.inflight[key] = leader
 	c.mu.Unlock()
 
+	var data []byte
+	var err error
+	// Defer cleanup SELALU berjalan — termasuk saat fn panic — supaya key
+	// tidak pernah teracuni entri inflight yatim yang menggantung selamanya.
+	// Panic diteruskan ke pemanggil (middleware recover yang menangani),
+	// follower menerima err-nya lewat call.
+	defer func() {
+		r := recover()
+		if r != nil {
+			err = fmt.Errorf("cache fill panic: %v", r)
+			data = nil
+		}
+		c.mu.Lock()
+		leader.data = data
+		leader.err = err
+		delete(c.inflight, key)
+		c.mu.Unlock()
+		close(leader.done)
+		if r != nil {
+			panic(r)
+		}
+	}()
+
 	detached, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
-	data, err := fn(detached)
+	data, err = fn(detached)
 	cancel()
 	if err == nil {
 		c.Set(detached, key, data, ttl)
 	}
+	return copyBytes(data), err
+}
 
-	c.mu.Lock()
-	leader.data = data
-	leader.err = err
-	delete(c.inflight, key)
-	c.mu.Unlock()
-	close(leader.done)
-
-	return data, err
+// memoryEntryLocked membaca memory cache saja (tanpa DB). Dipakai untuk
+// recheck di bawah lock pada Fetch. Caller wajib memegang c.mu.
+func (c *Cache) memoryEntryLocked(key string) ([]byte, bool) {
+	e, ok := c.store[key]
+	if !ok {
+		return nil, false
+	}
+	if !time.Now().Before(e.expiresAt) {
+		delete(c.store, key)
+		return nil, false
+	}
+	return copyBytes(e.data), true
 }
