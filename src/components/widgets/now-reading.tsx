@@ -13,6 +13,9 @@ type Book = {
 
 export function NowReading() {
   const [book, setBook] = useState<Book | null>(null);
+  // Bila cover gagal dimuat (mis. diblokir CSP/network), tampilkan
+  // placeholder ikon — jangan ikon gambar rusak + teks alt yang terpotong.
+  const [coverError, setCoverError] = useState(false);
 
   useEffect(() => {
     fetch("/api/now-reading")
@@ -33,13 +36,14 @@ export function NowReading() {
       </div>
 
       <div className="flex gap-3">
-        {BOOK.cover ? (
+        {BOOK.cover && !coverError ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={BOOK.cover}
             alt={BOOK.title}
             loading="lazy"
             decoding="async"
+            onError={() => setCoverError(true)}
             className="h-16 w-11 rounded object-cover border border-border shrink-0"
           />
         ) : (

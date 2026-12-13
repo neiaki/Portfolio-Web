@@ -1,0 +1,88 @@
+// Backend Go untuk portfolio ini (pengganti src/app/api/** versi Next.js).
+//
+// Frontend tetap Next.js; di production/development request /api/*
+// di-rewrite oleh next.config.ts ke proses ini (env BACKEND_API_URL).
+// Lihat backend/README.md untuk panduan menjalankan & mengetes.
+//
+// Menjalankan secara lokal:
+//
+//	cd backend && go run ./cmd/server
+//
+// Proses otomatis membaca ../.env.local (file env yang sama dengan Next.js).
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"ekiportfolio/backend/internal/blog"
+	"ekiportfolio/backend/internal/cache"
+	"ekiportfolio/backend/internal/config"
+	"ekiportfolio/backend/internal/handlers"
+	"ekiportfolio/backend/internal/ratelimit"
+	"ekiportfolio/backend/internal/supabase"
+)
+
+func main() {
+	log.SetFlags(log.LstdFlags)
+
+	// Development lokal: muat .env dari folder saat ini & satu level di atas
+	// (repo root punya .env.local). Di production env berasal dari Docker/Coolify.
+	config.LoadDotEnv(".env.local", ".env", filepath.Join("..", ".env.local"), filepath.Join("..", ".env"))
+
+	cfg := config.Load()
+
+	supa := supabase.New(cfg, &http.Client{Timeout: 20 * time.Second})
+
+	// Lapisan persisten cache hanya aktif bila service role tersedia —
+	// persis seperti isAdminConfigured() di lib/api-cache.ts.
+	var persistent cache.PersistentStore
+	if supa.AdminConfigured() {
+		persistent = supa
+	}
+	c := cache.New(persistent)
+
+	limiter := ratelimit.New()
+	defer limiter.Close()
+
+	blogStore := blog.NewStore(filepath.Join(cfg.ContentDir, "blog"))
+
+	srv := handlers.New(cfg, supa, c, limiter, blogStore)
+
+	server := &http.Server{
+		Addr:              cfg.Addr(),
+		Handler:           srv.Mux(),
+		ReadHeaderTimeout: 5 * time.Second,
+		// Endpoint market bisa menunggu upstream sampai puluhan detik
+		// saat cache cold; beri ruang 60 dtk untuk menulis respons.
+		WriteTimeout: 60 * time.Second,
+		IdleTimeout:  120 * time.Second,
+	}
+
+	// Graceful shutdown: SIGTERM dari Docker/Coolify → selesaikan request.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		log.Printf("backend Go mendengarkan di %s (content=%s, supabase=%v)", cfg.Addr(), cfg.ContentDir, supa.Configured())
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("server berhenti: %v", err)
+		}
+	}()
+
+	<-ctx.Done()
+	log.Println("menerima sinyal berhenti, mematikan server...")
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("shutdown tidak bersih: %v", err)
+	}
+	os.Exit(0)
+}

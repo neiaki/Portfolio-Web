@@ -1,0 +1,362 @@
+package handlers
+
+import (
+	"encoding/base64"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"ekiportfolio/backend/internal/config"
+)
+
+// ---------------------------------------------------------------------
+// brilliant
+// ---------------------------------------------------------------------
+
+func brilliantServer(parts map[string]string) *Server {
+	return nil // diganti di bawah per-test via newTestServer + ubah cfg
+}
+
+func TestBrilliantValidDanHeaderCache(t *testing.T) {
+	srv := newTestServer(t, config.Config{
+		BrilliantStreak: "42", BrilliantTotalXP: "12500", BrilliantLessonsCompleted: "87",
+		BrilliantCoursesJSON: `[{"title":"Computer Science","progress":65}]`,
+	})
+	rec := do(t, srv, http.MethodGet, "/api/brilliant", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("status %d body=%s", rec.Code, rec.Body.String())
+	}
+	if cc := rec.Header().Get("Cache-Control"); !strings.Contains(cc, "s-maxage=300") {
+		t.Errorf("header cache brilliant salah: %q", cc)
+	}
+	got := decodeJSON[map[string]any](t, rec)
+	if got["streak"] != float64(42) || got["totalXp"] != float64(12500) {
+		t.Errorf("isi brilliant salah: %v", got)
+	}
+}
+
+func TestBrilliantInvalid503(t *testing.T) {
+	cases := []config.Config{
+		{BrilliantStreak: "abc", BrilliantTotalXP: "1", BrilliantLessonsCompleted: "1", BrilliantCoursesJSON: `[]`},
+		{BrilliantStreak: "10.5", BrilliantTotalXP: "1", BrilliantLessonsCompleted: "1", BrilliantCoursesJSON: `[]`},
+		{BrilliantStreak: "10", BrilliantTotalXP: "1", BrilliantLessonsCompleted: "1", BrilliantCoursesJSON: `[{"title":"X","progress":150}]`},
+		{BrilliantStreak: "10", BrilliantTotalXP: "1", BrilliantLessonsCompleted: "1", BrilliantCoursesJSON: `[{"title":"X","progress":50},{"invalid":true}]`},
+		{},
+	}
+	for i, cfg := range cases {
+		srv := newTestServer(t, cfg)
+		rec := do(t, srv, http.MethodGet, "/api/brilliant", nil, nil)
+		if rec.Code != 503 {
+			t.Errorf("kasus %d harus 503, dapat %d %s", i, rec.Code, rec.Body.String())
+		}
+		if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+			t.Errorf("kasus %d error harus no-store, dapat %q", i, cc)
+		}
+	}
+	_ = brilliantServer
+}
+
+// ---------------------------------------------------------------------
+// spotify
+// ---------------------------------------------------------------------
+
+func spotifyMock(t *testing.T, playing bool) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/api/token"):
+			wantAuth := "Basic " + base64.StdEncoding.EncodeToString([]byte("cid:secret"))
+			if r.Header.Get("Authorization") != wantAuth {
+				http.Error(w, "auth salah", 401)
+				return
+			}
+			if err := r.ParseForm(); err != nil || r.Form.Get("grant_type") != "refresh_token" || r.Form.Get("refresh_token") != "refresh123" {
+				http.Error(w, "form salah", 400)
+				return
+			}
+			_, _ = w.Write([]byte(`{"access_token":"tok123"}`))
+		case strings.Contains(r.URL.Path, "currently-playing"):
+			if !playing {
+				w.WriteHeader(204)
+				return
+			}
+			_, _ = w.Write([]byte(`{"is_playing":true,"progress_ms":1234,"item":{"name":"Lagu","duration_ms":200000,"artists":[{"name":"A"},{"name":"B"}],"album":{"name":"Alb","images":[{"url":"https://img/cover.jpg"}]},"external_urls":{"spotify":"https://open.spotify.com/track/1"}}}`))
+		case strings.Contains(r.URL.Path, "recently-played"):
+			_, _ = w.Write([]byte(`{"items":[{"track":{"name":"Lagu Lama","duration_ms":180000,"artists":[{"name":"C"}],"album":{"name":"Alb Lama","images":[{"url":"https://img/old.jpg"}]},"external_urls":{"spotify":"https://open.spotify.com/track/2"}}}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+}
+
+func spotifyCfg() config.Config {
+	return config.Config{SpotifyClientID: "cid", SpotifyClientSecret: "secret", SpotifyRefreshToken: "refresh123"}
+}
+
+func TestSpotifySedangDiputar(t *testing.T) {
+	mock := spotifyMock(t, true)
+	defer mock.Close()
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = mock.URL
+	srv.spotifyAPIBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/spotify", nil, nil)
+	got := decodeJSON[spotifyResponse](t, rec)
+	if !got.IsPlaying || !got.Configured || got.Title != "Lagu" || got.Artist != "A, B" {
+		t.Fatalf("spotify playing salah: %+v", got)
+	}
+	if got.Progress == nil || *got.Progress != 1234 || got.Duration == nil || *got.Duration != 200000 {
+		t.Errorf("progress/duration salah: %+v", got)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("spotify harus no-store, dapat %q", cc)
+	}
+}
+
+func TestSpotifyTerakhirDiputarDanTanpaEnv(t *testing.T) {
+	mock := spotifyMock(t, false)
+	defer mock.Close()
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = mock.URL
+	srv.spotifyAPIBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/spotify", nil, nil)
+	got := decodeJSON[spotifyResponse](t, rec)
+	if got.IsPlaying || got.Title != "Lagu Lama" || got.Progress != nil {
+		t.Errorf("recently-played salah: %+v", got)
+	}
+
+	srv2 := newTestServer(t, config.Config{})
+	rec2 := do(t, srv2, http.MethodGet, "/api/spotify", nil, nil)
+	got2 := decodeJSON[map[string]any](t, rec2)
+	if got2["configured"] != false || got2["reason"] != "missing_env" {
+		t.Errorf("tanpa env harus missing_env: %v", got2)
+	}
+}
+
+// ---------------------------------------------------------------------
+// wakatime
+// ---------------------------------------------------------------------
+
+func TestWakatimeMockTanpaKey(t *testing.T) {
+	srv := newTestServer(t, config.Config{})
+	rec := do(t, srv, http.MethodGet, "/api/wakatime", nil, nil)
+	got := decodeJSON[map[string]any](t, rec)
+	langs, _ := got["languages"].([]any)
+	if len(langs) != 5 || langs[0].(map[string]any)["name"] != "TypeScript" {
+		t.Errorf("mock wakatime salah: %v", got["languages"])
+	}
+}
+
+func TestWakatimeAgregasi(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(r.URL.Path, "/summaries"):
+			_, _ = w.Write([]byte(`{
+				"start":"2026-05-09T00:00:00+00:00","end":"2026-05-15T00:00:00+00:00",
+				"data":[
+					{"range":{"date":"2026-05-09"},"grand_total":{"total_seconds":3600},"languages":[{"name":"TypeScript","percent":100}],"categories":[{"name":"Coding","percent":100}]},
+					{"range":{"date":"2026-05-10"},"grand_total":{"total_seconds":7200},"languages":[{"name":"TypeScript","percent":50},{"name":"Go","percent":50}],"categories":[{"name":"Coding","percent":100}]}
+				]}`))
+		case strings.Contains(r.URL.Path, "all_time_since_today"):
+			_, _ = w.Write([]byte(`{"data":{"text":"100 hrs 0 mins"}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{WakaTimeAPIKey: "waka-uji"})
+	srv.wakaTimeBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/wakatime", nil, nil)
+	got := decodeJSON[map[string]any](t, rec)
+	if got["daily_avg"] != "1 hrs 30 mins" || got["this_week"] != "3 hrs 0 mins" {
+		t.Errorf("total wakatime salah: daily=%v week=%v", got["daily_avg"], got["this_week"])
+	}
+	best := got["best_day"].(map[string]any)
+	if best["date"] != "May 10, 2026" || best["time"] != "2 hrs 0 mins" {
+		t.Errorf("best_day salah: %v", best)
+	}
+	langs := got["languages"].([]any)
+	// TS: (3600 + 0.5*7200)/10800 = 66.7 → 67 ; Go: 3600/10800 = 33.3 → 33
+	if langs[0].(map[string]any)["percent"] != float64(67) {
+		t.Errorf("persen TS harus 67: %v", langs)
+	}
+	if langs[1].(map[string]any)["percent"] != float64(33) {
+		t.Errorf("persen Go harus 33: %v", langs)
+	}
+}
+
+// ---------------------------------------------------------------------
+// weather, monkeytype, duolingo, devto, medium, router-usage
+// ---------------------------------------------------------------------
+
+func TestWeatherParseAngkaString(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"current_condition":[{"temp_C":"29","FeelsLikeC":"32","humidity":"78","weatherDesc":[{"value":"Partly cloudy"}],"weatherIconUrl":[{"value":"https://icon/x.png"}]}]}`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.weatherBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/weather", nil, nil)
+	got := decodeJSON[map[string]any](t, rec)
+	if got["temp_c"] != float64(29) || got["humidity"] != float64(78) || got["desc"] != "Partly cloudy" {
+		t.Errorf("weather salah: %v", got)
+	}
+}
+
+func TestMonkeytypeHitungPB(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"personalBests":{"time":{"60":[{"wpm":90,"raw":95,"acc":98,"consistency":80,"language":"english"}],"15":[{"wpm":100,"raw":105,"acc":99,"consistency":85,"language":"english"},{"wpm":80,"raw":85,"acc":97,"consistency":70,"language":"english"}]}},"typingStats":{"timeTyping":3661,"completedTests":10,"startedTests":12},"streak":3}}`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.monkeytypeBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/monkeytype", nil, nil)
+	got := decodeJSON[map[string]any](t, rec)
+	if got["bestWpm"] != float64(100) || got["avgWpm"] != float64(90) {
+		t.Errorf("best/avg wpm salah: %v", got)
+	}
+	if got["timeTyping"] != "1h 1m" || got["completedTests"] != float64(10) {
+		t.Errorf("typingstats salah: %v", got)
+	}
+	modes := got["pbByMode"].([]any)
+	if len(modes) != 2 || modes[0].(map[string]any)["mode"] != "15s" {
+		t.Errorf("pbByMode harus terurut 15s lalu 60s: %v", modes)
+	}
+}
+
+func TestDuolingoSortDanStreak(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = fmt.Fprint(w, `{"users":[{"totalXp":500,"streakData":{"currentStreak":{"length":12}},"courses":[{"title":"Spanish","xp":100,"learningLanguage":"es"},{"title":"Japanese","xp":400,"learningLanguage":"ja"}]}]}`)
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.duolingoBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/duolingo", nil, nil)
+	got := decodeJSON[map[string]any](t, rec)
+	if got["streak"] != float64(12) || got["totalXp"] != float64(500) {
+		t.Errorf("duolingo salah: %v", got)
+	}
+	courses := got["courses"].([]any)
+	if courses[0].(map[string]any)["title"] != "Japanese" {
+		t.Errorf("course harus terurut XP desc: %v", courses)
+	}
+}
+
+func TestDevtoMappingDanFallbackMock(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"id":5,"title":"T","description":"D","url":"https://dev.to/x","published_at":"2026-01-01T00:00:00Z","reading_time_minutes":7,"cover_image":"cov","tag_list":["go"]}]`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.devToBase = mock.URL
+	rec := do(t, srv, http.MethodGet, "/api/devto", nil, nil)
+	got := decodeJSON[[]map[string]any](t, rec)
+	if len(got) != 1 || got[0]["reading_time"] != float64(7) || got[0]["published_at"] == nil {
+		t.Fatalf("mapping devto salah: %s", rec.Body.String())
+	}
+
+	// Server mati → mock statis, tetap 200.
+	srv2 := newTestServer(t, config.Config{})
+	srv2.devToBase = "http://127.0.0.1:1"
+	rec2 := do(t, srv2, http.MethodGet, "/api/devto", nil, nil)
+	mockArticles := decodeJSON[[]map[string]any](t, rec2)
+	if rec2.Code != 200 || len(mockArticles) != 2 {
+		t.Errorf("fallback mock harus 200 2 artikel, dapat %d", rec2.Code)
+	}
+}
+
+func TestMediumParseRSS(t *testing.T) {
+	const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel><title>Medium</title>
+<item>
+<title>Judul A</title>
+<link>https://medium.com/@nateeki/a</link>
+<pubDate>Mon, 20 Mar 2026 00:00:00 GMT</pubDate>
+<category><![CDATA[threejs]]></category>
+<category><![CDATA[react]]></category>
+<description><![CDATA[<p>pendek</p>]]></description>
+<content:encoded><![CDATA[<p>halo</p><img src="https://cdn-images-1.medium.com/max/800/pic.png" /> lanjutan teks]]></content:encoded>
+</item>
+<item>
+<title>Judul B</title>
+<link>https://medium.com/@nateeki/b</link>
+<pubDate>Tue, 21 Mar 2026 00:00:00 GMT</pubDate>
+<description><![CDATA[deskripsi b]]></description>
+</item>
+</channel></rss>`
+
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = fmt.Fprint(w, rss)
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{MediumUsername: "nateeki"})
+	srv.mediumBase = mock.URL + "/feed/@%s"
+
+	rec := do(t, srv, http.MethodGet, "/api/medium", nil, nil)
+	articles := decodeJSON[[]mediumArticle](t, rec)
+	if len(articles) != 2 {
+		t.Fatalf("harus 2 artikel: %s", rec.Body.String())
+	}
+	a := articles[0]
+	if a.Title != "Judul A" || len(a.Tags) != 2 || a.Tags[0] != "threejs" {
+		t.Errorf("artikel A salah: %+v", a)
+	}
+	if a.CoverImage == nil || !strings.Contains(*a.CoverImage, "cdn-images") {
+		t.Errorf("cover harus dari cdn-images: %v", a.CoverImage)
+	}
+	if !strings.Contains(a.Description, "halo") {
+		t.Errorf("deskripsi harus dari content:encoded: %q", a.Description)
+	}
+	if articles[1].CoverImage != nil || len(articles[1].Tags) != 0 {
+		t.Errorf("artikel B tanpa cover/tags harus null/[]: %+v", articles[1])
+	}
+}
+
+func TestRouterUsageAgregasiDanBelumDikonfigurasi(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer kunci-router" {
+			http.Error(w, "auth salah", 401)
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":{"data":[
+			{"tokens_prompt":"100","tokens_completion":50,"tokens_total":150,"total_usage":"0.5","request_count":3,"date__day":"2026-05-01"},
+			{"tokens_prompt":200,"tokens_completion":25,"tokens_total":225,"total_usage":0.25,"request_count":2,"date__day":"2026-05-03"}
+		]}}`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{OpenRouterManagementKey: "kunci-router"})
+	srv.openRouterBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/router-usage", nil, nil)
+	got := decodeJSON[routerUsage](t, rec)
+	if !got.Configured || got.TotalTokens != 375 || got.Requests != 5 || got.Cost != 0.75 {
+		t.Errorf("agregasi router salah: %+v", got)
+	}
+	if got.UpdatedAt == nil || *got.UpdatedAt != "2026-05-03" {
+		t.Errorf("updatedAt harus hari terakhir: %v", got.UpdatedAt)
+	}
+
+	srv2 := newTestServer(t, config.Config{})
+	rec2 := do(t, srv2, http.MethodGet, "/api/router-usage", nil, nil)
+	got2 := decodeJSON[routerUsage](t, rec2)
+	if got2.Configured || got2.Days != 30 {
+		t.Errorf("tanpa key harus unconfigured 30 hari: %+v", got2)
+	}
+}

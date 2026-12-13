@@ -1,0 +1,308 @@
+// Package handlers berisi seluruh handler HTTP backend.
+//
+// REST API ini meniru 1:1 (shape JSON, status code, header, TTL cache)
+// route-route yang sebelumnya ditulis di src/app/api/** (Next.js),
+// supaya frontend tidak perlu berubah sama sekali: request browser tetap
+// ke /api/* same-origin, lalu next.config.ts me-rewrite-nya ke Go.
+package handlers
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"time"
+
+	"ekiportfolio/backend/internal/blog"
+	"ekiportfolio/backend/internal/cache"
+	"ekiportfolio/backend/internal/config"
+	"ekiportfolio/backend/internal/ratelimit"
+	"ekiportfolio/backend/internal/supabase"
+)
+
+// Server memegang semua dependensi handler. Field-field *Base adalah
+// base URL upstream eksternal; dibuat bisa diganti agar test dapat
+// mengarahkan handler ke httptest server lokal.
+type Server struct {
+	cfg     config.Config
+	supa    *supabase.Client
+	cache   *cache.Cache
+	limiter *ratelimit.Limiter
+	blog    *blog.Store
+	http    *http.Client
+
+	// Base URL upstream (default = API publik asli).
+	yahooBase          string
+	githubAPIBase      string
+	spotifyAccountBase string
+	spotifyAPIBase     string
+	wakaTimeBase       string
+	devToBase          string
+	mediumBase         string // template mengandung %s untuk username
+	duolingoBase       string
+	monkeytypeBase     string
+	weatherBase        string
+	coinGeckoBase      string
+	fngBase            string
+	fmpBase            string
+	web3FormsURL       string
+	openRouterBase     string
+}
+
+// New membuat Server dengan base URL upstream bawaan.
+func New(cfg config.Config, supa *supabase.Client, c *cache.Cache, l *ratelimit.Limiter, b *blog.Store) *Server {
+	transport := &http.Transport{
+		// Connection reuse penting untuk endpoint market yang memanggil
+		// puluhan upstream secara paralel.
+		MaxIdleConns:        100,
+		MaxIdleConnsPerHost: 20,
+		IdleConnTimeout:     90 * time.Second,
+	}
+	return &Server{
+		cfg:     cfg,
+		supa:    supa,
+		cache:   c,
+		limiter: l,
+		blog:    b,
+		http:    &http.Client{Transport: transport, Timeout: 25 * time.Second},
+
+		yahooBase:          "https://query1.finance.yahoo.com",
+		githubAPIBase:      "https://api.github.com",
+		spotifyAccountBase: "https://accounts.spotify.com",
+		spotifyAPIBase:     "https://api.spotify.com",
+		wakaTimeBase:       "https://wakatime.com",
+		devToBase:          "https://dev.to",
+		mediumBase:         "https://medium.com/feed/@%s",
+		duolingoBase:       "https://www.duolingo.com/2017-06-30",
+		monkeytypeBase:     "https://api.monkeytype.com",
+		weatherBase:        "https://wttr.in",
+		coinGeckoBase:      "https://api.coingecko.com",
+		fngBase:            "https://api.alternative.me",
+		fmpBase:            "https://financialmodelingprep.com",
+		web3FormsURL:       "https://api.web3forms.com/submit",
+		openRouterBase:     "https://openrouter.ai",
+	}
+}
+
+// Mux mendaftarkan semua route. Pola Go 1.22+ ("GET /path", "{slug}")
+// membuat method yang salah otomatis dibalas 405 oleh ServeMux.
+func (s *Server) Mux() http.Handler {
+	mux := http.NewServeMux()
+
+	// Liveness probe untuk Docker/Coolify healthcheck.
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+
+	mux.HandleFunc("POST /api/contact", s.contact)
+	mux.HandleFunc("GET /api/views/{slug}", s.getViews)
+	mux.HandleFunc("POST /api/views/{slug}", s.postViews)
+	mux.HandleFunc("GET /api/profile", s.profile)
+	mux.HandleFunc("GET /api/posts", s.posts)
+	mux.HandleFunc("GET /api/now-reading", s.nowReading)
+
+	// Endpoint data baru (versi TS membacanya langsung di Server Component
+	// lewat lib/data.ts; di Go versi ini diekspos sebagai API resmi).
+	mux.HandleFunc("GET /api/projects", s.projects)
+	mux.HandleFunc("GET /api/projects/{slug}", s.projectBySlug)
+	mux.HandleFunc("GET /api/certificates", s.certificates)
+	mux.HandleFunc("GET /api/github", s.githubProjects)
+
+	// Widget & integrasi eksternal.
+	mux.HandleFunc("GET /api/brilliant", s.brilliant)
+	mux.HandleFunc("GET /api/devto", s.devto)
+	mux.HandleFunc("GET /api/duolingo", s.duolingo)
+	mux.HandleFunc("GET /api/medium", s.medium)
+	mux.HandleFunc("GET /api/monkeytype", s.monkeytype)
+	mux.HandleFunc("GET /api/weather", s.weather)
+	mux.HandleFunc("GET /api/wakatime", s.wakatime)
+	mux.HandleFunc("GET /api/spotify", s.spotify)
+	mux.HandleFunc("GET /api/router-usage", s.routerUsage)
+
+	// Market.
+	mux.HandleFunc("GET /api/market/us", s.marketUS)
+	mux.HandleFunc("GET /api/market/id", s.marketID)
+	mux.HandleFunc("GET /api/market/global", s.marketGlobal)
+	mux.HandleFunc("GET /api/market/rates", s.marketRates)
+	mux.HandleFunc("GET /api/market/forex", s.marketForex)
+	mux.HandleFunc("GET /api/market/commodities", s.marketCommodities)
+	mux.HandleFunc("GET /api/market/crypto", s.marketCrypto)
+	mux.HandleFunc("GET /api/market/etf", s.marketETF)
+
+	return s.middleware(mux)
+}
+
+// middleware membungkus mux dengan: security header dasar, CORS bila
+// dikonfigurasi, dan logging satu baris per request.
+func (s *Server) middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+
+		s.applyCORS(w, r)
+		if r.Method == http.MethodOptions && s.corsOriginAllowed(r.Header.Get("Origin")) {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+
+		if r.URL.Path != "/healthz" {
+			log.Printf("%s %s → %d (%s)", r.Method, r.URL.Path, rec.status, time.Since(start).Round(time.Millisecond))
+		}
+	})
+}
+
+func (s *Server) corsOriginAllowed(origin string) bool {
+	if origin == "" || len(s.cfg.CORSAllowedOrigins) == 0 {
+		return false
+	}
+	for _, o := range s.cfg.CORSAllowedOrigins {
+		if o == "*" || o == origin {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Server) applyCORS(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	if !s.corsOriginAllowed(origin) {
+		return
+	}
+	h := w.Header()
+	h.Set("Access-Control-Allow-Origin", origin)
+	h.Set("Vary", "Origin")
+	h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	h.Set("Access-Control-Allow-Headers", "Content-Type")
+	h.Set("Access-Control-Max-Age", "86400")
+}
+
+// statusRecorder mengingat status code untuk logging.
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+// ---- Helper menulis respons ----
+
+// writeJSON menulis value sebagai JSON. Kegagalan marshal (seharusnya
+// tidak terjadi) dibalas 500 generik.
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	body, err := marshalJSON(v)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`{"error":"internal error"}`))
+		return
+	}
+	writeBytes(w, status, body, nil)
+}
+
+// writeBytes menulis byte JSON mentah (dari cache/upstream) apa adanya.
+func writeBytes(w http.ResponseWriter, status int, body []byte, extraHeaders map[string]string) {
+	h := w.Header()
+	h.Set("Content-Type", "application/json")
+	for k, v := range extraHeaders {
+		h.Set(k, v)
+	}
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
+
+func marshalJSON(v any) ([]byte, error) {
+	// SetEscapeHTML default Go meng-escape <, >, & — aman untuk JSON API.
+	return json.Marshal(v)
+}
+
+// noStore adalah header yang dipakai endpoint dinamis versi TS.
+var noStore = map[string]string{"Cache-Control": "no-store"}
+
+// writeJSONNoStore menulis JSON dengan Cache-Control: no-store
+// (semua respons /api/contact dan /api/views/[slug] versi TS begitu).
+func writeJSONNoStore(w http.ResponseWriter, status int, v any) {
+	body, err := marshalJSON(v)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]bool{"error": true})
+		return
+	}
+	writeBytes(w, status, body, noStore)
+}
+
+// withTimeout membungkus context dengan timeout per-panggilan upstream.
+func withTimeout(ctx context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, d)
+}
+
+// doUpstream menjalankan request HTTP ke upstream dan mengembalikan
+// status + body (body dibatasi 10 MiB). Error transport dikembalikan
+// sebagai err; status non-2xx BUKAN error di sini — pemanggil yang
+// memutuskan (meniru fetch() versi TS yang tidak throw karena status).
+func (s *Server) doUpstream(ctx context.Context, method, url string, headers map[string]string, body []byte) (int, []byte, error) {
+	var reader io.Reader
+	if body != nil {
+		reader = bytes.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, url, reader)
+	if err != nil {
+		return 0, nil, err
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+
+	resp, err := s.http.Do(req)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer resp.Body.Close()
+
+	out, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
+	if err != nil {
+		return 0, nil, err
+	}
+	return resp.StatusCode, out, nil
+}
+
+// getJSON melakukan GET + decode JSON. Status non-2xx dianggap error.
+func (s *Server) getJSON(ctx context.Context, url string, headers map[string]string, timeout time.Duration, out any) error {
+	ctx, cancel := withTimeout(ctx, timeout)
+	defer cancel()
+
+	status, body, err := s.doUpstream(ctx, http.MethodGet, url, headers, nil)
+	if err != nil {
+		return err
+	}
+	if status < 200 || status >= 300 {
+		return fmt.Errorf("GET %s → HTTP %d", url, status)
+	}
+	if err := json.Unmarshal(body, out); err != nil {
+		return fmt.Errorf("decode JSON dari %s: %w", url, err)
+	}
+	return nil
+}
+
+// cached adalah jalan pintas: ambil dari cache (memory/DB) atau hitung
+// sekali lalu simpan. fn boleh mengembalikan error untuk menandakan
+// "jangan cache hasil ini" (handler lalu menulis fallback-nya sendiri).
+func (s *Server) cached(ctx context.Context, key string, ttl time.Duration, fn func() ([]byte, error)) ([]byte, error) {
+	return s.cache.Fetch(ctx, key, ttl, fn)
+}
+
+func is2xx(status int) bool { return status >= 200 && status < 300 }

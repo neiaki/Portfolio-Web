@@ -27,6 +27,11 @@ function buildCSP(nonce: string): string {
       "https://mosaic.scdn.co",      // Spotify mosaic art
       "https://cdn.simpleicons.org", // Duolingo icon di widget
       "https://covers.openlibrary.org", // Book cover di NowReading
+      // covers.openlibrary.org REDIRECT ke Internet Archive — CSP memeriksa
+      // URL hasil redirect juga, jadi domain tujuan redirect wajib diizinkan
+      // (tanpa ini gambar cover terblokir & hanya alt text yang tampil).
+      "https://archive.org",
+      "https://*.archive.org",
       "https://opengraph.githubassets.com", // GitHub OG (project fallback)
       "https://image.thum.io",       // Project thumbnail fallback
       "https://avatars.githubusercontent.com",

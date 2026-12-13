@@ -1,12 +1,25 @@
-# Docker Compose untuk Coolify (Next.js 16 + Tailwind v4).
+# Docker Compose untuk Coolify/VPS (Next.js 16 + Tailwind v4 + backend Go).
 # Jalankan sebagai "Docker Compose" service di Coolify.
 # Semua secret diisi di UI Coolify (Environment > Secrets) — JANGAN hardcode di sini.
-
+#
+# Arsitektur:
+#   Browser ──► web (Next.js :3000) ──rewrite /api/*──► api (Go :8080)
+#                    │  server component juga fetch   │
+#                    │  http://api:8080 langsung      ├─ Supabase (PostgREST)
+#                    │  (lib/data.ts)                 └─ API eksternal (Spotify,
+#   /api/og tetap di Next.js (render gambar edge)          Yahoo, CoinGecko, ...)
+#
+# Rollback darurat: kosongkan BACKEND_API_URL pada service web (build-arg
+# dan environment) lalu redeploy — route TypeScript lama di src/app/api/**
+# yang akan melayani lagi, tanpa perubahan kode.
 services:
   web:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        # WAJIB build-arg: rewrite Next.js dibake saat `next build`.
+        BACKEND_API_URL: "http://api:8080"
     # Coolify injects PORT & domain; map ke container port 3000.
     ports:
       - "3000:3000"
@@ -15,11 +28,15 @@ services:
       # Kode membaca NEXT_PUBLIC_SUPABASE_ANON_KEY (== publishable key di Supabase baru).
       NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
-      # Opsional: untuk tulis api_cache. ISI DI COOLIFY SECRETS DENGAN KEY BARU
-      # SETELAH REGENERATE (key lama sudah bocor di chat). Bypass RLS — jangan commit.
+      # Opsional di web (jalur fallback TS): untuk tulis api_cache. Service `api`
+      # adalah pemakai utamanya. Server-only — jangan commit nilainya.
       SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
 
-      # --- External API (isi di Coolify Secrets) ---
+      # --- Backend Go ---
+      # Dipakai lib/data.ts (fetch server-side) saat runtime.
+      BACKEND_API_URL: "http://api:8080"
+
+      # --- External API untuk jalur fallback TS (isi di Coolify Secrets) ---
       FMP_API_KEY: "${FMP_API_KEY}"                 # AUM ETF
       WEB3FORMS_ACCESS_KEY: "${WEB3FORMS_ACCESS_KEY}" # contact form
       SPOTIFY_CLIENT_ID: "${SPOTIFY_CLIENT_ID}"
@@ -35,6 +52,8 @@ services:
 
       NODE_ENV: "production"
     restart: unless-stopped
+    depends_on:
+      - api
     healthcheck:
       # next start merespons di /; pakai wget (ada di alpine).
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
@@ -42,3 +61,41 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+
+  # Backend Go: satu binary statis, port hanya terekspos ke jaringan internal
+  # Docker (tidak dipublish ke host/internet) — semua panggilan lewat Next.js.
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    expose:
+      - "8080"
+    environment:
+      API_PORT: "8080"
+      CONTENT_DIR: "/app/content"
+      # --- Supabase (cloud) ---
+      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
+      SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
+      # --- External API (isi di Coolify Secrets) ---
+      FMP_API_KEY: "${FMP_API_KEY}"
+      WEB3FORMS_ACCESS_KEY: "${WEB3FORMS_ACCESS_KEY}"
+      SPOTIFY_CLIENT_ID: "${SPOTIFY_CLIENT_ID}"
+      SPOTIFY_CLIENT_SECRET: "${SPOTIFY_CLIENT_SECRET}"
+      SPOTIFY_REFRESH_TOKEN: "${SPOTIFY_REFRESH_TOKEN}"
+      WAKATIME_API_KEY: "${WAKATIME_API_KEY}"
+      GITHUB_TOKEN: "${GITHUB_TOKEN}"
+      BRILLIANT_STREAK: "${BRILLIANT_STREAK}"
+      BRILLIANT_TOTAL_XP: "${BRILLIANT_TOTAL_XP}"
+      BRILLIANT_LESSONS_COMPLETED: "${BRILLIANT_LESSONS_COMPLETED}"
+      BRILLIANT_COURSES_JSON: '${BRILLIANT_COURSES_JSON}'
+      OPENROUTER_MANAGEMENT_KEY: "${OPENROUTER_MANAGEMENT_KEY}"
+      MEDIUM_USERNAME: "${MEDIUM_USERNAME:-nateeki}"
+      DEVTO_USERNAME: "${DEVTO_USERNAME:-nateeki}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

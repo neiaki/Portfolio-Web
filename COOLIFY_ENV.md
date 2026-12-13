@@ -30,9 +30,24 @@ Isi semua di **Coolify UI → Environment / Secrets** (jangan hardcode di `docke
 | `BRILLIANT_COURSES_JSON` | ⚠️ | Progres kursus Brilliant (manual) | `[{"title":"Computer Science","progress":65}]` |
 | `MEDIUM_USERNAME` | ⚠️ | Default `nateeki` | — |
 | `DEVTO_USERNAME` | ⚠️ | Default `nateeki` | — |
+| `OPENROUTER_MANAGEMENT_KEY` | ⚠️ | Widget router usage (`/api/router-usage`) — dipakai service `api` (Go) | openrouter.ai → Management keys |
 | `NEXT_PUBLIC_ETH_ADDRESS` | ⚠️ | Tip ETH (opsional) | — |
 | `NEXT_PUBLIC_KOFI_USERNAME` | ⚠️ | Ko-fi (opsional) | — |
 | `NEXT_PUBLIC_TRAKTEER_USERNAME` | ⚠️ | Trakteer (opsional) | — |
+
+## Backend Go (service `api`)
+
+`docker-compose.yml` kini punya dua service: `web` (Next.js, satu-satunya yang
+dipublish) dan `api` (Go, port 8080 hanya di jaringan internal Docker).
+Tidak ada variable baru yang wajib diisi di Coolify UI:
+
+- `BACKEND_API_URL=http://api:8080` **sudah hardcoded** di compose untuk service
+  `web` — sebagai build-arg (rewrite `/api/*` dibake saat `next build`) dan env
+  runtime (fetch `lib/data.ts`). Jangan diisi ulang di UI.
+- Semua secret di tabel atas dibagi ke kedua service (nama env sama).
+- Rollback ke backend TypeScript lama: kosongkan `BACKEND_API_URL` pada service
+  `web` (build-arg + environment) lalu redeploy. Tanpa perubahan kode.
+- Panduan lengkap: `backend/README.md`.
 
 ## Catatan
 - `NEXT_PUBLIC_*` dieskspos ke browser → aman untuk key publik (anon/publishable).

@@ -19,6 +19,13 @@ RUN npm install
 # Copy sisa source.
 COPY . .
 
+# Backend Go: rewrite /api/* di next.config.ts dibake saat build,
+# jadi URL backend HARUS menjadi build-arg (bukan hanya env runtime).
+# Di docker-compose diisi http://api:8080 (DNS internal compose).
+# Kosongkan untuk mematikan backend Go (route TS lama yang melayani).
+ARG BACKEND_API_URL=
+ENV BACKEND_API_URL=$BACKEND_API_URL
+
 # prebuild (bump SW version) otomatis jalan sebelum `next build` via npm script.
 RUN npm run build
 

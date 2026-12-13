@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+# Backend Go — build context adalah ROOT repo (butuh folder content/).
+#   docker build -f backend/Dockerfile -t ekiportfolio-api .
+#
+# Hasil akhir: satu binary statis kecil di image Alpine ramping,
+# jalan sebagai non-root. Tidak ada dependency runtime selain binary itu.
+
+# ---------- Stage 1: builder ----------
+FROM golang:1.23-alpine AS builder
+
+WORKDIR /src/backend
+COPY backend/ ./
+
+# CGO_ENABLED=0 → binary statis penuh, tidak butuh glibc di runtime.
+# -trimpath + -s -w → ukuran lebih kecil & tidak membocorkan path build.
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/server
+
+# ---------- Stage 2: runner ----------
+FROM alpine:3.20
+
+WORKDIR /app
+
+# Folder content (blog MDX + now-reading.json) dibaca backend saat runtime.
+COPY content ./content
+COPY --from=builder /out/api ./api
+
+RUN addgroup --system --gid 1001 app \
+  && adduser --system --uid 1001 appuser \
+  && chown -R appuser:app /app
+USER appuser
+
+ENV PORT=8080
+ENV CONTENT_DIR=/app/content
+EXPOSE 8080
+
+# wget tersedia di Alpine (busybox) — dipakai healthcheck Docker/Coolify.
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
+
+CMD ["./api"]

@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ekiportfolio
 
-## Getting Started
+Portfolio pribadi — bilingual (EN/ID), tema Catppuccin, data dari Supabase,
+dengan widget aktivitas real-time (GitHub, Spotify, coding stats, market, dll).
 
-First, run the development server:
+**Stack:** Next.js 16 (frontend) · Go (backend API) · Supabase (PostgreSQL) ·
+Tailwind CSS v4 · shadcn/ui · Bun.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Arsitektur singkat
+
+```
+Browser → Next.js (:3000) ──rewrite /api/*──► Go (:8080) ──► Supabase & API eksternal
+              │  /api/og tetap di Next (render gambar edge)
+              └── Server Component mengambil projects/certificates dari Go
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Frontend tetap Next.js; **backend API ditulis dalam Go** (folder [`backend/`](backend/README.md),
+  hanya standard library, tanpa dependency eksternal).
+- Bila `BACKEND_API_URL` terisi, `next.config.ts` me-rewrite `/api/*` ke Go.
+  Bila kosong, route TypeScript lama di `src/app/api/**` yang melayani (rollback).
+- Panduan lengkap backend (endpoint, env, pengujian, deploy): [`backend/README.md`](backend/README.md).
+- Konvensi & catatan proyek untuk agen/pengembang: [`AGENTS.md`](AGENTS.md).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Menjalankan lokal
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+# 1) Backend Go — terminal pertama (membaca ../.env.local otomatis)
+cd backend && go run ./cmd/server        # :8080
 
-## Learn More
+# 2) Frontend — terminal kedua
+BACKEND_API_URL=http://localhost:8080 bun run dev   # :3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+Tanpa `BACKEND_API_URL`, frontend langsung memakai route TypeScript lama.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Perintah
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Perintah | Keterangan |
+|---|---|
+| `bun run dev` | Dev server Next.js di `:3000` |
+| `bun run build` | Production build (rewrite ke Go dibake saat build bila `BACKEND_API_URL` diisi) |
+| `bun run typecheck` | `tsc --noEmit` |
+| `cd backend && go test ./... -race` | Test backend Go (mock upstream, offline) |
+| `BASE_URL=http://localhost:8080 bash backend/scripts/smoke.sh` | Smoke test live backend |
 
-## Deploy on Vercel
+## Konfigurasi
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Salin `.env.example` menjadi `.env.local` dan isi nilainya (Supabase, Spotify,
+WakaTime, GitHub, Web3Forms, FMP, OpenRouter, Brilliant). Nama env var dipakai
+bersama oleh Next.js dan backend Go — satu set secret untuk dua service.
+Detail di [`backend/.env.example`](backend/.env.example) dan [`COOLIFY_ENV.md`](COOLIFY_ENV.md).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
+
+`docker-compose.yml` menyiapkan dua service: `web` (Next.js, satu-satunya yang
+dipublish) dan `api` (Go, hanya di jaringan internal Docker).
+Lihat bagian *Deploy (VPS)* di [`backend/README.md`](backend/README.md) dan
+[`COOLIFY_ENV.md`](COOLIFY_ENV.md).
+
+## Konten
+
+- Artikel blog: `content/blog/*.mdx`
+- Buku yang sedang dibaca: `content/now-reading.json`
+- Terjemahan: `messages/en.json`, `messages/id.json`
+- Migrasi database: `supabase/migrations/`

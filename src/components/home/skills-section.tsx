@@ -365,7 +365,7 @@ function MarqueeRow({
 }) {
   const cls = reverse ? "animate-marquee-reverse" : "animate-marquee";
   return (
-    <div className="flex gap-2 overflow-hidden">
+    <div className="marquee-hover-pause flex gap-2 overflow-hidden">
       <div className={`flex shrink-0 gap-2 ${cls}`}>
         {skills.map((s) => (
           <SkillPill

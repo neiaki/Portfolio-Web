@@ -12,10 +12,57 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
 ];
 
+// Backend Go (folder backend/). Bila BACKEND_API_URL di-set, request /api/*
+// di-rewrite ke service Go SEBELUM file system route Next dicek, sehingga
+// browser tetap memanggil path yang sama persis (same-origin, tanpa CORS).
+// Tanpa env ini, route lama di src/app/api/** yang melayani (rollback mudah:
+// cukup kosongkan env lalu restart).
+// Catatan: /api/og SENGAJA tidak di-rewrite — itu render gambar edge
+// (next/og) yang merupakan bagian frontend, bukan logika backend.
+const backendApiUrl = process.env.BACKEND_API_URL?.replace(/\/+$/, "");
+const backendPaths = [
+  "/api/health",
+  "/api/brilliant",
+  "/api/contact",
+  "/api/devto",
+  "/api/duolingo",
+  "/api/github",
+  "/api/medium",
+  "/api/monkeytype",
+  "/api/now-reading",
+  "/api/posts",
+  "/api/profile",
+  "/api/projects",
+  "/api/projects/:slug",
+  "/api/certificates",
+  "/api/router-usage",
+  "/api/spotify",
+  "/api/wakatime",
+  "/api/weather",
+  "/api/views/:slug",
+  "/api/market/us",
+  "/api/market/id",
+  "/api/market/global",
+  "/api/market/rates",
+  "/api/market/forex",
+  "/api/market/commodities",
+  "/api/market/crypto",
+  "/api/market/etf",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     optimizePackageImports: ["lucide-react", "react-icons", "recharts"],
+  },
+  async rewrites() {
+    if (!backendApiUrl) return { beforeFiles: [] };
+    return {
+      beforeFiles: backendPaths.map((source) => ({
+        source,
+        destination: `${backendApiUrl}${source}`,
+      })),
+    };
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

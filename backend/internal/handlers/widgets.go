@@ -1,0 +1,1064 @@
+package handlers
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/xml"
+	"fmt"
+	"math"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// =====================================================================
+// posts & now-reading (baca file lokal)
+// =====================================================================
+
+func (s *Server) posts(w http.ResponseWriter, r *http.Request) {
+	body, err := s.cached(r.Context(), "blog:posts", time.Hour, func() ([]byte, error) {
+		list := []any{}
+		if s.blog != nil {
+			for _, p := range s.blog.List() {
+				list = append(list, p)
+			}
+		}
+		return marshalJSON(list)
+	})
+	if err != nil {
+		writeBytes(w, http.StatusOK, []byte(`[]`), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+func (s *Server) nowReading(w http.ResponseWriter, r *http.Request) {
+	body, err := s.cached(r.Context(), "now-reading", time.Hour, func() ([]byte, error) {
+		path := filepath.Join(s.cfg.ContentDir, "now-reading.json")
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		var obj map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &obj); err != nil {
+			return nil, err
+		}
+		var cover any = nil
+		if isbnRaw, ok := obj["isbn"]; ok {
+			var isbn string
+			if err := json.Unmarshal(isbnRaw, &isbn); err == nil && isbn != "" {
+				cover = "https://covers.openlibrary.org/b/isbn/" + isbn + "-M.jpg"
+			}
+		}
+		coverJSON, _ := json.Marshal(cover)
+		obj["cover"] = coverJSON
+		return json.Marshal(obj)
+	})
+	if err != nil {
+		// Versi TS membalas JSON null bila file tidak terbaca.
+		writeBytes(w, http.StatusOK, []byte(`null`), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+// =====================================================================
+// brilliant (manual dari env, validasi ketat seperti versi TS)
+// =====================================================================
+
+type brilliantCourse struct {
+	Title    string  `json:"title"`
+	Progress float64 `json:"progress"`
+}
+
+// parseStatBrilliant meniru parseStat: Number(value) harus integer
+// dalam rentang [0, max]. "42.0" lolos di JS (Number → 42), jadi di sini
+// kita parse sebagai float lalu cek integral — bukan ParseInt.
+func parseStatBrilliant(value string, max float64) (*int64, bool) {
+	if strings.TrimSpace(value) == "" {
+		return nil, false
+	}
+	n, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) || n != math.Trunc(n) || n < 0 || n > max {
+		return nil, false
+	}
+	v := int64(n)
+	return &v, true
+}
+
+func parseBrilliantCourses(value string) ([]brilliantCourse, bool) {
+	if strings.TrimSpace(value) == "" {
+		return nil, false
+	}
+	var parsed []map[string]any
+	if err := json.Unmarshal([]byte(value), &parsed); err != nil || parsed == nil || len(parsed) > 12 {
+		return nil, false
+	}
+	courses := []brilliantCourse{}
+	for _, item := range parsed {
+		title, okTitle := item["title"].(string)
+		progress, okProg := item["progress"].(float64)
+		if !okTitle || !okProg {
+			return nil, false
+		}
+		if strings.TrimSpace(title) == "" || len([]rune(title)) > 100 || math.IsNaN(progress) || progress < 0 || progress > 100 {
+			return nil, false
+		}
+		courses = append(courses, brilliantCourse{Title: title, Progress: progress})
+	}
+	return courses, true
+}
+
+func (s *Server) brilliant(w http.ResponseWriter, r *http.Request) {
+	streak, ok1 := parseStatBrilliant(s.cfg.BrilliantStreak, 100_000)
+	totalXp, ok2 := parseStatBrilliant(s.cfg.BrilliantTotalXP, 1_000_000_000)
+	lessons, ok3 := parseStatBrilliant(s.cfg.BrilliantLessonsCompleted, 1_000_000)
+	courses, ok4 := parseBrilliantCourses(s.cfg.BrilliantCoursesJSON)
+
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":true}`), noStore)
+		return
+	}
+	headers := map[string]string{
+		"Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",
+	}
+	body, _ := marshalJSON(map[string]any{
+		"streak":           *streak,
+		"totalXp":          *totalXp,
+		"lessonsCompleted": *lessons,
+		"courses":          courses,
+	})
+	writeBytes(w, http.StatusOK, body, headers)
+}
+
+// =====================================================================
+// devto
+// =====================================================================
+
+// devtoMockBody adalah mock yang sama persis dengan versi TS.
+func devtoMockBody() []byte {
+	// Title field kedua perlu pointer juga — rakit lewat struct JSON manual.
+	raw := []map[string]any{
+		{
+			"id": 1, "title": "Building a Full-Stack App with Next.js 15 and Supabase",
+			"description": "A step-by-step guide to building a production-ready full-stack app using Next.js App Router, TypeScript, Tailwind CSS, and Supabase as the backend.",
+			"url":         "#", "published_at": "2026-04-10T00:00:00Z", "reading_time": 10,
+			"cover_image": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80",
+			"tags":        []string{"nextjs", "supabase", "typescript", "webdev"},
+		},
+		{
+			"id": 2, "title": "Hyprland + Arch Linux: My Dev Workstation Setup",
+			"description": "How I set up a minimal, fast, and beautiful development workstation on Arch Linux using Hyprland WM, Waybar, Alacritty, and custom dotfiles.",
+			"url":         "#", "published_at": "2026-02-28T00:00:00Z", "reading_time": 8,
+			"cover_image": "https://images.unsplash.com/photo-1629654297299-c8506221ca97?w=800&q=80",
+			"tags":        []string{"linux", "archlinux", "hyprland", "productivity"},
+		},
+	}
+	body, _ := marshalJSON(raw)
+	return body
+}
+
+func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
+	body, err := s.cached(r.Context(), "devto:articles", 1800*time.Second, func() ([]byte, error) {
+		u := fmt.Sprintf("%s/api/articles?username=%s&per_page=10",
+			strings.TrimRight(s.devToBase, "/"), url.QueryEscape(s.cfg.DevToUsername))
+		var raw []map[string]any
+		if err := s.getJSON(r.Context(), u, nil, 15*time.Second, &raw); err != nil {
+			return nil, err
+		}
+		if len(raw) == 0 {
+			return nil, fmt.Errorf("dev.to kosong")
+		}
+		out := []map[string]any{}
+		for _, a := range raw {
+			out = append(out, map[string]any{
+				"id":           a["id"],
+				"title":        a["title"],
+				"description":  a["description"],
+				"url":          a["url"],
+				"published_at": a["published_at"],
+				"reading_time": a["reading_time_minutes"],
+				"cover_image":  a["cover_image"],
+				"tags":         a["tag_list"],
+			})
+		}
+		return marshalJSON(out)
+	})
+	if err != nil {
+		writeBytes(w, http.StatusOK, devtoMockBody(), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+// =====================================================================
+// medium (RSS) — parser XML sungguhan menggantikan regex versi TS
+// =====================================================================
+
+type mediumArticle struct {
+	ID          int      `json:"id"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	URL         string   `json:"url"`
+	PublishedAt string   `json:"published_at"`
+	CoverImage  *string  `json:"cover_image"`
+	Tags        []string `json:"tags"`
+}
+
+func mediumMockBody(username string) []byte {
+	mock := []mediumArticle{
+		{
+			ID: 1, Title: "Membangun Portfolio 3D dengan Three.js dan React",
+			Description: "Bagaimana saya mengintegrasikan tampilan 3D interaktif ke dalam portfolio menggunakan React Three Fiber dan Drei.",
+			URL:         "https://medium.com/@" + username, PublishedAt: "2026-03-20T00:00:00Z",
+			CoverImage: strPtr("https://images.unsplash.com/photo-1633356122102-3fe601e05bd2?w=800&q=80"),
+			Tags:       []string{"threejs", "react", "3d"},
+		},
+		{
+			ID: 2, Title: "Kenapa Saya Beralih ke Bun sebagai JavaScript Runtime",
+			Description: "Setelah bertahun-tahun menggunakan npm dan pnpm, saya membuat keputusan untuk beralih ke Bun.",
+			URL:         "https://medium.com/@" + username, PublishedAt: "2026-01-05T00:00:00Z",
+			CoverImage: strPtr("https://images.unsplash.com/photo-1555099962-4199c345e5dd?w=800&q=80"),
+			Tags:       []string{"javascript", "bun", "performance"},
+		},
+	}
+	body, _ := marshalJSON(mock)
+	return body
+}
+
+type rssFeed struct {
+	Channel struct {
+		Items []struct {
+			Title       string   `xml:"title"`
+			Link        string   `xml:"link"`
+			PubDate     string   `xml:"pubDate"`
+			Description string   `xml:"description"`
+			Encoded     string   `xml:"encoded"`
+			Categories  []string `xml:"category"`
+		} `xml:"item"`
+	} `xml:"channel"`
+}
+
+var (
+	mediumImgCDNRe = regexp.MustCompile(`src="(https://cdn-images[^"]+)"`)
+	htmlImgSrcRe   = regexp.MustCompile(`<img[^>]+src="([^"]+)"`)
+	htmlTagRe      = regexp.MustCompile(`<[^>]+>`)
+	htmlEntityRe   = regexp.MustCompile(`&[^;]+;`)
+	whitespaceRe   = regexp.MustCompile(`\s+`)
+)
+
+func extractFirstImage(html string) *string {
+	if m := mediumImgCDNRe.FindStringSubmatch(html); m != nil {
+		return &m[1]
+	}
+	if m := htmlImgSrcRe.FindStringSubmatch(html); m != nil {
+		return &m[1]
+	}
+	return nil
+}
+
+func extractMediumText(html string) string {
+	text := htmlTagRe.ReplaceAllString(html, " ")
+	text = htmlEntityRe.ReplaceAllString(text, " ")
+	text = strings.TrimSpace(whitespaceRe.ReplaceAllString(text, " "))
+	runes := []rune(text)
+	if len(runes) > 220 {
+		return string(runes[:220]) + "…"
+	}
+	return text
+}
+
+func parseMediumRSS(xmlBody []byte) []mediumArticle {
+	var feed rssFeed
+	if err := xml.Unmarshal(xmlBody, &feed); err != nil {
+		return nil
+	}
+	out := []mediumArticle{}
+	for i, item := range feed.Channel.Items {
+		if i >= 10 {
+			break
+		}
+		content := item.Encoded
+		descSource := content
+		if descSource == "" {
+			descSource = item.Description
+		}
+		cover := extractFirstImage(content)
+		if cover == nil {
+			cover = extractFirstImage(item.Description)
+		}
+		tags := item.Categories
+		if tags == nil {
+			tags = []string{}
+		}
+		out = append(out, mediumArticle{
+			ID:          i + 1,
+			Title:       item.Title,
+			Description: extractMediumText(descSource),
+			URL:         item.Link,
+			PublishedAt: item.PubDate,
+			CoverImage:  cover,
+			Tags:        tags,
+		})
+	}
+	return out
+}
+
+func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
+	body, err := s.cached(r.Context(), "medium:articles", 300*time.Second, func() ([]byte, error) {
+		u := fmt.Sprintf(s.mediumBase, url.PathEscape(s.cfg.MediumUsername))
+		ctx, cancel := withTimeout(r.Context(), 15*time.Second)
+		defer cancel()
+		status, raw, err := s.doUpstream(ctx, http.MethodGet, u,
+			map[string]string{"User-Agent": "Mozilla/5.0 (compatible; RSS reader)"}, nil)
+		if err != nil || !is2xx(status) {
+			return nil, fmt.Errorf("medium feed tidak tersedia")
+		}
+		articles := parseMediumRSS(raw)
+		if len(articles) == 0 {
+			return nil, fmt.Errorf("medium feed kosong")
+		}
+		return marshalJSON(articles)
+	})
+	if err != nil {
+		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+// =====================================================================
+// duolingo
+// =====================================================================
+
+func (s *Server) duolingo(w http.ResponseWriter, r *http.Request) {
+	body, err := s.cached(r.Context(), "duolingo:user", time.Hour, func() ([]byte, error) {
+		u := fmt.Sprintf("%s/users?username=%s",
+			strings.TrimRight(s.duolingoBase, "/"), url.QueryEscape(s.cfg.DuolingoUsername))
+		var payload struct {
+			Users []struct {
+				StreakData *struct {
+					CurrentStreak *struct {
+						Length *int `json:"length"`
+					} `json:"currentStreak"`
+				} `json:"streakData"`
+				Streak  *int `json:"streak"`
+				TotalXp int  `json:"totalXp"`
+				Courses []struct {
+					Title            string `json:"title"`
+					Xp               int    `json:"xp"`
+					LearningLanguage string `json:"learningLanguage"`
+				} `json:"courses"`
+			} `json:"users"`
+		}
+		if err := s.getJSON(r.Context(), u, map[string]string{
+			"User-Agent": "Mozilla/5.0", "Accept": "application/json",
+		}, 15*time.Second, &payload); err != nil {
+			return nil, err
+		}
+		if len(payload.Users) == 0 {
+			return nil, fmt.Errorf("user duolingo tidak ditemukan")
+		}
+		user := payload.Users[0]
+		streak := 0
+		if user.StreakData != nil && user.StreakData.CurrentStreak != nil && user.StreakData.CurrentStreak.Length != nil {
+			streak = *user.StreakData.CurrentStreak.Length
+		} else if user.Streak != nil {
+			streak = *user.Streak
+		}
+		courses := append([]struct {
+			Title            string `json:"title"`
+			Xp               int    `json:"xp"`
+			LearningLanguage string `json:"learningLanguage"`
+		}(nil), user.Courses...)
+		sort.SliceStable(courses, func(i, j int) bool { return courses[i].Xp > courses[j].Xp })
+		outCourses := []map[string]any{}
+		for _, c := range courses {
+			outCourses = append(outCourses, map[string]any{
+				"title": c.Title, "xp": c.Xp, "lang": c.LearningLanguage,
+			})
+		}
+		return marshalJSON(map[string]any{
+			"streak": streak, "totalXp": user.TotalXp, "courses": outCourses,
+		})
+	})
+	if err != nil {
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+// =====================================================================
+// monkeytype
+// =====================================================================
+
+type pbEntry struct {
+	Wpm         float64 `json:"wpm"`
+	Raw         float64 `json:"raw"`
+	Acc         float64 `json:"acc"`
+	Consistency float64 `json:"consistency"`
+	Language    string  `json:"language"`
+}
+
+func leadingInt(s string) int {
+	n := 0
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			break
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n
+}
+
+func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
+	body, err := s.cached(r.Context(), "monkeytype:profile", 1800*time.Second, func() ([]byte, error) {
+		u := fmt.Sprintf("%s/users/%s/profile",
+			strings.TrimRight(s.monkeytypeBase, "/"), url.PathEscape(s.cfg.MonkeytypeUsername))
+		var payload struct {
+			Data *struct {
+				PersonalBests *struct {
+					Time map[string][]pbEntry `json:"time"`
+				} `json:"personalBests"`
+				TypingStats *struct {
+					TimeTyping     float64 `json:"timeTyping"`
+					CompletedTests int     `json:"completedTests"`
+					StartedTests   int     `json:"startedTests"`
+				} `json:"typingStats"`
+				Streak int `json:"streak"`
+			} `json:"data"`
+		}
+		if err := s.getJSON(r.Context(), u, map[string]string{
+			"Accept": "application/json", "User-Agent": "Mozilla/5.0",
+		}, 15*time.Second, &payload); err != nil {
+			return nil, err
+		}
+		if payload.Data == nil {
+			return nil, fmt.Errorf("data monkeytype kosong")
+		}
+		d := payload.Data
+
+		allPBs := []pbEntry{}
+		pbByModeRaw := map[string][]pbEntry{}
+		if d.PersonalBests != nil && d.PersonalBests.Time != nil {
+			pbByModeRaw = d.PersonalBests.Time
+			for _, entries := range pbByModeRaw {
+				allPBs = append(allPBs, entries...)
+			}
+		}
+
+		bestWpm, bestRaw, bestAcc, bestCons := 0.0, 0.0, 0.0, 0.0
+		sumWpm := 0.0
+		for _, p := range allPBs {
+			bestWpm = math.Max(bestWpm, p.Wpm)
+			bestRaw = math.Max(bestRaw, p.Raw)
+			bestAcc = math.Max(bestAcc, p.Acc)
+			bestCons = math.Max(bestCons, p.Consistency)
+			sumWpm += p.Wpm
+		}
+		avgWpm := 0
+		if len(allPBs) > 0 {
+			avgWpm = int(math.Round(sumWpm / float64(len(allPBs))))
+		}
+
+		type modeBest struct {
+			Mode        string `json:"mode"`
+			Wpm         int    `json:"wpm"`
+			Acc         int    `json:"acc"`
+			Consistency int    `json:"consistency"`
+			sortKey     int
+		}
+		modes := []modeBest{}
+		for mode, entries := range pbByModeRaw {
+			best := pbEntry{}
+			for _, e := range entries {
+				if e.Wpm > best.Wpm {
+					best = e
+				}
+			}
+			modes = append(modes, modeBest{
+				Mode: mode + "s", Wpm: int(math.Round(best.Wpm)),
+				Acc: int(math.Round(best.Acc)), Consistency: int(math.Round(best.Consistency)),
+				sortKey: leadingInt(mode),
+			})
+		}
+		sort.SliceStable(modes, func(i, j int) bool { return modes[i].sortKey < modes[j].sortKey })
+		pbByMode := []map[string]any{}
+		for _, m := range modes {
+			pbByMode = append(pbByMode, map[string]any{
+				"mode": m.Mode, "wpm": m.Wpm, "acc": m.Acc, "consistency": m.Consistency,
+			})
+		}
+
+		completed, started, streak := 0, 0, d.Streak
+		timeTypingSecs := 0.0
+		if d.TypingStats != nil {
+			completed = d.TypingStats.CompletedTests
+			started = d.TypingStats.StartedTests
+			timeTypingSecs = d.TypingStats.TimeTyping
+		}
+		hours := int(timeTypingSecs) / 3600
+		mins := (int(timeTypingSecs) % 3600) / 60
+
+		return marshalJSON(map[string]any{
+			"bestWpm":         int(math.Round(bestWpm)),
+			"bestRaw":         int(math.Round(bestRaw)),
+			"bestAcc":         math.Round(bestAcc*10) / 10,
+			"bestConsistency": math.Round(bestCons*10) / 10,
+			"avgWpm":          avgWpm,
+			"completedTests":  completed,
+			"startedTests":    started,
+			"timeTyping":      fmt.Sprintf("%dh %dm", hours, mins),
+			"streak":          streak,
+			"pbByMode":        pbByMode,
+		})
+	})
+	if err != nil {
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+// =====================================================================
+// weather (wttr.in)
+// =====================================================================
+
+func parseWttrFloat(s string) float64 {
+	n, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	return n
+}
+
+func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
+	body, err := s.cached(r.Context(), "weather:current", 1800*time.Second, func() ([]byte, error) {
+		u := fmt.Sprintf("%s/%s?format=j1", strings.TrimRight(s.weatherBase, "/"), s.cfg.WeatherLocation)
+		var payload struct {
+			CurrentCondition []struct {
+				TempC       string `json:"temp_C"`
+				FeelsLikeC  string `json:"FeelsLikeC"`
+				Humidity    string `json:"humidity"`
+				WeatherDesc []struct {
+					Value string `json:"value"`
+				} `json:"weatherDesc"`
+				WeatherIconURL []struct {
+					Value string `json:"value"`
+				} `json:"weatherIconUrl"`
+			} `json:"current_condition"`
+		}
+		if err := s.getJSON(r.Context(), u, nil, 15*time.Second, &payload); err != nil {
+			return nil, err
+		}
+		if len(payload.CurrentCondition) == 0 {
+			return nil, fmt.Errorf("wttr.in kosong")
+		}
+		cur := payload.CurrentCondition[0]
+		desc := ""
+		if len(cur.WeatherDesc) > 0 {
+			desc = cur.WeatherDesc[0].Value
+		}
+		var icon *string
+		if len(cur.WeatherIconURL) > 0 && cur.WeatherIconURL[0].Value != "" {
+			icon = &cur.WeatherIconURL[0].Value
+		}
+		return marshalJSON(map[string]any{
+			"temp_c":       parseWttrFloat(cur.TempC),
+			"feels_like_c": parseWttrFloat(cur.FeelsLikeC),
+			"humidity":     parseWttrFloat(cur.Humidity),
+			"desc":         desc,
+			"icon":         icon,
+		})
+	})
+	if err != nil {
+		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"unavailable"}`), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+// =====================================================================
+// wakatime
+// =====================================================================
+
+func fmtWakaTime(totalSeconds int64) string {
+	h := totalSeconds / 3600
+	m := (totalSeconds % 3600) / 60
+	if h > 0 {
+		return fmt.Sprintf("%d hrs %d mins", h, m)
+	}
+	if m > 0 {
+		return fmt.Sprintf("%d mins", m)
+	}
+	return "0 mins"
+}
+
+// fmtWakaDate memformat tanggal ISO menjadi "Jan 02, 2006" (en-US).
+// Perbaikan dari versi TS: tanggal di-parse sebagai UTC lalu diformat
+// di UTC, sehingga hari tidak bergeser tergantung timezone server.
+func fmtWakaDate(iso string) string {
+	iso = strings.TrimSpace(iso)
+	if t, err := time.Parse(time.RFC3339, iso); err == nil {
+		return t.UTC().Format("Jan 02, 2006")
+	}
+	if t, err := time.Parse("2006-01-02", iso); err == nil {
+		return t.UTC().Format("Jan 02, 2006")
+	}
+	return iso
+}
+
+func wakatimeMockBody() []byte {
+	mock := map[string]any{
+		"start":     "May 09, 2026",
+		"end":       "May 15, 2026",
+		"daily_avg": "3 hrs 52 mins",
+		"this_week": "27 hrs 5 mins",
+		"best_day":  map[string]string{"date": "May 12, 2026", "time": "6 hrs 14 mins"},
+		"all_time":  "1,421 hrs 38 mins",
+		"languages": []map[string]any{
+			{"name": "TypeScript", "percent": 38},
+			{"name": "Go", "percent": 26},
+			{"name": "Python", "percent": 16},
+			{"name": "Bash", "percent": 12},
+			{"name": "Markdown", "percent": 8},
+		},
+		"categories": []map[string]any{
+			{"name": "Coding", "percent": 88},
+			{"name": "Writing Docs", "percent": 9},
+			{"name": "Writing Tests", "percent": 3},
+		},
+	}
+	body, _ := marshalJSON(mock)
+	return body
+}
+
+func sortedPercents(secondsByName map[string]float64, limit int) []map[string]any {
+	total := 0.0
+	for _, v := range secondsByName {
+		total += v
+	}
+	out := []map[string]any{}
+	if total == 0 {
+		return out
+	}
+	type kv struct {
+		name string
+		sec  float64
+	}
+	pairs := []kv{}
+	for n, sec := range secondsByName {
+		pairs = append(pairs, kv{n, sec})
+	}
+	sort.SliceStable(pairs, func(i, j int) bool { return pairs[i].sec > pairs[j].sec })
+	for i, p := range pairs {
+		if limit > 0 && i >= limit {
+			break
+		}
+		out = append(out, map[string]any{
+			"name": p.name, "percent": int(math.Round(p.sec / total * 100)),
+		})
+	}
+	return out
+}
+
+func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.WakaTimeAPIKey == "" {
+		writeBytes(w, http.StatusOK, wakatimeMockBody(), nil)
+		return
+	}
+	body, err := s.cached(r.Context(), "wakatime:stats", 900*time.Second, func() ([]byte, error) {
+		headers := map[string]string{
+			"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(s.cfg.WakaTimeAPIKey)),
+		}
+		now := time.Now().UTC()
+		today := now.Format("2006-01-02")
+		weekAgo := now.AddDate(0, 0, -7).Format("2006-01-02")
+
+		type dayEntry struct {
+			Range struct {
+				Date string `json:"date"`
+			} `json:"range"`
+			GrandTotal struct {
+				TotalSeconds float64 `json:"total_seconds"`
+			} `json:"grand_total"`
+			Languages []struct {
+				Name    string  `json:"name"`
+				Percent float64 `json:"percent"`
+			} `json:"languages"`
+			Categories []struct {
+				Name    string  `json:"name"`
+				Percent float64 `json:"percent"`
+			} `json:"categories"`
+		}
+		var summaries struct {
+			Data  []dayEntry `json:"data"`
+			Start string     `json:"start"`
+			End   string     `json:"end"`
+		}
+		summariesURL := fmt.Sprintf("%s/api/v1/users/current/summaries?start=%s&end=%s",
+			strings.TrimRight(s.wakaTimeBase, "/"), weekAgo, today)
+		if err := s.getJSON(r.Context(), summariesURL, headers, 15*time.Second, &summaries); err != nil {
+			return nil, err
+		}
+
+		allTimeText := ""
+		var allTime struct {
+			Data *struct {
+				Text *string `json:"text"`
+			} `json:"data"`
+		}
+		allTimeURL := strings.TrimRight(s.wakaTimeBase, "/") + "/api/v1/users/current/all_time_since_today"
+		if err := s.getJSON(r.Context(), allTimeURL, headers, 15*time.Second, &allTime); err == nil && allTime.Data != nil && allTime.Data.Text != nil {
+			allTimeText = *allTime.Data.Text
+		}
+
+		days := summaries.Data
+		totalSeconds := 0.0
+		activeDays := 0
+		langSeconds := map[string]float64{}
+		catSeconds := map[string]float64{}
+		var bestDay *dayEntry
+		for i := range days {
+			d := &days[i]
+			dayTotal := d.GrandTotal.TotalSeconds
+			totalSeconds += dayTotal
+			if dayTotal > 0 {
+				activeDays++
+				for _, l := range d.Languages {
+					langSeconds[l.Name] += l.Percent / 100 * dayTotal
+				}
+				for _, c := range d.Categories {
+					catSeconds[c.Name] += c.Percent / 100 * dayTotal
+				}
+			}
+			if bestDay == nil || dayTotal > bestDay.GrandTotal.TotalSeconds {
+				bestDay = d
+			}
+		}
+
+		avgSeconds := 0.0
+		if activeDays > 0 {
+			avgSeconds = totalSeconds / float64(activeDays)
+		}
+
+		best := map[string]string{"date": "—", "time": "—"}
+		if bestDay != nil && len(days) > 0 {
+			best = map[string]string{
+				"date": fmtWakaDate(bestDay.Range.Date),
+				"time": fmtWakaTime(int64(math.Round(bestDay.GrandTotal.TotalSeconds))),
+			}
+		}
+		if allTimeText == "" {
+			allTimeText = fmtWakaTime(int64(math.Round(totalSeconds)))
+		}
+
+		return marshalJSON(map[string]any{
+			"start":      fmtWakaDate(summaries.Start),
+			"end":        fmtWakaDate(summaries.End),
+			"daily_avg":  fmtWakaTime(int64(math.Round(avgSeconds))),
+			"this_week":  fmtWakaTime(int64(math.Round(totalSeconds))),
+			"best_day":   best,
+			"all_time":   allTimeText,
+			"languages":  sortedPercents(langSeconds, 5),
+			"categories": sortedPercents(catSeconds, 0),
+		})
+	})
+	if err != nil {
+		writeBytes(w, http.StatusOK, wakatimeMockBody(), nil)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}
+
+// =====================================================================
+// spotify
+// =====================================================================
+
+type spotifyResponse struct {
+	IsPlaying  bool    `json:"isPlaying"`
+	Configured bool    `json:"configured"`
+	Reason     string  `json:"reason,omitempty"`
+	Title      string  `json:"title,omitempty"`
+	Artist     string  `json:"artist,omitempty"`
+	Album      string  `json:"album,omitempty"`
+	AlbumArt   *string `json:"albumArt,omitempty"`
+	SongURL    string  `json:"songUrl,omitempty"`
+	Progress   *int    `json:"progress,omitempty"`
+	Duration   *int    `json:"duration,omitempty"`
+}
+
+type spotifyTrack struct {
+	Name       *string `json:"name"`
+	DurationMs *int    `json:"duration_ms"`
+	Artists    []struct {
+		Name string `json:"name"`
+	} `json:"artists"`
+	Album *struct {
+		Name   string `json:"name"`
+		Images []struct {
+			URL string `json:"url"`
+		} `json:"images"`
+	} `json:"album"`
+	ExternalURLs *struct {
+		Spotify string `json:"spotify"`
+	} `json:"external_urls"`
+}
+
+func spotifyArtistString(t *spotifyTrack) string {
+	if t == nil || t.Artists == nil {
+		return "Unknown"
+	}
+	names := []string{}
+	for _, a := range t.Artists {
+		names = append(names, a.Name)
+	}
+	return strings.Join(names, ", ")
+}
+
+func spotifyFields(t *spotifyTrack) (title, album string, art *string, song string, duration *int) {
+	if t == nil {
+		return "", "", nil, "", nil
+	}
+	if t.Name != nil {
+		title = *t.Name
+	}
+	if t.Album != nil {
+		album = t.Album.Name
+		if len(t.Album.Images) > 0 && t.Album.Images[0].URL != "" {
+			u := t.Album.Images[0].URL
+			art = &u
+		}
+	}
+	if t.ExternalURLs != nil {
+		song = t.ExternalURLs.Spotify
+	}
+	duration = t.DurationMs
+	return
+}
+
+func (s *Server) spotifyAccessToken(ctx context.Context, clientID, clientSecret, refreshToken string) (string, error) {
+	form := url.Values{}
+	form.Set("grant_type", "refresh_token")
+	form.Set("refresh_token", refreshToken)
+
+	cctx, cancel := withTimeout(ctx, 10*time.Second)
+	defer cancel()
+	status, body, err := s.doUpstream(cctx, http.MethodPost,
+		strings.TrimRight(s.spotifyAccountBase, "/")+"/api/token",
+		map[string]string{
+			"Content-Type":  "application/x-www-form-urlencoded",
+			"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(clientID+":"+clientSecret)),
+		},
+		[]byte(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	if !is2xx(status) {
+		return "", fmt.Errorf("spotify token → HTTP %d", status)
+	}
+	var tok struct {
+		AccessToken *string `json:"access_token"`
+	}
+	if err := json.Unmarshal(body, &tok); err != nil || tok.AccessToken == nil || *tok.AccessToken == "" {
+		return "", fmt.Errorf("spotify token response invalid")
+	}
+	return *tok.AccessToken, nil
+}
+
+func (s *Server) fetchSpotify(ctx context.Context, clientID, clientSecret, refreshToken string) (spotifyResponse, error) {
+	token, err := s.spotifyAccessToken(ctx, clientID, clientSecret, refreshToken)
+	if err != nil {
+		return spotifyResponse{}, err
+	}
+	headers := map[string]string{"Authorization": "Bearer " + token}
+
+	// 1) Sedang diputar?
+	nowCtx, cancel := withTimeout(ctx, 10*time.Second)
+	status, body, err := s.doUpstream(nowCtx, http.MethodGet,
+		strings.TrimRight(s.spotifyAPIBase, "/")+"/v1/me/player/currently-playing", headers, nil)
+	cancel()
+	if err == nil && status == 200 && len(body) > 0 {
+		var now struct {
+			IsPlaying  bool          `json:"is_playing"`
+			ProgressMs *int          `json:"progress_ms"`
+			Item       *spotifyTrack `json:"item"`
+		}
+		if err := json.Unmarshal(body, &now); err == nil && now.IsPlaying && now.Item != nil {
+			title, album, art, song, dur := spotifyFields(now.Item)
+			return spotifyResponse{
+				IsPlaying: true, Configured: true,
+				Title: title, Artist: spotifyArtistString(now.Item), Album: album,
+				AlbumArt: art, SongURL: song, Progress: now.ProgressMs, Duration: dur,
+			}, nil
+		}
+	}
+
+	// 2) Terakhir diputar.
+	recentCtx, cancel2 := withTimeout(ctx, 10*time.Second)
+	status, body, err = s.doUpstream(recentCtx, http.MethodGet,
+		strings.TrimRight(s.spotifyAPIBase, "/")+"/v1/me/player/recently-played?limit=1", headers, nil)
+	cancel2()
+	if err != nil || !is2xx(status) || len(body) == 0 {
+		return spotifyResponse{IsPlaying: false, Configured: true}, nil
+	}
+	var recent struct {
+		Items []struct {
+			Track *spotifyTrack `json:"track"`
+		} `json:"items"`
+	}
+	if err := json.Unmarshal(body, &recent); err != nil || len(recent.Items) == 0 || recent.Items[0].Track == nil {
+		return spotifyResponse{IsPlaying: false, Configured: true}, nil
+	}
+	track := recent.Items[0].Track
+	title, album, art, song, _ := spotifyFields(track)
+	return spotifyResponse{
+		IsPlaying: false, Configured: true,
+		Title: title, Artist: spotifyArtistString(track), Album: album,
+		AlbumArt: art, SongURL: song,
+	}, nil
+}
+
+func (s *Server) spotify(w http.ResponseWriter, r *http.Request) {
+	clientID := s.cfg.SpotifyClientID
+	clientSecret := s.cfg.SpotifyClientSecret
+	refreshToken := s.cfg.SpotifyRefreshToken
+
+	if clientID == "" || clientSecret == "" || refreshToken == "" {
+		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false,"reason":"missing_env"}`), noStore)
+		return
+	}
+
+	body, err := s.cached(r.Context(), "spotify:now", 30*time.Second, func() ([]byte, error) {
+		data, err := s.fetchSpotify(r.Context(), clientID, clientSecret, refreshToken)
+		if err != nil {
+			return nil, err
+		}
+		return marshalJSON(data)
+	})
+	if err != nil {
+		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false}`), noStore)
+		return
+	}
+	writeBytes(w, http.StatusOK, body, noStore)
+}
+
+// =====================================================================
+// router-usage (OpenRouter Analytics API)
+// =====================================================================
+
+type routerUsage struct {
+	Days             int     `json:"days"`
+	PromptTokens     float64 `json:"promptTokens"`
+	CompletionTokens float64 `json:"completionTokens"`
+	TotalTokens      float64 `json:"totalTokens"`
+	Cost             float64 `json:"cost"`
+	Requests         float64 `json:"requests"`
+	UpdatedAt        *string `json:"updatedAt"`
+	Configured       bool    `json:"configured"`
+}
+
+const routerUsageDays = 30
+
+func unconfiguredUsage() routerUsage {
+	return routerUsage{Days: routerUsageDays, Configured: false}
+}
+
+func usageNumber(v any) float64 {
+	switch n := v.(type) {
+	case float64:
+		return n
+	case string:
+		f, _ := strconv.ParseFloat(strings.TrimSpace(n), 64)
+		return f
+	default:
+		return 0
+	}
+}
+
+func (s *Server) fetchOpenRouterUsage(ctx context.Context, apiKey string) (routerUsage, error) {
+	end := time.Now().UTC()
+	start := end.AddDate(0, 0, -routerUsageDays)
+	payload, _ := json.Marshal(map[string]any{
+		"metrics":     []string{"total_usage", "tokens_prompt", "tokens_completion", "tokens_total", "request_count"},
+		"granularity": "day",
+		"time_range": map[string]string{
+			"start": start.Format("2006-01-02T15:04:05.000Z"),
+			"end":   end.Format("2006-01-02T15:04:05.000Z"),
+		},
+		"limit": routerUsageDays + 1,
+	})
+
+	cctx, cancel := withTimeout(ctx, 15*time.Second)
+	defer cancel()
+	status, body, err := s.doUpstream(cctx, http.MethodPost,
+		strings.TrimRight(s.openRouterBase, "/")+"/api/v1/analytics/query",
+		map[string]string{
+			"Authorization": "Bearer " + apiKey,
+			"Content-Type":  "application/json",
+		}, payload)
+	if err != nil {
+		return unconfiguredUsage(), err
+	}
+	if !is2xx(status) {
+		return unconfiguredUsage(), fmt.Errorf("openrouter analytics → HTTP %d", status)
+	}
+
+	var parsed struct {
+		Data *struct {
+			Data []map[string]any `json:"data"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return unconfiguredUsage(), err
+	}
+
+	out := unconfiguredUsage()
+	if parsed.Data != nil {
+		for _, row := range parsed.Data.Data {
+			out.PromptTokens += usageNumber(row["tokens_prompt"])
+			out.CompletionTokens += usageNumber(row["tokens_completion"])
+			out.TotalTokens += usageNumber(row["tokens_total"])
+			out.Cost += usageNumber(row["total_usage"])
+			out.Requests += usageNumber(row["request_count"])
+
+			day := ""
+			if v, ok := row["date__day"].(string); ok && v != "" {
+				day = v
+			} else if v, ok := row["created_at__day"].(string); ok {
+				day = v
+			}
+			if day != "" && (out.UpdatedAt == nil || day > *out.UpdatedAt) {
+				updated := day
+				out.UpdatedAt = &updated
+			}
+		}
+	}
+	out.Configured = true
+	return out, nil
+}
+
+func (s *Server) routerUsage(w http.ResponseWriter, r *http.Request) {
+	apiKey := s.cfg.OpenRouterManagementKey
+	if apiKey == "" {
+		writeJSON(w, http.StatusOK, unconfiguredUsage())
+		return
+	}
+	body, err := s.cached(r.Context(), fmt.Sprintf("openrouter:usage:%dd", routerUsageDays), 1800*time.Second, func() ([]byte, error) {
+		usage, err := s.fetchOpenRouterUsage(r.Context(), apiKey)
+		if err != nil {
+			return nil, err
+		}
+		return marshalJSON(usage)
+	})
+	if err != nil {
+		writeJSON(w, http.StatusOK, unconfiguredUsage())
+		return
+	}
+	writeBytes(w, http.StatusOK, body, nil)
+}

@@ -106,6 +106,26 @@ src/
 | `/api/views/[slug]` | Post view counter | Supabase RPC |
 | `/api/og` | Dynamic OG image | — |
 
+### Backend Go (`backend/`)
+- Backend API ditulis ulang dalam **Go** (stdlib only, zero dependency) di folder `backend/`.
+  Frontend tetap Next.js. Detail lengkap: `backend/README.md` (Bahasa Indonesia).
+- Alur: browser → Next.js (`next.config.ts` rewrites `beforeFiles`) → Go `:8080`.
+  Rewrite aktif hanya bila `BACKEND_API_URL` terisi; tanpa itu route TS lama di
+  `src/app/api/**` melayani (rollback = kosongkan env, tanpa ubah kode).
+- `/api/og` SENGAJA tetap di Next.js (render edge `next/og`), tidak di-rewrite ke Go.
+- Endpoint Go meniru 1:1 versi TS (shape, status, header, TTL). Endpoint baru khusus Go:
+  `GET /api/projects`, `GET /api/projects/{slug}`, `GET /api/certificates`
+  (dipakai `lib/data.ts` bila `BACKEND_API_URL` terisi, fallback ke jalur TS bila Go mati).
+- Jalankan lokal: `cd backend && go run ./cmd/server` (auto-baca `../.env.local`),
+  lalu `BACKEND_API_URL=http://localhost:8080 bun run dev`.
+- Test: `cd backend && go vet ./... && go test ./... -race` (mock upstream, offline).
+  Smoke live: `BASE_URL=http://localhost:8080 bash backend/scripts/smoke.sh`.
+- Deploy: service `api` di `docker-compose.yml` (image `backend/Dockerfile`, port 8080
+  hanya internal Docker). `BACKEND_API_URL=http://api:8080` pada service `web` adalah
+  **build-arg** (rewrite dibake saat build) sekaligus env runtime (untuk `lib/data.ts`).
+- Nama env var Go sama dengan Next.js — satu set secret untuk dua service.
+- Hapus route TS lama di `src/app/api/**` hanya setelah Go stabil di production.
+
 ### Icons & styling
 - shadcn/ui base-nova style, lucide-react icons, `@base-ui/react` for primitives.
 - `components.json` at project root — aliases: `@/components`, `@/lib`, `@/hooks`, `@/components/ui`.
