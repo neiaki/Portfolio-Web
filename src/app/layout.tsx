@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { LoadingScreen } from "@/components/ui/loading-screen";
+import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,6 +20,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  // metadataBase di root layout (bukan hanya locale layout) agar URL
+  // og:image file-based per-route tidak jatuh ke default localhost:3000.
+  metadataBase: new URL(SITE_URL),
   title: "Febiyanto Rizki Qurbandi Portfolio",
   description:
     "Personal portfolio of Febiyanto Rizki Qurbandi — Software Engineer and Linux Enthusiast.",
@@ -44,11 +48,20 @@ export default async function RootLayout({
 }>) {
   // Nonce di-generate oleh middleware per-request dan dikirim via x-nonce header.
   // Next.js otomatis menambahkan nonce ini ke framework scripts (hydration, __NEXT_DATA__).
-  const nonce = extractNonce(await headers());
+  const headerStore = await headers();
+  const nonce = extractNonce(headerStore);
+
+  // Bahasa dokumen mengikuti locale aktif (sebelumnya selalu "en" —
+  // screen-reader untuk halaman /id salah ucap seluruh isi).
+  const rawLocale =
+    headerStore.get("x-next-intl-locale") ??
+    headerStore.get("cookie")?.match(/NEXT_LOCALE=(en|id)/)?.[1] ??
+    "en";
+  const locale = rawLocale === "id" ? "id" : "en";
 
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
           className={`dark ${geistSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
           data-theme="catppuccin-mocha"
@@ -79,7 +92,7 @@ export default async function RootLayout({
           href="#main-content"
           className="fixed left-2 top-2 z-[9999] -translate-y-16 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg transition-transform focus:translate-y-0"
         >
-          Skip to content
+          {locale === "id" ? "Lewati ke konten" : "Skip to content"}
         </a>
         <LoadingScreen />
         <Providers>{children}</Providers>

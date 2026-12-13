@@ -14,6 +14,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"ekiportfolio/backend/internal/blog"
@@ -156,7 +157,19 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		}
 
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-		next.ServeHTTP(rec, r)
+		// Recover sebagai jaring pengaman terakhir: panic di handler mana
+		// pun menjadi 500 JSON, bukan koneksi putus tanpa respons.
+		func() {
+			defer func() {
+				if recErr := recover(); recErr != nil {
+					log.Printf("PANIC %s %s: %v\n%s", r.Method, r.URL.Path, recErr, debug.Stack())
+					if !rec.wrote {
+						writeJSON(rec, http.StatusInternalServerError, map[string]bool{"error": true})
+					}
+				}
+			}()
+			next.ServeHTTP(rec, r)
+		}()
 
 		if r.URL.Path != "/healthz" {
 			log.Printf("%s %s → %d (%s)", r.Method, r.URL.Path, rec.status, time.Since(start).Round(time.Millisecond))
@@ -193,11 +206,20 @@ func (s *Server) applyCORS(w http.ResponseWriter, r *http.Request) {
 type statusRecorder struct {
 	http.ResponseWriter
 	status int
+	wrote  bool
 }
 
 func (r *statusRecorder) WriteHeader(code int) {
 	r.status = code
+	r.wrote = true
 	r.ResponseWriter.WriteHeader(code)
+}
+
+func (r *statusRecorder) Write(b []byte) (int, error) {
+	if !r.wrote {
+		r.wrote = true
+	}
+	return r.ResponseWriter.Write(b)
 }
 
 // ---- Helper menulis respons ----
@@ -233,6 +255,16 @@ func marshalJSON(v any) ([]byte, error) {
 
 // noStore adalah header yang dipakai endpoint dinamis versi TS.
 var noStore = map[string]string{"Cache-Control": "no-store"}
+
+// publicCacheHeaders untuk endpoint GET publik: browser selalu revalidasi
+// (max-age=0), CDN/shared cache boleh menyimpan selama TTL server-nya
+// (s-maxage) dengan stale-while-revalidate 2×TTL. Sebelumnya header ini
+// absen sehingga browser/CDN tidak bisa reuse respons sama sekali.
+func publicCacheHeaders(ttlSeconds int) map[string]string {
+	return map[string]string{
+		"Cache-Control": fmt.Sprintf("public, max-age=0, s-maxage=%d, stale-while-revalidate=%d", ttlSeconds, ttlSeconds*2),
+	}
+}
 
 // writeJSONNoStore menulis JSON dengan Cache-Control: no-store
 // (semua respons /api/contact dan /api/views/[slug] versi TS begitu).
@@ -301,7 +333,7 @@ func (s *Server) getJSON(ctx context.Context, url string, headers map[string]str
 // cached adalah jalan pintas: ambil dari cache (memory/DB) atau hitung
 // sekali lalu simpan. fn boleh mengembalikan error untuk menandakan
 // "jangan cache hasil ini" (handler lalu menulis fallback-nya sendiri).
-func (s *Server) cached(ctx context.Context, key string, ttl time.Duration, fn func() ([]byte, error)) ([]byte, error) {
+func (s *Server) cached(ctx context.Context, key string, ttl time.Duration, fn func(context.Context) ([]byte, error)) ([]byte, error) {
 	return s.cache.Fetch(ctx, key, ttl, fn)
 }
 

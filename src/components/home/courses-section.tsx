@@ -115,6 +115,9 @@ function CourseItem({ course }: { course: Course }) {
 export function CoursesSection() {
   const t = useTranslations("home");
 
+  // Tanpa course asli, section tidak dirender sama sekali.
+  if (SORTED.length === 0) return null;
+
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-baseline gap-2 flex-wrap">

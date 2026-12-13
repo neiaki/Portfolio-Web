@@ -44,7 +44,8 @@
     "certificatesDesc": "Sertifikasi",
     "usesDesc": "Setup saya",
     "donateDesc": "Dukung saya",
-    "changelogDesc": "Yang baru"
+    "changelogDesc": "Yang baru",
+    "lightMode": "Mode Terang"
   },
   "sidebar": {
     "online": "Online",
@@ -120,7 +121,8 @@
     "ghMore": "Banyak",
     "ghContributionsYear": "{count} kontribusi dalam setahun terakhir",
     "ghNoContributions": "Tidak ada kontribusi pada {date}",
-    "ghContributionsOn": "{count} {plural} pada {date}"
+    "ghContributionsOn": "{count} {plural} pada {date}",
+    "brandColors": "Warna brand"
   },
   "project": {
     "title": "Proyek",
@@ -171,7 +173,8 @@
     "seeAll": "Lihat semua",
     "learnMore": "Pelajari lebih lanjut",
     "notFoundTitle": "Halaman Tidak Ditemukan",
-    "notFoundDesc": "Sepertinya halaman yang kamu tuju tidak tersedia — URL mungkin salah ketik atau halaman sudah dipindahkan."
+    "notFoundDesc": "Sepertinya halaman yang kamu tuju tidak tersedia — URL mungkin salah ketik atau halaman sudah dipindahkan.",
+    "errorDesc": "Terjadi kesalahan tak terduga. Silakan coba lagi."
   },
   "donate": {
     "title": "Dukung Karya Saya",
@@ -191,7 +194,8 @@
     "evmDesc": "Kirim ETH atau token EVM lainnya langsung ke wallet saya",
     "copyAddress": "Salin Alamat",
     "copied": "Tersalin!",
-    "evmNote": "Mendukung ETH, MATIC, BNB, dan semua jaringan EVM"
+    "evmNote": "Mendukung ETH, MATIC, BNB, dan semua jaringan EVM",
+    "notConfigured": "Kanal donasi belum dikonfigurasi — silakan hubungi lewat email atau media sosial."
   },
   "contact": {
     "title": "Kontak",

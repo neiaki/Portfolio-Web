@@ -15,6 +15,10 @@ interface Props {
 export function EvmDonate({ address, title, desc, copyLabel, copiedLabel, note }: Props) {
   const [copied, setCopied] = useState(false);
 
+  // Tanpa address terkonfigurasi, kartu tidak dirender — jangan tampilkan
+  // nama env var ke pengunjung.
+  if (!address) return null;
+
   const handleCopy = () => {
     if (!address) return;
     navigator.clipboard.writeText(address).then(() => {

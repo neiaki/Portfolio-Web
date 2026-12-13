@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"ekiportfolio/backend/internal/config"
@@ -253,5 +254,30 @@ func TestETFTopAUMDanKategori(t *testing.T) {
 	}
 	if sp500.Items[1].Logo == nil || !strings.Contains(*sp500.Items[1].Logo, "flagcdn") {
 		t.Errorf("logo kategori harus bendera: %v", sp500.Items[1].Logo)
+	}
+}
+
+func TestMarketSemuaQuoteGagalTidakDiCache(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(503)
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.yahooBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/market/us", nil, nil)
+	if rec.Code != 500 {
+		t.Fatalf("semua quote gagal harus 500 (error, bukan 200 kosong), dapat %d %s", rec.Code, rec.Body.String())
+	}
+	first := hits.Load()
+	rec2 := do(t, srv, http.MethodGet, "/api/market/us", nil, nil)
+	if rec2.Code != 500 {
+		t.Fatalf("call kedua harus 500 lagi, dapat %d", rec2.Code)
+	}
+	if hits.Load() <= first {
+		t.Error("hasil gagal-total tidak boleh ter-cache: upstream harus dipanggil lagi")
 	}
 }

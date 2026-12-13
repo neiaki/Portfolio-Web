@@ -15,7 +15,7 @@ export function GET() {
 
   const items = posts
     .map((p) => {
-      const url = `${base}/en/blog/${p.slug}`;
+      const url = `${base}/blog/${p.slug}`;
       return `
   <item>
     <title><![CDATA[${p.title}]]></title>
@@ -34,7 +34,7 @@ export function GET() {
     <title>Febiyanto Rizki Qurbandi — Blog</title>
     <link>${base}</link>
     <description>Tulisan tentang software engineering dan Linux</description>
-    <language>id</language>
+    <language>en</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${base}/feed.xml" rel="self" type="application/rss+xml"/>
   ${items}

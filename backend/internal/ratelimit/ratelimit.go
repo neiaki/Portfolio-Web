@@ -6,11 +6,12 @@ package ratelimit
 import (
 	"net"
 	"net/http"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
 )
+
+const maxEntries = 10000
 
 type entry struct {
 	count int
@@ -70,6 +71,18 @@ func (l *Limiter) Allow(key string, limit int, window time.Duration) bool {
 
 	e, ok := l.store[key]
 	if !ok || now.After(e.reset) {
+		if !ok && len(l.store) >= maxEntries {
+			// Batas memori: buang yang kedaluwarsa; bila tetap penuh,
+			// fail-open untuk key baru (jangan menumbuhkan map tanpa batas).
+			for k, ent := range l.store {
+				if now.After(ent.reset) {
+					delete(l.store, k)
+				}
+			}
+			if len(l.store) >= maxEntries {
+				return true
+			}
+		}
 		l.store[key] = &entry{count: 1, reset: now.Add(window)}
 		return true
 	}
@@ -80,30 +93,37 @@ func (l *Limiter) Allow(key string, limit int, window time.Duration) bool {
 	return true
 }
 
-// IP_RE sama dengan versi TS: hanya terima nilai berbentuk IP (IPv4/IPv6).
-// Mencegah key rate-limit dipenuhi string sembarang dari header palsu.
-var ipRe = regexp.MustCompile(`^[0-9a-fA-F:.]{3,45}$`)
-
-// ClientIP mengekstrak IP klien dari header proxy, dengan validasi ketat.
-// Catatan: X-Forwarded-For tetap bisa dipalsukan tanpa proxy tepercaya yang
-// menimpanya; saat di VPS, andalkan reverse proxy (Coolify/Caddy/Nginx)
-// yang menormalisasi header ini — sama seperti catatan di versi TS.
+// ClientIP mengekstrak IP klien untuk rate-limit.
+//
+// X-Forwarded-For diambil dari entri TERAKHIR yang valid: proxy yang
+// menambahkan (append) XFF menaruh IP asli klien di akhir daftar, sedangkan
+// entri awal bisa dipalsukan klien. Di belakang proxy yang MENIMPA XFF,
+// entri terakhir tetap IP klien sebenarnya. Validasi memakai net.ParseIP
+// (ketat), bukan regex bentuk.
+// Catatan: tanpa daftar trusted-proxy eksplisit ini tetap heuristik —
+// di VPS andalkan reverse proxy yang menormalisasi header (sama seperti
+// catatan di versi TS).
 func ClientIP(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		first := strings.TrimSpace(strings.Split(xff, ",")[0])
-		if ipRe.MatchString(first) {
-			return first
+		parts := strings.Split(xff, ",")
+		for i := len(parts) - 1; i >= 0; i-- {
+			if ip := net.ParseIP(strings.TrimSpace(parts[i])); ip != nil {
+				return ip.String()
+			}
 		}
 	}
-	if real := strings.TrimSpace(r.Header.Get("X-Real-IP")); real != "" && ipRe.MatchString(real) {
-		return real
+	if real := strings.TrimSpace(r.Header.Get("X-Real-IP")); real != "" {
+		if ip := net.ParseIP(real); ip != nil {
+			return ip.String()
+		}
 	}
 	// Fallback: alamat TCP langsung (RemoteAddr).
-	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil && ipRe.MatchString(host) {
-		return host
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
 	}
-	if ipRe.MatchString(r.RemoteAddr) {
-		return r.RemoteAddr
+	if ip := net.ParseIP(host); ip != nil {
+		return ip.String()
 	}
 	return "unknown"
 }

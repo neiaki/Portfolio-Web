@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { BlogPageClient } from "@/components/blog/blog-page-client";
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -16,10 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: t("title"),
     description,
-    alternates: {
-      canonical: `${baseUrl}/${locale}/blog`,
-      languages: { en: `${baseUrl}/en/blog`, id: `${baseUrl}/id/blog` },
-    },
+    alternates: alternates(locale, "/blog"),
     openGraph: {
       title: t("title"),
       description,

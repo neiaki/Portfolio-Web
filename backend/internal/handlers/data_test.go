@@ -361,3 +361,13 @@ func TestViewsTanpaServiceRoleTidakIncrement(t *testing.T) {
 		t.Errorf("harus kembalikan count saat ini: %+v", got)
 	}
 }
+
+func TestNowReadingIsiNullTidakPanic(t *testing.T) {
+	contentDir := t.TempDir()
+	writeFile(t, filepath.Join(contentDir, "now-reading.json"), "null")
+	srv := newTestServer(t, config.Config{ContentDir: contentDir})
+	rec := do(t, srv, http.MethodGet, "/api/now-reading", nil, nil)
+	if rec.Code != 200 || strings.TrimSpace(rec.Body.String()) != "null" {
+		t.Errorf("file berisi null harus dibalas 200 null, dapat %d %s", rec.Code, rec.Body.String())
+	}
+}

@@ -1,11 +1,12 @@
 import { MainLayout } from "@/components/layout/main-layout";
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return { title: locale === "id" ? "Ketentuan Layanan" : "Terms of Service" };
+  return { title: locale === "id" ? "Ketentuan Layanan" : "Terms of Service", alternates: alternates(locale, "/terms") };
 }
 
 const UPDATED = "2026-05-20";

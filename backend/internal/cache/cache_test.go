@@ -3,6 +3,8 @@ package cache
 import (
 	"context"
 	"errors"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -30,7 +32,7 @@ func (f *fakePersistent) CacheSet(_ context.Context, _ string, data []byte, _ ti
 func TestFetchMemanggilFnSekaliLaluDariMemory(t *testing.T) {
 	c := New(nil)
 	calls := 0
-	fn := func() ([]byte, error) {
+	fn := func(context.Context) ([]byte, error) {
 		calls++
 		return []byte(`{"ok":true}`), nil
 	}
@@ -47,13 +49,13 @@ func TestFetchMemanggilFnSekaliLaluDariMemory(t *testing.T) {
 
 func TestFetchErrorTidakMeracuniCache(t *testing.T) {
 	c := New(nil)
-	if _, err := c.Fetch(context.Background(), "k", time.Minute, func() ([]byte, error) {
+	if _, err := c.Fetch(context.Background(), "k", time.Minute, func(context.Context) ([]byte, error) {
 		return nil, errors.New("upstream mati")
 	}); err == nil {
 		t.Fatal("harus error")
 	}
 	// Berikutnya harus mencoba lagi, bukan mengembalikan error dari cache.
-	b, err := c.Fetch(context.Background(), "k", time.Minute, func() ([]byte, error) {
+	b, err := c.Fetch(context.Background(), "k", time.Minute, func(context.Context) ([]byte, error) {
 		return []byte("pulih"), nil
 	})
 	if err != nil || string(b) != "pulih" {
@@ -84,5 +86,41 @@ func TestKedaluwarsaDanLapisanPersisten(t *testing.T) {
 	}
 	if fake.gets != getsAfterDB {
 		t.Error("bacaan kedua tidak boleh ke DB lagi")
+	}
+}
+
+func TestFetchSingleflightKonkurensiSekaliHitung(t *testing.T) {
+	c := New(nil)
+	var calls atomic.Int32
+	fn := func(context.Context) ([]byte, error) {
+		calls.Add(1)
+		time.Sleep(50 * time.Millisecond)
+		return []byte("hasil"), nil
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			b, err := c.Fetch(context.Background(), "k", time.Minute, fn)
+			if err != nil || string(b) != "hasil" {
+				t.Errorf("fetch konkuren gagal: %s %v", b, err)
+			}
+		}()
+	}
+	wg.Wait()
+	if calls.Load() != 1 {
+		t.Errorf("fn harus dipanggil sekali (singleflight), terpanggil %d", calls.Load())
+	}
+}
+
+func TestCacheMengembalikanSalinanBukanAlias(t *testing.T) {
+	c := New(nil)
+	c.SetMemory("k", []byte("asli"), time.Minute)
+	b1, _ := c.Get(context.Background(), "k")
+	b1[0] = 'X'
+	b2, _ := c.Get(context.Background(), "k")
+	if string(b2) != "asli" {
+		t.Errorf("mutasi hasil Get tidak boleh merusak isi cache, dapat %s", b2)
 	}
 }

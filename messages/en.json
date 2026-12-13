@@ -121,7 +121,8 @@
     "ghMore": "More",
     "ghContributionsYear": "{count} contributions in the last year",
     "ghNoContributions": "No contributions on {date}",
-    "ghContributionsOn": "{count} {plural} on {date}"
+    "ghContributionsOn": "{count} {plural} on {date}",
+    "brandColors": "Brand colors"
   },
   "project": {
     "title": "Projects",
@@ -172,7 +173,8 @@
     "seeAll": "See all",
     "learnMore": "Learn more",
     "notFoundTitle": "Page Not Found",
-    "notFoundDesc": "The page you're looking for isn't available — the URL might be mistyped or the page has been moved."
+    "notFoundDesc": "The page you're looking for isn't available — the URL might be mistyped or the page has been moved.",
+    "errorDesc": "An unexpected error occurred. Please try again."
   },
   "donate": {
     "title": "Support My Work",
@@ -192,7 +194,8 @@
     "evmDesc": "Send ETH or any EVM-compatible token directly to my wallet",
     "copyAddress": "Copy Address",
     "copied": "Copied!",
-    "evmNote": "Supports ETH, MATIC, BNB, and all EVM-compatible networks"
+    "evmNote": "Supports ETH, MATIC, BNB, and all EVM-compatible networks",
+    "notConfigured": "Donation channels are not configured yet — please reach out via email or social media."
   },
   "contact": {
     "title": "Contact",

@@ -692,6 +692,15 @@
   animation: spin-slow 4s linear infinite;
 }
 
+/* Failsafe loader: bila JS mati/gagal hidrasi, overlay boot tetap hilang
+   sendiri setelah 4 detik (loader normal selesai <1 detik). */
+@keyframes loader-failsafe {
+  to { opacity: 0; visibility: hidden; }
+}
+[data-loader] {
+  animation: loader-failsafe 0.4s ease 4s forwards;
+}
+
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(calc(-100% - 0.5rem)); }

@@ -38,8 +38,9 @@ func TestClientIPTabel(t *testing.T) {
 		headers map[string]string
 		want    string
 	}{
-		{"xff pertama", map[string]string{"X-Forwarded-For": "1.2.3.4, 5.6.7.8"}, "1.2.3.4"},
+		{"xff entri terakhir (append proxy)", map[string]string{"X-Forwarded-For": "1.2.3.4, 5.6.7.8"}, "5.6.7.8"},
 		{"xff spasi", map[string]string{"X-Forwarded-For": "  10.0.0.1 "}, "10.0.0.1"},
+		{"xff sampah di akhir dilewati", map[string]string{"X-Forwarded-For": "1.2.3.4, bukan-ip"}, "1.2.3.4"},
 		{"xff sampah lalu real", map[string]string{"X-Forwarded-For": "bukan-ip!", "X-Real-IP": "9.9.9.9"}, "9.9.9.9"},
 		{"ipv6", map[string]string{"X-Forwarded-For": "2001:db8::1"}, "2001:db8::1"},
 		{"tanpa header pakai remote", map[string]string{}, "192.0.2.1"},

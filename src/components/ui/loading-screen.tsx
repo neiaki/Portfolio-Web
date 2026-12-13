@@ -5,10 +5,10 @@ import { m, AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
 
 const LINES = [
   { text: "$ boot nateeki.dev", delay: 0 },
-  { text: "  → loading modules...", delay: 320 },
-  { text: "  → mounting filesystem...", delay: 620 },
-  { text: "  → starting services...", delay: 920 },
-  { text: "  ✓ ready", delay: 1200 },
+  { text: "  → loading modules...", delay: 110 },
+  { text: "  → mounting filesystem...", delay: 230 },
+  { text: "  → starting services...", delay: 350 },
+  { text: "  ✓ ready", delay: 470 },
 ];
 
 function TerminalLine({ text, delay }: { text: string; delay: number }) {
@@ -57,36 +57,38 @@ export function LoadingScreen() {
 
     sessionStorage.setItem("__booted", "1");
 
-    // Timeline tetap 3 detik:
-    //   0–2.0s  → merangkak 0 → 90%
-    //   2.0–2.5s → 90 → 95%
-    //   2.5–3.0s → tahan di 99%
-    //   3.0s     → lompat 100% lalu fade out
-    const TOTAL_MS = 3000;
+    // Timeline singkat maks 800ms (sebelumnya 3 detik — membunuh LCP
+    // kunjungan pertama). Progress mengikuti waktu nyata, bukan ditahan.
+    // Klik / Escape melewati loader kapan pun.
+    const TOTAL_MS = 800;
     const start = Date.now();
+    let finished = false;
 
-    const tick = setInterval(() => {
-      const elapsed = Date.now() - start;
-      let p: number;
-      if (elapsed < 2000) {
-        p = (elapsed / 2000) * 90;                 // 0 → 90%
-      } else if (elapsed < 2500) {
-        p = 90 + ((elapsed - 2000) / 500) * 5;     // 90 → 95%
-      } else {
-        p = 99;                                     // tahan di 99%
-      }
-      setProgress(Math.min(99, Math.round(p)));
-    }, 40);
-
-    const doneTimer = setTimeout(() => {
+    const finish = () => {
+      if (finished) return;
+      finished = true;
       clearInterval(tick);
       setProgress(100);
       setDone(true);
-    }, TOTAL_MS);
+    };
+
+    const tick = setInterval(() => {
+      const elapsed = Date.now() - start;
+      setProgress(Math.min(100, Math.round((elapsed / TOTAL_MS) * 100)));
+      if (elapsed >= TOTAL_MS) finish();
+    }, 40);
+
+    const skip = (e: KeyboardEvent) => {
+      if (e.key === "Escape") finish();
+    };
+    const skipClick = () => finish();
+    window.addEventListener("keydown", skip);
+    window.addEventListener("click", skipClick);
 
     return () => {
       clearInterval(tick);
-      clearTimeout(doneTimer);
+      window.removeEventListener("keydown", skip);
+      window.removeEventListener("click", skipClick);
     };
   }, []);
 
@@ -99,7 +101,7 @@ export function LoadingScreen() {
             data-loader
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
             className="fixed inset-0 z-[99999] flex items-center justify-center bg-background"
           >
             <div className="absolute inset-0 dot-bg opacity-40" />
@@ -125,7 +127,14 @@ export function LoadingScreen() {
                 ))}
 
                 <div className="mt-3 flex flex-col gap-1.5">
-                  <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+                  <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={progress}
+                    aria-label="Loading"
+                    className="h-1 w-full rounded-full bg-muted overflow-hidden"
+                  >
                     <m.div
                       className="h-full rounded-full bg-primary"
                       initial={{ width: "0%" }}

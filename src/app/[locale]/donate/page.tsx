@@ -6,6 +6,7 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { EvmDonate } from "@/components/donate/evm-donate";
 import { PlatformCard } from "@/components/donate/platform-card";
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 
 const TRAKTEER_USERNAME = process.env.NEXT_PUBLIC_TRAKTEER_USERNAME ?? "";
 const KOFI_USERNAME     = process.env.NEXT_PUBLIC_KOFI_USERNAME     ?? "";
@@ -17,7 +18,7 @@ const KOFI_URL     = KOFI_USERNAME     ? `https://ko-fi.com/${KOFI_USERNAME}`   
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "donate" });
-  return { title: t("title") };
+  return { title: t("title"), alternates: alternates(locale, "/donate") };
 }
 
 
@@ -31,7 +32,6 @@ const PLATFORMS = (trakteer: string | null, kofi: string | null) => [
     color: "bg-card border-border hover:border-red-500/30",
     btnColor: "bg-red-600/90 hover:bg-red-600 text-white",
     placeholder: "trakteer.id",
-    envKey: "NEXT_PUBLIC_TRAKTEER_USERNAME",
   },
   {
     key: "kofi",
@@ -42,7 +42,6 @@ const PLATFORMS = (trakteer: string | null, kofi: string | null) => [
     color: "bg-card border-border hover:border-sky-500/30",
     btnColor: "bg-sky-500/90 hover:bg-sky-500 text-white",
     placeholder: "ko-fi.com",
-    envKey: "NEXT_PUBLIC_KOFI_USERNAME",
   },
 ];
 
@@ -65,23 +64,28 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
           </div>
         </div>
 
-        {/* Fiat platform cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {platforms.map((p) => (
-            <PlatformCard
-              key={p.key}
-              name={p.name}
-              logo={p.logo}
-              placeholder={p.placeholder}
-              desc={t(p.descKey)}
-              url={p.url}
-              donateLabel={t("donate")}
-              envKey={p.envKey}
-              color={p.color}
-              btnColor={p.btnColor}
-            />
-          ))}
-        </div>
+        {/* Fiat platform cards — hanya platform terkonfigurasi yang tampil */}
+        {platforms.some((p) => p.url) ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {platforms.map((p) => (
+              <PlatformCard
+                key={p.key}
+                name={p.name}
+                logo={p.logo}
+                placeholder={p.placeholder}
+                desc={t(p.descKey)}
+                url={p.url}
+                donateLabel={t("donate")}
+                color={p.color}
+                btnColor={p.btnColor}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-border px-6 py-8 text-center text-sm text-muted-foreground">
+            {t("notConfigured")}
+          </p>
+        )}
 
         {/* EVM / Crypto */}
         <EvmDonate

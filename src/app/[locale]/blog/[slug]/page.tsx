@@ -14,6 +14,7 @@ import { safeJsonLd } from "@/lib/utils";
 import { ShareButtons } from "@/components/blog/share-buttons";
 import { ViewCount } from "@/components/blog/view-count";
 import type { Metadata } from "next";
+import { alternates, canonicalUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -25,18 +26,18 @@ export async function generateStaticParams() {
   );
 }
 
+export const dynamicParams = false;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const post = getPostBySlug(slug);
-  if (!post) return { title: "Not Found" };
+  // Draft/tidak ada: jangan bocorkan judul draft ke <title> soft-404.
+  if (!post?.published) return { title: "Not Found" };
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
   return {
     title: post.title,
     description: post.description,
-    alternates: {
-      canonical: `${baseUrl}/${locale}/blog/${slug}`,
-      languages: { en: `${baseUrl}/en/blog/${slug}`, id: `${baseUrl}/id/blog/${slug}` },
-    },
+    alternates: alternates(locale, `/blog/${slug}`),
     openGraph: {
       title: post.title,
       description: post.description,
@@ -75,7 +76,7 @@ export default async function BlogPostPage({ params }: Props) {
     .slice(0, 3);
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
-  const postUrl = `${baseUrl}/${locale}/blog/${slug}`;
+  const postUrl = canonicalUrl(locale, `/blog/${slug}`);
 
   const jsonLd = {
     "@context": "https://schema.org",

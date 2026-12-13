@@ -23,50 +23,49 @@ import (
 // =====================================================================
 
 func (s *Server) posts(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "blog:posts", time.Hour, func() ([]byte, error) {
-		list := []any{}
-		if s.blog != nil {
-			for _, p := range s.blog.List() {
-				list = append(list, p)
-			}
+	// Sengaja TANPA cache server: file blog kecil dan selalu harus segar
+	// (versi TS membaca dari FS tiap request). Cache 1 jam di memory+DB
+	// persisten pernah membuat artikel baru tak terlihat sampai 1 jam
+	// dan folder hilang ter-cache sebagai [] sukses.
+	list := []any{}
+	if s.blog != nil {
+		for _, post := range s.blog.List() {
+			list = append(list, post)
 		}
-		return marshalJSON(list)
-	})
-	if err != nil {
-		writeBytes(w, http.StatusOK, []byte(`[]`), nil)
-		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	body, _ := marshalJSON(list)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
 }
 
 func (s *Server) nowReading(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "now-reading", time.Hour, func() ([]byte, error) {
-		path := filepath.Join(s.cfg.ContentDir, "now-reading.json")
-		raw, err := os.ReadFile(path)
-		if err != nil {
-			return nil, err
-		}
-		var obj map[string]json.RawMessage
-		if err := json.Unmarshal(raw, &obj); err != nil {
-			return nil, err
-		}
-		var cover any = nil
-		if isbnRaw, ok := obj["isbn"]; ok {
-			var isbn string
-			if err := json.Unmarshal(isbnRaw, &isbn); err == nil && isbn != "" {
-				cover = "https://covers.openlibrary.org/b/isbn/" + isbn + "-M.jpg"
-			}
-		}
-		coverJSON, _ := json.Marshal(cover)
-		obj["cover"] = coverJSON
-		return json.Marshal(obj)
-	})
+	// File kecil — dibaca tiap request (tanpa cache persisten yang bisa
+	// bertahan lintas deploy). File korup/null → JSON null seperti TS.
+	path := filepath.Join(s.cfg.ContentDir, "now-reading.json")
+	raw, err := os.ReadFile(path)
 	if err != nil {
-		// Versi TS membalas JSON null bila file tidak terbaca.
-		writeBytes(w, http.StatusOK, []byte(`null`), nil)
+		writeBytes(w, http.StatusOK, []byte(`null`), publicCacheHeaders(3600))
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err != nil || obj == nil {
+		writeBytes(w, http.StatusOK, []byte(`null`), publicCacheHeaders(3600))
+		return
+	}
+	var cover any = nil
+	if isbnRaw, ok := obj["isbn"]; ok {
+		var isbn string
+		if err := json.Unmarshal(isbnRaw, &isbn); err == nil && isbn != "" {
+			cover = "https://covers.openlibrary.org/b/isbn/" + isbn + "-M.jpg"
+		}
+	}
+	coverJSON, _ := json.Marshal(cover)
+	obj["cover"] = coverJSON
+	body, err := json.Marshal(obj)
+	if err != nil {
+		writeBytes(w, http.StatusOK, []byte(`null`), publicCacheHeaders(3600))
+		return
+	}
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(3600))
 }
 
 // =====================================================================
@@ -166,11 +165,11 @@ func devtoMockBody() []byte {
 }
 
 func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "devto:articles", 1800*time.Second, func() ([]byte, error) {
+	body, err := s.cached(r.Context(), "devto:articles", 1800*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/api/articles?username=%s&per_page=10",
 			strings.TrimRight(s.devToBase, "/"), url.QueryEscape(s.cfg.DevToUsername))
 		var raw []map[string]any
-		if err := s.getJSON(r.Context(), u, nil, 15*time.Second, &raw); err != nil {
+		if err := s.getJSON(ctx, u, nil, 15*time.Second, &raw); err != nil {
 			return nil, err
 		}
 		if len(raw) == 0 {
@@ -195,7 +194,7 @@ func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusOK, devtoMockBody(), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
 }
 
 // =====================================================================
@@ -312,9 +311,9 @@ func parseMediumRSS(xmlBody []byte) []mediumArticle {
 }
 
 func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "medium:articles", 300*time.Second, func() ([]byte, error) {
+	body, err := s.cached(r.Context(), "medium:articles", 300*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf(s.mediumBase, url.PathEscape(s.cfg.MediumUsername))
-		ctx, cancel := withTimeout(r.Context(), 15*time.Second)
+		ctx, cancel := withTimeout(ctx, 15*time.Second)
 		defer cancel()
 		status, raw, err := s.doUpstream(ctx, http.MethodGet, u,
 			map[string]string{"User-Agent": "Mozilla/5.0 (compatible; RSS reader)"}, nil)
@@ -331,7 +330,7 @@ func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
 }
 
 // =====================================================================
@@ -339,7 +338,7 @@ func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 // =====================================================================
 
 func (s *Server) duolingo(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "duolingo:user", time.Hour, func() ([]byte, error) {
+	body, err := s.cached(r.Context(), "duolingo:user", time.Hour, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/users?username=%s",
 			strings.TrimRight(s.duolingoBase, "/"), url.QueryEscape(s.cfg.DuolingoUsername))
 		var payload struct {
@@ -358,7 +357,7 @@ func (s *Server) duolingo(w http.ResponseWriter, r *http.Request) {
 				} `json:"courses"`
 			} `json:"users"`
 		}
-		if err := s.getJSON(r.Context(), u, map[string]string{
+		if err := s.getJSON(ctx, u, map[string]string{
 			"User-Agent": "Mozilla/5.0", "Accept": "application/json",
 		}, 15*time.Second, &payload); err != nil {
 			return nil, err
@@ -393,7 +392,7 @@ func (s *Server) duolingo(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(3600))
 }
 
 // =====================================================================
@@ -420,7 +419,7 @@ func leadingInt(s string) int {
 }
 
 func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "monkeytype:profile", 1800*time.Second, func() ([]byte, error) {
+	body, err := s.cached(r.Context(), "monkeytype:profile", 1800*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/users/%s/profile",
 			strings.TrimRight(s.monkeytypeBase, "/"), url.PathEscape(s.cfg.MonkeytypeUsername))
 		var payload struct {
@@ -436,7 +435,7 @@ func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
 				Streak int `json:"streak"`
 			} `json:"data"`
 		}
-		if err := s.getJSON(r.Context(), u, map[string]string{
+		if err := s.getJSON(ctx, u, map[string]string{
 			"Accept": "application/json", "User-Agent": "Mozilla/5.0",
 		}, 15*time.Second, &payload); err != nil {
 			return nil, err
@@ -525,7 +524,7 @@ func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
 }
 
 // =====================================================================
@@ -538,7 +537,7 @@ func parseWttrFloat(s string) float64 {
 }
 
 func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "weather:current", 1800*time.Second, func() ([]byte, error) {
+	body, err := s.cached(r.Context(), "weather:current", 1800*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/%s?format=j1", strings.TrimRight(s.weatherBase, "/"), s.cfg.WeatherLocation)
 		var payload struct {
 			CurrentCondition []struct {
@@ -553,7 +552,7 @@ func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
 				} `json:"weatherIconUrl"`
 			} `json:"current_condition"`
 		}
-		if err := s.getJSON(r.Context(), u, nil, 15*time.Second, &payload); err != nil {
+		if err := s.getJSON(ctx, u, nil, 15*time.Second, &payload); err != nil {
 			return nil, err
 		}
 		if len(payload.CurrentCondition) == 0 {
@@ -580,7 +579,7 @@ func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"unavailable"}`), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
 }
 
 // =====================================================================
@@ -672,7 +671,7 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusOK, wakatimeMockBody(), nil)
 		return
 	}
-	body, err := s.cached(r.Context(), "wakatime:stats", 900*time.Second, func() ([]byte, error) {
+	body, err := s.cached(r.Context(), "wakatime:stats", 900*time.Second, func(ctx context.Context) ([]byte, error) {
 		headers := map[string]string{
 			"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(s.cfg.WakaTimeAPIKey)),
 		}
@@ -703,7 +702,7 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		}
 		summariesURL := fmt.Sprintf("%s/api/v1/users/current/summaries?start=%s&end=%s",
 			strings.TrimRight(s.wakaTimeBase, "/"), weekAgo, today)
-		if err := s.getJSON(r.Context(), summariesURL, headers, 15*time.Second, &summaries); err != nil {
+		if err := s.getJSON(ctx, summariesURL, headers, 15*time.Second, &summaries); err != nil {
 			return nil, err
 		}
 
@@ -714,7 +713,7 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 			} `json:"data"`
 		}
 		allTimeURL := strings.TrimRight(s.wakaTimeBase, "/") + "/api/v1/users/current/all_time_since_today"
-		if err := s.getJSON(r.Context(), allTimeURL, headers, 15*time.Second, &allTime); err == nil && allTime.Data != nil && allTime.Data.Text != nil {
+		if err := s.getJSON(ctx, allTimeURL, headers, 15*time.Second, &allTime); err == nil && allTime.Data != nil && allTime.Data.Text != nil {
 			allTimeText = *allTime.Data.Text
 		}
 
@@ -773,7 +772,7 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusOK, wakatimeMockBody(), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(900))
 }
 
 // =====================================================================
@@ -934,8 +933,8 @@ func (s *Server) spotify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	body, err := s.cached(r.Context(), "spotify:now", 30*time.Second, func() ([]byte, error) {
-		data, err := s.fetchSpotify(r.Context(), clientID, clientSecret, refreshToken)
+	body, err := s.cached(r.Context(), "spotify:now", 30*time.Second, func(ctx context.Context) ([]byte, error) {
+		data, err := s.fetchSpotify(ctx, clientID, clientSecret, refreshToken)
 		if err != nil {
 			return nil, err
 		}
@@ -1049,8 +1048,8 @@ func (s *Server) routerUsage(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, unconfiguredUsage())
 		return
 	}
-	body, err := s.cached(r.Context(), fmt.Sprintf("openrouter:usage:%dd", routerUsageDays), 1800*time.Second, func() ([]byte, error) {
-		usage, err := s.fetchOpenRouterUsage(r.Context(), apiKey)
+	body, err := s.cached(r.Context(), fmt.Sprintf("openrouter:usage:%dd", routerUsageDays), 1800*time.Second, func(ctx context.Context) ([]byte, error) {
+		usage, err := s.fetchOpenRouterUsage(ctx, apiKey)
 		if err != nil {
 			return nil, err
 		}
@@ -1060,5 +1059,5 @@ func (s *Server) routerUsage(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, unconfiguredUsage())
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
 }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { MainLayout } from "@/components/layout/main-layout";
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -9,6 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const isId = locale === "id";
   return {
     title: "Uses",
+    alternates: alternates(locale, "/uses"),
     description: isId
       ? "Hardware dan software yang saya gunakan sehari-hari — setup lengkap saya."
       : "Hardware and software I use daily — my full setup.",

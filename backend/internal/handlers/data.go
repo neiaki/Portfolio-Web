@@ -73,7 +73,7 @@ func (s *Server) profile(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, fallback)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
 }
 
 // ---------------------------------------------------------------------
@@ -357,7 +357,7 @@ func (s *Server) fetchGithubProjects(ctx context.Context) ([]Project, error) {
 
 // githubProjectsCachedBytes = getGithubProjectsCached (TTL 900 dtk, dual-layer).
 func (s *Server) githubProjectsCachedBytes(ctx context.Context) ([]byte, error) {
-	return s.cached(ctx, "github:projects", 900*time.Second, func() ([]byte, error) {
+	return s.cached(ctx, "github:projects", 900*time.Second, func(ctx context.Context) ([]byte, error) {
 		projects, err := s.fetchGithubProjects(ctx)
 		if err != nil {
 			return nil, err
@@ -384,7 +384,7 @@ func (s *Server) projects(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusInternalServerError, []byte(`[]`), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(900))
 }
 
 func (s *Server) projectBySlug(w http.ResponseWriter, r *http.Request) {
@@ -393,7 +393,7 @@ func (s *Server) projectBySlug(w http.ResponseWriter, r *http.Request) {
 	if s.supabaseConfigured() {
 		row, found, err := s.supa.ProjectBySlug(r.Context(), slug)
 		if err == nil && found {
-			writeBytes(w, http.StatusOK, row, nil)
+			writeBytes(w, http.StatusOK, row, publicCacheHeaders(300))
 			return
 		}
 		// Error/tidak ketemu di Supabase → cari di fallback GitHub (perilaku lib/data.ts).
@@ -425,7 +425,7 @@ func (s *Server) githubProjects(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusInternalServerError, []byte(`[]`), nil)
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(900))
 }
 
 // ---------------------------------------------------------------------
@@ -473,7 +473,7 @@ func (s *Server) certificates(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	if s.supabaseConfigured() {
-		body, err := s.cached(ctx, "supabase:certificates", 300*time.Second, func() ([]byte, error) {
+		body, err := s.cached(ctx, "supabase:certificates", 300*time.Second, func(ctx context.Context) ([]byte, error) {
 			rows, err := s.supa.Certificates(ctx)
 			if err != nil {
 				return nil, err
@@ -481,12 +481,12 @@ func (s *Server) certificates(w http.ResponseWriter, r *http.Request) {
 			return marshalJSON(rows)
 		})
 		if err == nil {
-			writeBytes(w, http.StatusOK, body, nil)
+			writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
 			return
 		}
 		// Gagal → fallback statis di bawah.
 	}
 
 	body, _ := marshalJSON(fallbackCertificates)
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
 }

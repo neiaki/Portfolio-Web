@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { m, AnimatePresence } from "framer-motion";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Palette } from "lucide-react";
 import {
   SiReact, SiNextdotjs, SiTypescript, SiJavascript, SiVuedotjs,
   SiTailwindcss, SiHtml5, SiCss, SiSvelte, SiFramer, SiAstro,
@@ -321,70 +321,49 @@ function chunk<T>(arr: T[], size: number): T[][] {
 const PER_ROW = Math.ceil(UNIQUE.length / 3);
 const [row1, row2, row3] = chunk(UNIQUE, PER_ROW);
 
-function SkillPill({
+function SkillChip({
   skill,
-  colored,
-  duplicate = false,
-  onToggleColor,
+  colored = false,
 }: {
   skill: Skill;
-  colored: boolean;
-  duplicate?: boolean;
-  onToggleColor: () => void;
+  colored?: boolean;
 }) {
   const Icon = skill.icon;
+  // Marquee adalah dekorasi bergerak: chip SENGAJA non-interaktif (span).
+  // Toggle per-chip lama berarti 153 tab-stop keyboard + elemen focusable
+  // di dalam aria-hidden. Warna brand dikendalikan satu toggle global.
   return (
-    <button
-      type="button"
-      tabIndex={duplicate ? -1 : 0}
-      aria-pressed={colored}
-      aria-label={`Toggle ${skill.name} brand color`}
-      onClick={onToggleColor}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 select-none"
-    >
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground select-none">
       <Icon
         className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors"
         style={colored ? { color: skill.color } : undefined}
         aria-hidden="true"
       />
       {skill.name}
-    </button>
+    </span>
   );
 }
 
 function MarqueeRow({
   skills,
   reverse = false,
-  colored,
-  onToggleColor,
+  colored = false,
 }: {
   skills: Skill[];
   reverse?: boolean;
-  colored: Record<string, boolean>;
-  onToggleColor: (name: string) => void;
+  colored?: boolean;
 }) {
   const cls = reverse ? "animate-marquee-reverse" : "animate-marquee";
   return (
     <div className="marquee-hover-pause flex gap-2 overflow-hidden">
       <div className={`flex shrink-0 gap-2 ${cls}`}>
         {skills.map((s) => (
-          <SkillPill
-            key={`a-${s.name}`}
-            skill={s}
-            colored={colored[s.name] ?? false}
-            onToggleColor={() => onToggleColor(s.name)}
-          />
+          <SkillChip key={`a-${s.name}`} skill={s} colored={colored} />
         ))}
       </div>
       <div className={`flex shrink-0 gap-2 ${cls}`} aria-hidden>
         {skills.map((s) => (
-          <SkillPill
-            key={`b-${s.name}`}
-            skill={s}
-            colored={colored[s.name] ?? false}
-            duplicate
-            onToggleColor={() => onToggleColor(s.name)}
-          />
+          <SkillChip key={`b-${s.name}`} skill={s} colored={colored} />
         ))}
       </div>
     </div>
@@ -425,11 +404,7 @@ function CategoryCard({ category }: { category: Category }) {
 export function SkillsSection() {
   const t = useTranslations("home");
   const [expanded, setExpanded] = useState(false);
-  const [colored, setColored] = useState<Record<string, boolean>>({});
-
-  const toggleColor = useCallback((name: string) => {
-    setColored((prev) => ({ ...prev, [name]: !prev[name] }));
-  }, []);
+  const [colored, setColored] = useState(false);
 
   return (
     <section className="flex flex-col gap-4">
@@ -441,20 +416,31 @@ export function SkillsSection() {
             ({UNIQUE.length} skills across {CATEGORIES.length} categories)
           </span>
         </div>
-        <button
-          onClick={() => setExpanded((p) => !p)}
-          className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
-        >
-          {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          {expanded ? "Show less" : "Show all"}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={() => setColored((p) => !p)}
+            aria-pressed={colored}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            <Palette className="h-3.5 w-3.5" />
+            {t("brandColors")}
+          </button>
+          <button
+            onClick={() => setExpanded((p) => !p)}
+            aria-expanded={expanded}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            {expanded ? "Show less" : "Show all"}
+          </button>
+        </div>
       </div>
 
       {/* 3-row marquee */}
       <div className="flex flex-col gap-2 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
-        <MarqueeRow skills={row1} colored={colored} onToggleColor={toggleColor} />
-        <MarqueeRow skills={row2} reverse colored={colored} onToggleColor={toggleColor} />
-        <MarqueeRow skills={row3} colored={colored} onToggleColor={toggleColor} />
+        <MarqueeRow skills={row1} colored={colored} />
+        <MarqueeRow skills={row2} reverse colored={colored} />
+        <MarqueeRow skills={row3} colored={colored} />
       </div>
 
       {/* Expandable grid */}

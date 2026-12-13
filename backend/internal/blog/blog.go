@@ -182,17 +182,35 @@ func parseFrontmatter(fm string, meta *PostMeta) {
 			}
 			// tags kosong tanpa nilai = list block di baris berikutnya.
 		case "published":
-			// gray-matter: hanya boolean false yang mematikan; nilai lain
-			// (termasuk string "false" ter-quote) dianggap true di versi TS.
-			// Di sini kita hormati maksud penulis file: false tanpa quote = draft.
-			lower := strings.ToLower(value)
-			if lower == "false" && value == lower {
-				meta.Published = false
-			}
+			// Semantik gray-matter/js-yaml: hanya boolean false (YAML 1.1:
+			// false|False|FALSE|no|No|NO|off|Off|OFF, tanpa quote) yang
+			// mematikan; string "false" ter-quote tetap true di versi TS.
+			meta.Published = parseYAMLBool(value, true)
 		}
 	}
 	if meta.Tags == nil {
 		meta.Tags = []string{}
+	}
+}
+
+// parseYAMLBool mengurai boolean YAML 1.1 (js-yaml) tanpa quote.
+// Nilai ter-quote adalah string, bukan boolean — kembalikan def.
+func parseYAMLBool(value string, def bool) bool {
+	v := strings.TrimSpace(value)
+	if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') {
+		return def
+	}
+	// Buang komentar inline " # ..." untuk nilai pendek seperti published.
+	if idx := strings.Index(v, " #"); idx >= 0 {
+		v = strings.TrimSpace(v[:idx])
+	}
+	switch v {
+	case "false", "False", "FALSE", "no", "No", "NO", "off", "Off", "OFF":
+		return false
+	case "true", "True", "TRUE", "yes", "Yes", "YES", "on", "On", "ON":
+		return true
+	default:
+		return def
 	}
 }
 
@@ -204,7 +222,9 @@ func parseInlineList(value string) []string {
 	out := []string{}
 	for _, part := range splitCommaRespectingQuotes(value) {
 		item := unquote(strings.TrimSpace(part))
-		out = append(out, item)
+		if item != "" {
+			out = append(out, item)
+		}
 	}
 	return out
 }

@@ -10,13 +10,16 @@ interface Props {
   desc: string;
   url: string | null;
   donateLabel: string;
-  envKey: string;
   color: string;
   btnColor: string;
 }
 
-export function PlatformCard({ name, logo, placeholder, desc, url, donateLabel, envKey, color, btnColor }: Props) {
+export function PlatformCard({ name, logo, placeholder, desc, url, donateLabel, color, btnColor }: Props) {
   const [imgFailed, setImgFailed] = useState(false);
+
+  // Tanpa URL terkonfigurasi, kartu tidak dirender sama sekali —
+  // jangan pernah menampilkan nama env var ke pengunjung.
+  if (!url) return null;
 
   return (
     <div className={`flex flex-col gap-4 rounded-2xl border p-6 transition-colors ${color}`}>
@@ -44,21 +47,15 @@ export function PlatformCard({ name, logo, placeholder, desc, url, donateLabel, 
 
       <p className="text-sm text-muted-foreground leading-relaxed">{desc}</p>
 
-      {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${btnColor}`}
-        >
-          {donateLabel} via {name}
-          <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-      ) : (
-        <p className="rounded-xl border border-dashed border-border px-4 py-2.5 text-center text-xs text-muted-foreground font-mono">
-          {envKey}=your_username
-        </p>
-      )}
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors ${btnColor}`}
+      >
+        {donateLabel} via {name}
+        <ExternalLink className="h-3.5 w-3.5" />
+      </a>
     </div>
   );
 }

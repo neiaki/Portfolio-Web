@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Lightbox } from "@/components/ui/lightbox";
 import { getProjectBySlug, getProjects } from "@/lib/data";
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -19,11 +20,13 @@ export async function generateStaticParams() {
   );
 }
 
+export const dynamicParams = false;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) return { title: "Not Found" };
-  return { title: project.title, description: project.description };
+  return { title: project.title, description: project.description, alternates: alternates(locale, `/project/${slug}`) };
 }
 
 export default async function ProjectDetailPage({ params }: Props) {

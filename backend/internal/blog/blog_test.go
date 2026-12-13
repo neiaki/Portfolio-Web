@@ -70,3 +70,37 @@ func TestFolderTidakAdaMengembalikanSliceKosongBukanNil(t *testing.T) {
 		t.Errorf("harus slice kosong non-nil (JSON []), dapat %#v", list)
 	}
 }
+
+func TestPublishedVarianYAML(t *testing.T) {
+	dir := t.TempDir()
+	cases := map[string]bool{
+		"a.mdx": true,  // published: true
+		"b.mdx": false, // published: false
+		"c.mdx": false, // published: False
+		"d.mdx": false, // published: FALSE
+		"e.mdx": true,  // published: "false" (ter-quote = string, bukan boolean)
+		"f.mdx": false, // published: false # draft
+	}
+	bodies := map[string]string{
+		"a.mdx": "published: true",
+		"b.mdx": "published: false",
+		"c.mdx": "published: False",
+		"d.mdx": "published: FALSE",
+		"e.mdx": "published: \"false\"",
+		"f.mdx": "published: false # draft",
+	}
+	for name, body := range bodies {
+		writePost(t, dir, name, "---\ntitle: T\n"+body+"\n---\nisi\n")
+	}
+	store := NewStore(dir)
+	for name, want := range cases {
+		slug := strings.TrimSuffix(name, ".mdx")
+		meta, ok := store.Get(slug)
+		if !ok {
+			t.Fatalf("%s tidak terbaca", name)
+		}
+		if meta.Published != want {
+			t.Errorf("%s: published=%v, want %v", name, meta.Published, want)
+		}
+	}
+}

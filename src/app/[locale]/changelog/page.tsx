@@ -2,13 +2,14 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { Badge } from "@/components/ui/badge";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { alternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "nav" });
-  return { title: t("changelog") };
+  return { title: t("changelog"), alternates: alternates(locale, "/changelog") };
 }
 
 type ChangeType = "feat" | "fix" | "improve" | "remove";

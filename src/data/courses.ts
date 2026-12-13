@@ -16,25 +16,6 @@ export type Course = {
  * - `providerLogo` opsional — path icon, jika null tampil ikon default.
  * - Urutan otomatis di-sort dari tanggal terbaru di component.
  */
-export const COURSES: Course[] = [
-  // ── Contoh template WPU (Web Programming UNPAS) ──
-  {
-    id: "wpu-example",
-    title: "Contoh Course WPU — ganti judulnya",
-    provider: "Web Programming UNPAS",
-    providerLogo: "/icons/wpu.png",
-    completedAt: "2026-02-15",
-    certificateUrl: null,
-    credentialId: null,
-  },
-  // ── Contoh template Udemy ──
-  {
-    id: "udemy-example",
-    title: "Contoh Course Udemy — ganti judulnya",
-    provider: "Udemy",
-    providerLogo: "/icons/udemy.svg",
-    completedAt: "2026-01-20",
-    certificateUrl: null,
-    credentialId: null,
-  },
-];
+// Kosong = section Courses disembunyikan (lihat courses-section.tsx).
+// Isi dengan course asli saat sudah ada — jangan isi contoh/template.
+export const COURSES: Course[] = [];

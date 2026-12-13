@@ -162,7 +162,9 @@ func (s *Server) fetchQuote(ctx context.Context, symbol, fallbackName string, pr
 
 // fetchQuotes mengambil banyak simbol dengan konkurensi terbatas (5),
 // meniru mapLimit di lib/market.ts agar tidak burst ke Yahoo.
-func (s *Server) fetchQuotes(ctx context.Context, entries []quoteEntry, preferProvidedName bool) []Quote {
+// Nilai kedua true bila SEMUA simbol gagal (upstream down/429): hasil seperti
+// itu tidak boleh masuk cache sebagai sukses kosong selama TTL.
+func (s *Server) fetchQuotes(ctx context.Context, entries []quoteEntry, preferProvidedName bool) ([]Quote, bool) {
 	results := make([]*Quote, len(entries))
 	sem := make(chan struct{}, 5)
 	var wg sync.WaitGroup
@@ -183,7 +185,7 @@ func (s *Server) fetchQuotes(ctx context.Context, entries []quoteEntry, preferPr
 			out = append(out, *q)
 		}
 	}
-	return out
+	return out, len(entries) > 0 && len(out) == 0
 }
 
 func withLogo(q Quote, logo string) Quote {
@@ -193,13 +195,13 @@ func withLogo(q Quote, logo string) Quote {
 
 // marketCached adalah pola umum endpoint market versi Yahoo: hasil
 // dihitung dengan fetchQuotes lalu di-cache 120 dtk (revalidate versi TS).
-func (s *Server) marketCached(w http.ResponseWriter, r *http.Request, key string, compute func() ([]byte, error)) {
+func (s *Server) marketCached(w http.ResponseWriter, r *http.Request, key string, compute func(ctx context.Context) ([]byte, error)) {
 	body, err := s.cached(r.Context(), key, 120*time.Second, compute)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]bool{"error": true})
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(120))
 }
 
 // ---- /api/market/us ----
@@ -223,10 +225,12 @@ var usStocks = []quoteEntry{
 }
 
 func (s *Server) marketUS(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:us", func() ([]byte, error) {
-		ctx := r.Context()
-		indexQuotes := s.fetchQuotes(ctx, usIndices, false)
-		quotes := s.fetchQuotes(ctx, usStocks, false)
+	s.marketCached(w, r, "market:us", func(ctx context.Context) ([]byte, error) {
+		indexQuotes, idxFail := s.fetchQuotes(ctx, usIndices, false)
+		quotes, stocksFail := s.fetchQuotes(ctx, usStocks, false)
+		if idxFail && stocksFail {
+			return nil, fmt.Errorf("yahoo: semua quote US gagal")
+		}
 
 		domainBySymbol := map[string]string{}
 		for _, st := range usStocks {
@@ -270,10 +274,12 @@ var idStocks = []quoteEntry{
 }
 
 func (s *Server) marketID(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:id", func() ([]byte, error) {
-		ctx := r.Context()
-		indexQuotes := s.fetchQuotes(ctx, idIndices, true)
-		quotes := s.fetchQuotes(ctx, idStocks, false)
+	s.marketCached(w, r, "market:id", func(ctx context.Context) ([]byte, error) {
+		indexQuotes, idxFail := s.fetchQuotes(ctx, idIndices, true)
+		quotes, stocksFail := s.fetchQuotes(ctx, idStocks, false)
+		if idxFail && stocksFail {
+			return nil, fmt.Errorf("yahoo: semua quote ID gagal")
+		}
 
 		domainBySymbol := map[string]string{}
 		for _, st := range idStocks {
@@ -330,10 +336,12 @@ func withFlags(quotes []Quote, entries []quoteEntry) []Quote {
 }
 
 func (s *Server) marketGlobal(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:global", func() ([]byte, error) {
-		ctx := r.Context()
-		asia := s.fetchQuotes(ctx, asiaIndices, true)
-		europe := s.fetchQuotes(ctx, europeIndices, true)
+	s.marketCached(w, r, "market:global", func(ctx context.Context) ([]byte, error) {
+		asia, asiaFail := s.fetchQuotes(ctx, asiaIndices, true)
+		europe, europeFail := s.fetchQuotes(ctx, europeIndices, true)
+		if asiaFail && europeFail {
+			return nil, fmt.Errorf("yahoo: semua quote global gagal")
+		}
 		return marshalJSON(map[string]any{
 			"asia":   withFlags(asia, asiaIndices),
 			"europe": withFlags(europe, europeIndices),
@@ -351,10 +359,12 @@ var treasuryYields = []quoteEntry{
 }
 
 func (s *Server) marketRates(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:rates", func() ([]byte, error) {
-		ctx := r.Context()
-		treasuryQuotes := s.fetchQuotes(ctx, treasuryYields, true)
-		vixQuotes := s.fetchQuotes(ctx, []quoteEntry{{Symbol: "^VIX", Name: "VIX (Volatility)"}}, true)
+	s.marketCached(w, r, "market:rates", func(ctx context.Context) ([]byte, error) {
+		treasuryQuotes, treasuryFail := s.fetchQuotes(ctx, treasuryYields, true)
+		vixQuotes, vixFail := s.fetchQuotes(ctx, []quoteEntry{{Symbol: "^VIX", Name: "VIX (Volatility)"}}, true)
+		if treasuryFail && vixFail {
+			return nil, fmt.Errorf("yahoo: semua quote rates gagal")
+		}
 
 		treasury := []Quote{}
 		for _, q := range treasuryQuotes {
@@ -381,8 +391,11 @@ var forexPairs = []quoteEntry{
 }
 
 func (s *Server) marketForex(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:forex", func() ([]byte, error) {
-		quotes := s.fetchQuotes(r.Context(), forexPairs, true)
+	s.marketCached(w, r, "market:forex", func(ctx context.Context) ([]byte, error) {
+		quotes, allFail := s.fetchQuotes(ctx, forexPairs, true)
+		if allFail {
+			return nil, fmt.Errorf("yahoo: semua quote forex gagal")
+		}
 		return marshalJSON(map[string]any{"pairs": withFlags(quotes, forexPairs)})
 	})
 }
@@ -404,8 +417,11 @@ var commodityDefs = []quoteEntry{
 }
 
 func (s *Server) marketCommodities(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:commodities", func() ([]byte, error) {
-		quotes := s.fetchQuotes(r.Context(), commodityDefs, true)
+	s.marketCached(w, r, "market:commodities", func(ctx context.Context) ([]byte, error) {
+		quotes, allFail := s.fetchQuotes(ctx, commodityDefs, true)
+		if allFail {
+			return nil, fmt.Errorf("yahoo: semua quote komoditas gagal")
+		}
 		emojiBySymbol := map[string]string{}
 		for _, c := range commodityDefs {
 			emojiBySymbol[c.Symbol] = c.Emoji
@@ -558,8 +574,8 @@ func toMover(c cgMarket) cryptoMover {
 }
 
 func (s *Server) marketCrypto(w http.ResponseWriter, r *http.Request) {
-	body, err := s.cached(r.Context(), "market:crypto", 60*time.Second, func() ([]byte, error) {
-		return s.computeCrypto(r.Context())
+	body, err := s.cached(r.Context(), "market:crypto", 60*time.Second, func(ctx context.Context) ([]byte, error) {
+		return s.computeCrypto(ctx)
 	})
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, cryptoResponse{
@@ -569,7 +585,7 @@ func (s *Server) marketCrypto(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	writeBytes(w, http.StatusOK, body, nil)
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(60))
 }
 
 func (s *Server) computeCrypto(ctx context.Context) ([]byte, error) {
@@ -841,8 +857,7 @@ func (s *Server) fetchAUM(ctx context.Context, symbols []string) map[string]floa
 }
 
 func (s *Server) marketETF(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:etf", func() ([]byte, error) {
-		ctx := r.Context()
+	s.marketCached(w, r, "market:etf", func(ctx context.Context) ([]byte, error) {
 
 		allDefs := []quoteEntry{}
 		allSymbols := []string{}
@@ -853,8 +868,24 @@ func (s *Server) marketETF(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		quotes := s.fetchQuotes(ctx, allDefs, true)
-		aumMap := s.fetchAUM(ctx, allSymbols)
+		// Quote dan AUM independen — jalankan paralel, bukan sekuensial.
+		var quotes []Quote
+		var allFail bool
+		var aumMap map[string]float64
+		var ewg sync.WaitGroup
+		ewg.Add(2)
+		go func() {
+			defer ewg.Done()
+			quotes, allFail = s.fetchQuotes(ctx, allDefs, true)
+		}()
+		go func() {
+			defer ewg.Done()
+			aumMap = s.fetchAUM(ctx, allSymbols)
+		}()
+		ewg.Wait()
+		if allFail {
+			return nil, fmt.Errorf("yahoo: semua quote ETF gagal")
+		}
 
 		quoteBySymbol := map[string]Quote{}
 		quoteByName := map[string]Quote{}

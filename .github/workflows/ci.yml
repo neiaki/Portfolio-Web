@@ -6,6 +6,21 @@ on:
   pull_request:
 
 jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Vet & test backend Go
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test ./... -race -count=1
+
   verify:
     runs-on: ubuntu-latest
     steps:
@@ -13,7 +28,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -25,3 +40,5 @@ jobs:
         run: bun run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+          # Verifikasi jalur produksi: rewrite /api/* ke Go dibake saat build.
+          BACKEND_API_URL: "http://api:8080"

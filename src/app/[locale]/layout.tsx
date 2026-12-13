@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { safeJsonLd } from "@/lib/utils";
+import { alternates } from "@/lib/seo";
 import type { Metadata } from "next";
 
 type Props = {
@@ -49,13 +50,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       creator: "@nateeki",
       images: [`/api/og?title=Febiyanto+Rizki+Qurbandi&desc=Software+Engineer+%C2%B7+Linux+Enthusiast`],
     },
-    alternates: {
-      canonical: `${baseUrl}/${locale}`,
-      languages: {
-        "en": `${baseUrl}/en`,
-        "id": `${baseUrl}/id`,
-      },
-    },
+    alternates: alternates(locale, "/"),
     robots: { index: true, follow: true },
     other: {
       "application-name": "nateeki",

@@ -15,8 +15,8 @@ npm run dev      # start dev server on :3000
 npm run build    # prebuild (bump SW version) + next build
 npm run start    # start production server
 ```
-- No lint/typecheck/test scripts exist. Run `tsc --noEmit` manually if needed.
-- No CI pipeline (no `.github/`).
+- Scripts: `dev`, `build` (+ `prebuild`), `start`, `typecheck` (`tsc --noEmit`). Tidak ada lint/test frontend. CI (`.github/workflows/ci.yml`) menjalankan typecheck+build dan, terpisah, `go vet`+`go test` untuk backend.
+- CI: `.github/workflows/ci.yml` (job `verify` frontend + job `backend` Go test).
 
 ## Architecture
 

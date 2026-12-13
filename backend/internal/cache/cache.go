@@ -26,10 +26,20 @@ type entry struct {
 	expiresAt time.Time
 }
 
+// call adalah pengisian cache yang sedang berjalan untuk satu key
+// (singleflight): request lain dengan key sama menunggu hasil ini
+// alih-alih menembak upstream masing-masing (cache stampede).
+type call struct {
+	done chan struct{}
+	data []byte
+	err  error
+}
+
 // Cache adalah cache in-memory dengan lapisan persisten opsional.
 type Cache struct {
 	mu        sync.Mutex
 	store     map[string]entry
+	inflight  map[string]*call
 	persisten PersistentStore // boleh nil → hanya in-memory
 }
 
@@ -37,19 +47,31 @@ type Cache struct {
 func New(persisten PersistentStore) *Cache {
 	return &Cache{
 		store:     make(map[string]entry),
+		inflight:  make(map[string]*call),
 		persisten: persisten,
 	}
 }
 
+func copyBytes(b []byte) []byte {
+	if b == nil {
+		return nil
+	}
+	out := make([]byte, len(b))
+	copy(out, b)
+	return out
+}
+
 // Get mengambil data dari cache. Mengembalikan (nil, false) bila miss/kedaluwarsa.
+// Byte yang dikembalikan adalah salinan — pemanggil boleh memutasinya dengan aman.
 func (c *Cache) Get(ctx context.Context, key string) ([]byte, bool) {
 	now := time.Now()
 
 	c.mu.Lock()
 	if e, ok := c.store[key]; ok {
 		if now.Before(e.expiresAt) {
+			data := copyBytes(e.data)
 			c.mu.Unlock()
-			return e.data, true
+			return data, true
 		}
 		delete(c.store, key)
 	}
@@ -65,19 +87,19 @@ func (c *Cache) Get(ctx context.Context, key string) ([]byte, bool) {
 		return nil, false
 	}
 	c.SetMemory(key, data, time.Until(expiresAt))
-	return data, true
+	return copyBytes(data), true
 }
 
 // SetMemory menyimpan ke in-memory saja (dipakai juga setelah hit dari DB).
 func (c *Cache) SetMemory(key string, data []byte, ttl time.Duration) {
 	c.mu.Lock()
-	c.store[key] = entry{data: data, expiresAt: time.Now().Add(ttl)}
+	c.store[key] = entry{data: copyBytes(data), expiresAt: time.Now().Add(ttl)}
 	c.mu.Unlock()
 }
 
-// Set menyimpan ke memory + (bila ada) ke tabel api_cache. Kegagalan tulis
-// ke Supabase ditelan diam-diam — sama seperti versi TS, memory cache
-// tetap bekerja.
+// Set menyimpan ke memory secara sinkron, lalu menulis ke tabel api_cache
+// secara ASINKRON dengan context terlepas — latensi tulis PostgREST tidak
+// lagi menahan respons, dan disconnect klien tidak membatalkannya.
 func (c *Cache) Set(ctx context.Context, key string, data []byte, ttl time.Duration) {
 	expiresAt := time.Now().Add(ttl)
 	c.SetMemory(key, data, ttl)
@@ -85,21 +107,55 @@ func (c *Cache) Set(ctx context.Context, key string, data []byte, ttl time.Durat
 	if c.persisten == nil {
 		return
 	}
-	_ = c.persisten.CacheSet(ctx, key, data, expiresAt)
+	go func() {
+		bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+		defer cancel()
+		_ = c.persisten.CacheSet(bg, key, data, expiresAt)
+	}()
 }
 
 // Fetch mengembalikan data cache bila ada, atau menjalankan fn, menyimpan
 // hasilnya, lalu mengembalikan hasil fn. Bila fn error, tidak ada yang
 // disimpan — sehingga request berikutnya mencoba lagi (menghindari
 // "meracuni" cache dengan respons error, meniru perilaku Data Cache Next.js).
-func (c *Cache) Fetch(ctx context.Context, key string, ttl time.Duration, fn func() ([]byte, error)) ([]byte, error) {
+//
+// Pengisian berjalan dengan singleflight per key: request konkuren dengan
+// key sama menunggu satu hasil yang sama. fn menerima context yang
+// TERLEPAS dari request pemicu pertama (WithoutCancel + timeout 2 menit),
+// sehingga satu klien yang disconnect tidak menggagalkan pengisian untuk
+// semua orang; follower yang context-nya batal berhenti menunggu saja.
+func (c *Cache) Fetch(ctx context.Context, key string, ttl time.Duration, fn func(context.Context) ([]byte, error)) ([]byte, error) {
 	if data, ok := c.Get(ctx, key); ok {
 		return data, nil
 	}
-	data, err := fn()
-	if err != nil {
-		return nil, err
+
+	c.mu.Lock()
+	if existing, ok := c.inflight[key]; ok {
+		c.mu.Unlock()
+		select {
+		case <-existing.done:
+			return existing.data, existing.err
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
 	}
-	c.Set(ctx, key, data, ttl)
-	return data, nil
+	leader := &call{done: make(chan struct{})}
+	c.inflight[key] = leader
+	c.mu.Unlock()
+
+	detached, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+	data, err := fn(detached)
+	cancel()
+	if err == nil {
+		c.Set(detached, key, data, ttl)
+	}
+
+	c.mu.Lock()
+	leader.data = data
+	leader.err = err
+	delete(c.inflight, key)
+	c.mu.Unlock()
+	close(leader.done)
+
+	return data, err
 }

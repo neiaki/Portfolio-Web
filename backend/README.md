@@ -19,7 +19,8 @@ Route TypeScript lama di `src/app/api/**` **tidak dihapus** dan menjadi jalur fa
   Tidak ada paket eksternal yang perlu diunduh/diaudit/dirawat.
 - **1:1 compatible**: bentuk JSON, status code, header (`Cache-Control`),
   TTL cache, dan rate-limit meniru persis implementasi TypeScript sebelumnya.
-  Ada uji banding otomatis (Go vs Next) yang hasilnya identik.
+  Paritas ini terverifikasi manual dengan uji banding Go vs Next saat pengembangan
+  (bukan test otomatis di CI — script parity deterministik adalah pekerjaan fase berikutnya).
 
 ## Menjalankan secara lokal
 

@@ -18,8 +18,12 @@ const IP_RE = /^[0-9a-fA-F:.]{3,45}$/;
 export function getClientIp(req: { headers: Headers }): string {
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first && IP_RE.test(first)) return first;
+    // Entri TERAKHIR yang valid: proxy append-mode menaruh IP asli di akhir,
+    // entri awal bisa dipalsukan klien. (Miren dari backend Go.)
+    const parts = xff.split(",").map((s) => s.trim()).reverse();
+    for (const part of parts) {
+      if (part && IP_RE.test(part)) return part;
+    }
   }
   const real = req.headers.get("x-real-ip")?.trim();
   if (real && IP_RE.test(real)) return real;
