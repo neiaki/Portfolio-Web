@@ -8,8 +8,6 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"ekiportfolio/backend/internal/ratelimit"
 )
 
 // contact adalah padanan src/app/api/contact/route.ts.
@@ -32,7 +30,7 @@ func (s *Server) contact(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Rate limit: 3 pesan per IP per 15 menit.
-	ip := ratelimit.ClientIP(r)
+	ip := s.limiter.ClientIP(r)
 	if !s.limiter.Allow("contact:"+ip, 3, 15*time.Minute) {
 		writeJSONNoStore(w, http.StatusTooManyRequests, map[string]string{"error": "Too many requests. Please wait before trying again."})
 		return

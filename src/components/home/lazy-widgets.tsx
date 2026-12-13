@@ -47,22 +47,26 @@ const MonkeyTypeWidget = dynamic(
   { ssr: false, loading: () => <SectionSkeleton rows={5} /> }
 );
 
+function FadeIn({ children }: { children: React.ReactNode }) {
+  return <div className="animate-in fade-in duration-200">{children}</div>;
+}
+
 export function LazySkillsSection() {
-  return <ErrorBoundary><SkillsSection /></ErrorBoundary>;
+  return <ErrorBoundary><FadeIn><SkillsSection /></FadeIn></ErrorBoundary>;
 }
 
 export function LazyCodingProgress() {
-  return <ErrorBoundary><CodingProgress /></ErrorBoundary>;
+  return <ErrorBoundary><FadeIn><CodingProgress /></FadeIn></ErrorBoundary>;
 }
 
 export function LazyDuolingoProgress() {
-  return <ErrorBoundary><DuolingoProgress /></ErrorBoundary>;
+  return <ErrorBoundary><FadeIn><DuolingoProgress /></FadeIn></ErrorBoundary>;
 }
 
 export function LazyBrilliantProgress() {
-  return <ErrorBoundary><BrilliantProgress /></ErrorBoundary>;
+  return <ErrorBoundary><FadeIn><BrilliantProgress /></FadeIn></ErrorBoundary>;
 }
 
 export function LazyMonkeyTypeWidget() {
-  return <ErrorBoundary><MonkeyTypeWidget /></ErrorBoundary>;
+  return <ErrorBoundary><FadeIn><MonkeyTypeWidget /></FadeIn></ErrorBoundary>;
 }

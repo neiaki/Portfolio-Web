@@ -14,7 +14,7 @@ import { safeJsonLd } from "@/lib/utils";
 import { ShareButtons } from "@/components/blog/share-buttons";
 import { ViewCount } from "@/components/blog/view-count";
 import type { Metadata } from "next";
-import { alternates, canonicalUrl } from "@/lib/seo";
+import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = getPostBySlug(slug);
   // Draft/tidak ada: jangan bocorkan judul draft ke <title> soft-404.
   if (!post?.published) return { title: "Not Found" };
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
+  const baseUrl = SITE_URL;
   return {
     title: post.title,
     description: post.description,
@@ -75,7 +75,7 @@ export default async function BlogPostPage({ params }: Props) {
     .filter((p) => p.slug !== slug && p.tags.some((t) => post.tags.includes(t)))
     .slice(0, 3);
 
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
+  const baseUrl = SITE_URL;
   const postUrl = canonicalUrl(locale, `/blog/${slug}`);
 
   const jsonLd = {
@@ -100,11 +100,25 @@ export default async function BlogPostPage({ params }: Props) {
     timeRequired: `PT${readTime}M`,
   };
 
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: canonicalUrl(locale, "/") },
+      { "@type": "ListItem", position: 2, name: "Blog", item: canonicalUrl(locale, "/blog") },
+      { "@type": "ListItem", position: 3, name: post.title, item: postUrl },
+    ],
+  };
+
   return (
     <MainLayout>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbLd) }}
       />
       <ReadingProgress />
       <CodeCopyInit />
@@ -125,6 +139,9 @@ export default async function BlogPostPage({ params }: Props) {
           <div className="flex flex-col gap-3">
             <h1 className="text-2xl font-bold text-foreground leading-snug">{post.title}</h1>
             <p className="text-muted-foreground leading-relaxed">{post.description}</p>
+            {locale === "id" && (
+              <p className="text-xs text-muted-foreground/70">Catatan: artikel ini ditulis dalam Bahasa Inggris.</p>
+            )}
 
             <div className="flex items-center gap-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">

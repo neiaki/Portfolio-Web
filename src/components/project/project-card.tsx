@@ -40,7 +40,7 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
   const t = useTranslations("project");
 
   return (
-    <div className="group card-glow flex flex-col rounded-2xl border border-border/40 bg-card overflow-hidden relative">
+    <div className="group card-glow flex h-full flex-col rounded-2xl border border-border/40 bg-card overflow-hidden relative">
       {/* Thumbnail */}
       <a
         href={project.source_url ?? "#"}
@@ -48,13 +48,13 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
         rel="noopener noreferrer"
         className="block"
       >
-        <div className="relative h-44 bg-muted/50 overflow-hidden">
+        <div className="relative aspect-video bg-muted/50 overflow-hidden">
           {project.thumbnail_url ? (
             <Image
               src={project.thumbnail_url}
               alt={project.title}
               fill
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
+              className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
               sizes="(max-width: 640px) 100vw, 50vw"
             />
           ) : (
@@ -76,7 +76,7 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
           {project.title}
         </a>
 
-        <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed flex-1">
+        <p className="text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3 leading-relaxed flex-1">
           {project.description}
         </p>
 

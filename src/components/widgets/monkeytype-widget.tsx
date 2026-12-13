@@ -1,6 +1,8 @@
 "use client";
 
+import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef, useCallback } from "react";
+import { useCountUp } from "@/hooks/use-count-up";
 import { useTheme } from "@/lib/theme";
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis,
@@ -24,23 +26,6 @@ interface MonkeyData {
   pbByMode: PBMode[];
 }
 
-function useCountUp(target: number, duration: number, active: boolean, decimals = 0) {
-  const [val, setVal] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    setVal(0);
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min((now - start) / duration, 1);
-      const eased = 1 - (1 - t) ** 3;
-      setVal(parseFloat((eased * target).toFixed(decimals)));
-      if (t < 1) requestAnimationFrame(tick);
-      else setVal(target);
-    };
-    requestAnimationFrame(tick);
-  }, [active, target, duration, decimals]);
-  return val;
-}
 
 function StatCard({
   icon: Icon,
@@ -100,9 +85,9 @@ export function MonkeyTypeWidget() {
   };
 
   useEffect(() => {
-    fetch("/api/monkeytype")
-      .then((r) => r.json())
-      .then((d) => { if (!d.error) setData(d); })
+    fetchJson<MonkeyData>("/api/monkeytype")
+      .then((d) => setData(d))
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 

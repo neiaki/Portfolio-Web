@@ -58,18 +58,18 @@
   --card-foreground: oklch(0.360 0.030 268);
   --popover: oklch(0.975 0.004 268);
   --popover-foreground: oklch(0.360 0.030 268);
-  --primary: oklch(0.580 0.148 271);
+  --primary: oklch(0.520 0.140 271);
   --primary-foreground: oklch(0.980 0.003 268);
   --secondary: oklch(0.875 0.010 265);
   --secondary-foreground: oklch(0.360 0.030 268);
   --muted: oklch(0.875 0.010 265);
-  --muted-foreground: oklch(0.530 0.022 268);
+  --muted-foreground: oklch(0.470 0.022 268);
   --accent: oklch(0.855 0.011 265);
   --accent-foreground: oklch(0.360 0.030 268);
   --destructive: oklch(0.459 0.200 17);
   --border: oklch(0.840 0.011 265);
   --input: oklch(0.875 0.010 265);
-  --ring: oklch(0.580 0.148 271);
+  --ring: oklch(0.520 0.140 271);
   --chart-1: oklch(0.580 0.148 271);
   --chart-2: oklch(0.560 0.140 301);
   --chart-3: oklch(0.560 0.150 148);
@@ -564,6 +564,11 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: 72px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 

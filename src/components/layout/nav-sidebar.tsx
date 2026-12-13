@@ -69,7 +69,7 @@ export function NavSidebar() {
   };
 
   return (
-    <aside aria-label="Main navigation" className="flex h-full w-52 flex-col py-6 px-3">
+    <aside className="flex h-full w-52 flex-col py-6 px-3">
       {/* Profile */}
       <div className="flex flex-col items-center gap-1.5 px-2 mb-3">
         <Avatar className="h-[72px] w-[72px] border-2 border-border/60">
@@ -85,7 +85,7 @@ export function NavSidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex flex-1 flex-col gap-1.5 overflow-y-auto scrollbar-hide">
+      <nav aria-label={t("mainNavigation")} className="flex flex-1 flex-col gap-1.5 overflow-y-auto scrollbar-hide">
         {NAV_GROUPS.map((group, idx) => (
           <div key={idx} className="flex flex-col gap-1.5">
             {group.sectionLabel && (
@@ -157,12 +157,13 @@ export function NavSidebar() {
         <div className="flex items-center justify-between rounded-lg px-3 py-2">
           <div className="flex items-center gap-3">
             {isDark ? <Moon className="h-4 w-4 text-muted-foreground" /> : <Sun className="h-4 w-4 text-muted-foreground" />}
-            <span className="text-sm text-muted-foreground">{isDark ? t("darkMode") : t("lightMode")}</span>
+            <span id="theme-mode-label" className="text-sm text-muted-foreground">{isDark ? t("darkMode") : t("lightMode")}</span>
           </div>
           <button
             role="switch"
             suppressHydrationWarning
             aria-checked={isDark}
+            aria-labelledby="theme-mode-label"
             title={isDark ? "Switch to Light (⌘⇧L)" : "Switch to Dark (⌘⇧L)"}
             onClick={() => toggleMode()}
             className={cn(

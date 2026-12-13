@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
 import { ClockWidget } from "@/components/widgets/clock-widget";
@@ -11,6 +12,7 @@ import { ErrorBoundary } from "@/components/ui/error-boundary";
 // Container parent hanya tampil di ≥lg (CSS), tapi komponen tetap mount & fetch
 // meski display:none. Gate dengan matchMedia agar widget tidak fetch di mobile.
 export function WidgetSidebar() {
+  const tWidgets = useTranslations("sidebar");
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export function WidgetSidebar() {
   }, []);
 
   return (
-    <aside className="flex h-full w-full flex-col gap-3 p-4 overflow-y-auto scrollbar-hide">
+    <aside aria-label={tWidgets("widgets")} className="flex h-full w-full flex-col gap-3 p-4 overflow-y-auto scrollbar-hide">
       {show && (
         <>
           <ErrorBoundary><ClockWidget /></ErrorBoundary>

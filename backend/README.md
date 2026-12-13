@@ -112,8 +112,8 @@ paralelisme terbatas, dan `encoding/json` untuk semua respons.
 | `/api/projects/{slug}` **(baru)** | GET | sama seperti di atas | GitHub 900 dtk |
 | `/api/certificates` **(baru)** | GET | Supabase `certificates`, fallback statis | Supabase 300 dtk |
 | `/api/github` | GET | GitHub API repo terpilih | 900 dtk + `api_cache` |
-| `/api/posts` | GET | `content/blog/*.mdx` | 3600 dtk |
-| `/api/now-reading` | GET | `content/now-reading.json` (+cover Open Library) | 3600 dtk |
+| `/api/posts` | GET | `content/blog/*.mdx` | tanpa cache server (header `s-maxage=300`) |
+| `/api/now-reading` | GET | `content/now-reading.json` (+cover Open Library) | tanpa cache server (header `s-maxage=3600`) |
 | `/api/brilliant` | GET | env manual (validasi ketat), 503 bila tidak valid | `s-maxage=300` |
 | `/api/devto` | GET | dev.to API, fallback mock | 1800 dtk |
 | `/api/medium` | GET | RSS Medium (parser XML), fallback mock | 300 dtk |
@@ -144,6 +144,7 @@ Lihat `.env.example`. Yang khusus Go:
 | `SUPABASE_URL` | fallback `NEXT_PUBLIC_SUPABASE_URL` | URL project Supabase |
 | `SUPABASE_ANON_KEY` | fallback `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Baca publik via PostgREST |
 | `CORS_ALLOWED_ORIGINS` | kosong (mati) | Hanya perlu bila API dipanggil cross-origin langsung |
+| `TRUSTED_PROXY_CIDRS` | kosong | CIDR proxy yang XFF-nya dihormati untuk rate-limit, mis. `172.16.0.0/12` (Docker) |
 
 Tanpa Supabase backend tetap hidup penuh dengan fallback (projects dari GitHub,
 sertifikat statis, views `configured:false`) — sama seperti versi TypeScript.
@@ -178,12 +179,25 @@ docker compose up -d --build     # web :3000 (+ rewrite ke api:8080 internal)
    root repo sama-sama benar (bug awal versi Go ini: posts kosong).
 5. **Spotify**: field opsional yang kosong dihilangkan dari JSON (bukan
    string kosong), dan `progress_ms` null ditangani aman.
+6. **Market gagal total**: bila SEMUA quote satu endpoint gagal, Go membalas
+   `500 {"error":true}` dan tidak men-cache hasilnya — versi TS membalas
+   `200` berisi array kosong yang ikut ter-cache ISR 120 dtk.
+7. **Rate-limit identitas**: Go memakai `net.ParseIP` ketat + model
+   trusted-proxy (`TRUSTED_PROXY_CIDRS`, default kosong = XFF diabaikan).
+   Tanpa proxy tepercaya, XFF **tidak** dihormati sama sekali (lebih aman,
+   tetapi semua trafik di balik satu proxy NAT berbagi bucket bila CIDR
+   proxy tidak dikonfigurasi).
+8. **Dikenal belum setara (diterima sadar)**: subset parser YAML Go untuk
+   format langka (BOM, folded scalar, escape di quote); panjang string
+   dihitung rune (Go) vs unit UTF-16 (JS) pada batas validasi; override env
+   `DUOLINGO_USERNAME`/`MONKEYTYPE_USERNAME`/`WEATHER_LOCATION` hanya di Go.
 
 Selain itu perilaku dipertahankan termasuk pesan error dan urutan validasi
 contact (413 → 415 → rate-limit → parse → field), karena frontend bergantung padanya.
 
 ## Rollback
 
-Kosongkan `BACKEND_API_URL` (env + build-arg pada service `web`) lalu redeploy.
+Set `BACKEND_API_URL` menjadi string kosong (env + build-arg pada service `web`)
+lalu **rebuild + redeploy** — rewrite dibake saat build, restart saja tidak cukup.
 Route `src/app/api/**` versi TypeScript langsung melayani lagi tanpa perubahan kode.
 Route TS lama bisa dihapus permanen setelah Go terbukti stabil di production.

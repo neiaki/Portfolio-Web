@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchJson } from "@/lib/fetch-json";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -31,21 +32,44 @@ interface LocalBlogListProps {
 
 export function LocalBlogList({ locale }: LocalBlogListProps) {
   const t = useTranslations("blog");
+  const tCommon = useTranslations("common");
   const [posts, setPosts] = useState<PostMeta[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    fetch("/api/posts")
-      .then((r) => r.json())
+    const controller = new AbortController();
+    fetchJson<PostMeta[]>("/api/posts", { signal: controller.signal })
       .then((d) => setPosts(Array.isArray(d) ? d : []))
-      .catch(() => setPosts([]))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch((e) => {
+        if ((e as Error)?.name !== "AbortError") setFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [attempt]);
 
   if (loading) {
     return (
       <div className="flex flex-col gap-4">
         {Array.from({ length: 3 }).map((_, i) => <PostSkeleton key={i} />)}
+      </div>
+    );
+  }
+
+  if (failed) {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
+        <p className="text-sm text-muted-foreground">{tCommon("errorDesc")}</p>
+        <button
+          type="button"
+          onClick={() => { setFailed(false); setLoading(true); setAttempt((a) => a + 1); }}
+          className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        >
+          {tCommon("retry")}
+        </button>
       </div>
     );
   }

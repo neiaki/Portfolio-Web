@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useRef, useState } from "react";
 import { Music2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -46,15 +47,16 @@ export function SpotifyWidget() {
   const tickRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
-    const load = () =>
-      fetch("/api/spotify")
-        .then((r) => r.json())
-        .then((d: SpotifyData) => {
+    const load = () => {
+      if (document.hidden) return Promise.resolve();
+      return fetchJson<SpotifyData>("/api/spotify")
+        .then((d) => {
           setData(d);
           setLiveProgress(d.isPlaying && d.progress != null ? d.progress : null);
         })
         .catch(() => {})
         .finally(() => setLoading(false));
+    };
 
     load();
     const poll = setInterval(load, 30_000);
@@ -136,7 +138,7 @@ export function SpotifyWidget() {
           <div className="mt-1 flex flex-col gap-0.5">
             <div className="h-0.5 w-full rounded-full bg-muted overflow-hidden">
               <div
-                className="h-full rounded-full bg-green-500 transition-all duration-1000"
+                className="h-full rounded-full bg-green-500 transition-[width] duration-1000"
                 style={{ width: `${progressPct}%` }}
               />
             </div>

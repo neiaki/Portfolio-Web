@@ -127,6 +127,7 @@ func (c *Client) firstRow(ctx context.Context, table string, query url.Values) (
 func (c *Client) Profile(ctx context.Context) (json.RawMessage, bool, error) {
 	q := url.Values{}
 	q.Set("select", "*")
+	q.Set("order", "updated_at.desc")
 	q.Set("limit", "1")
 	return c.firstRow(ctx, "profile", q)
 }

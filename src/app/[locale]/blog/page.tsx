@@ -2,14 +2,14 @@ import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { BlogPageClient } from "@/components/blog/blog-page-client";
 import type { Metadata } from "next";
-import { alternates } from "@/lib/seo";
+import { alternates, SITE_URL } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "blog" });
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
+  const baseUrl = SITE_URL;
   const isId = locale === "id";
   const description = isId
     ? "Tulisan tentang software engineering, Linux, dan hal-hal yang saya pelajari."

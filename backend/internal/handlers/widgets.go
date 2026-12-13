@@ -177,21 +177,39 @@ func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
 		}
 		out := []map[string]any{}
 		for _, a := range raw {
-			out = append(out, map[string]any{
-				"id":           a["id"],
-				"title":        a["title"],
-				"description":  a["description"],
-				"url":          a["url"],
-				"published_at": a["published_at"],
-				"reading_time": a["reading_time_minutes"],
-				"cover_image":  a["cover_image"],
-				"tags":         a["tag_list"],
-			})
+			// Kunci hanya disertakan bila upstream punya nilai —
+			// meniru undefined TS yang hilang dari JSON (bukan null).
+			item := map[string]any{}
+			if a["id"] != nil {
+				item["id"] = a["id"]
+			}
+			if a["title"] != nil {
+				item["title"] = a["title"]
+			}
+			if a["description"] != nil {
+				item["description"] = a["description"]
+			}
+			if a["url"] != nil {
+				item["url"] = a["url"]
+			}
+			if a["published_at"] != nil {
+				item["published_at"] = a["published_at"]
+			}
+			if a["reading_time_minutes"] != nil {
+				item["reading_time"] = a["reading_time_minutes"]
+			}
+			if a["cover_image"] != nil {
+				item["cover_image"] = a["cover_image"]
+			}
+			if a["tag_list"] != nil {
+				item["tags"] = a["tag_list"]
+			}
+			out = append(out, item)
 		}
 		return marshalJSON(out)
 	})
 	if err != nil {
-		writeBytes(w, http.StatusOK, devtoMockBody(), nil)
+		writeBytes(w, http.StatusOK, devtoMockBody(), publicCacheHeaders(60))
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
@@ -327,7 +345,7 @@ func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 		return marshalJSON(articles)
 	})
 	if err != nil {
-		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), nil)
+		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), publicCacheHeaders(60))
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
@@ -389,7 +407,7 @@ func (s *Server) duolingo(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
-		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), nil)
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(3600))
@@ -521,7 +539,7 @@ func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
-		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), nil)
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
@@ -559,10 +577,10 @@ func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
 			return nil, fmt.Errorf("wttr.in kosong")
 		}
 		cur := payload.CurrentCondition[0]
-		desc := ""
-		if len(cur.WeatherDesc) > 0 {
-			desc = cur.WeatherDesc[0].Value
+		if len(cur.WeatherDesc) == 0 {
+			return nil, fmt.Errorf("wttr.in: weatherDesc kosong")
 		}
+		desc := cur.WeatherDesc[0].Value
 		var icon *string
 		if len(cur.WeatherIconURL) > 0 && cur.WeatherIconURL[0].Value != "" {
 			icon = &cur.WeatherIconURL[0].Value
@@ -576,7 +594,7 @@ func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
-		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"unavailable"}`), nil)
+		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"unavailable"}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
@@ -668,7 +686,7 @@ func sortedPercents(secondsByName map[string]float64, limit int) []map[string]an
 
 func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.WakaTimeAPIKey == "" {
-		writeBytes(w, http.StatusOK, wakatimeMockBody(), nil)
+		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
 		return
 	}
 	body, err := s.cached(r.Context(), "wakatime:stats", 900*time.Second, func(ctx context.Context) ([]byte, error) {
@@ -769,7 +787,7 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
-		writeBytes(w, http.StatusOK, wakatimeMockBody(), nil)
+		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(900))
@@ -783,13 +801,54 @@ type spotifyResponse struct {
 	IsPlaying  bool    `json:"isPlaying"`
 	Configured bool    `json:"configured"`
 	Reason     string  `json:"reason,omitempty"`
-	Title      string  `json:"title,omitempty"`
-	Artist     string  `json:"artist,omitempty"`
-	Album      string  `json:"album,omitempty"`
-	AlbumArt   *string `json:"albumArt,omitempty"`
-	SongURL    string  `json:"songUrl,omitempty"`
-	Progress   *int    `json:"progress,omitempty"`
-	Duration   *int    `json:"duration,omitempty"`
+	Title      string  `json:"title"`
+	Artist     string  `json:"artist"`
+	Album      string  `json:"album"`
+	AlbumArt   *string `json:"albumArt"`
+	SongURL    string  `json:"songUrl"`
+	Progress   *int    `json:"progress"`
+	Duration   *int    `json:"duration"`
+
+	// includeProgress membedakan cabang playing (TS selalu mengirim
+	// progress/duration, null bila upstream kosong) dari cabang recent
+	// (TS tidak mengirim keduanya sama sekali).
+	includeProgress bool `json:"-"`
+}
+
+// MarshalJSON meniru persis kunci per cabang di route TS: cabang
+// playing/recent selalu menyertakan album/albumArt/songUrl (null bila
+// kosong); progress+duration hanya di cabang playing.
+func (s spotifyResponse) MarshalJSON() ([]byte, error) {
+	m := map[string]any{
+		"isPlaying":  s.IsPlaying,
+		"configured": s.Configured,
+	}
+	if s.Reason != "" {
+		m["reason"] = s.Reason
+	}
+	if s.Title != "" || s.Artist != "" {
+		m["title"] = s.Title
+		m["artist"] = s.Artist
+		m["album"] = s.Album
+		var art any
+		if s.AlbumArt != nil {
+			art = *s.AlbumArt
+		}
+		m["albumArt"] = art
+		m["songUrl"] = s.SongURL
+	}
+	if s.includeProgress {
+		var prog, dur any
+		if s.Progress != nil {
+			prog = *s.Progress
+		}
+		if s.Duration != nil {
+			dur = *s.Duration
+		}
+		m["progress"] = prog
+		m["duration"] = dur
+	}
+	return json.Marshal(m)
 }
 
 type spotifyTrack struct {
@@ -894,6 +953,7 @@ func (s *Server) fetchSpotify(ctx context.Context, clientID, clientSecret, refre
 				IsPlaying: true, Configured: true,
 				Title: title, Artist: spotifyArtistString(now.Item), Album: album,
 				AlbumArt: art, SongURL: song, Progress: now.ProgressMs, Duration: dur,
+				includeProgress: true,
 			}, nil
 		}
 	}

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { MainLayout } from "@/components/layout/main-layout";
 import type { Metadata } from "next";
-import { alternates } from "@/lib/seo";
+import { alternates, canonicalUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -15,6 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? "Hardware dan software yang saya gunakan sehari-hari — setup lengkap saya."
       : "Hardware and software I use daily — my full setup.",
     openGraph: {
+      url: canonicalUrl(locale, "/uses"),
       title: "Uses — Febiyanto Rizki Qurbandi",
       description: isId
         ? "Hardware dan software yang saya gunakan sehari-hari."

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
 import { Send, CheckCircle } from "lucide-react";
 
 interface Labels {
@@ -21,11 +21,8 @@ interface Labels {
 export function ContactForm({ labels: l }: { labels: Labels }) {
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setIsHydrated(true);
-  }, []);
+  const uid = useId().replace(/:/g, "");
+  const fieldId = (n: string) => `${uid}-${n}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,6 +32,7 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
+        signal: AbortSignal.timeout(15000),
       });
       setStatus(res.ok ? "success" : "error");
     } catch {
@@ -49,24 +47,8 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
     <div className="flex flex-col gap-4 rounded-2xl border border-border/40 bg-card p-6">
       <h2 className="font-semibold text-foreground">{l.title}</h2>
 
-      {!isHydrated ? (
-        <div className="flex flex-col gap-3" aria-hidden="true">
-          <div className="flex flex-col gap-1.5">
-            <div className="h-3 w-12 rounded bg-muted" />
-            <div className="h-9 rounded-lg border border-border bg-background" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="h-3 w-12 rounded bg-muted" />
-            <div className="h-9 rounded-lg border border-border bg-background" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="h-3 w-16 rounded bg-muted" />
-            <div className="h-[138px] rounded-lg border border-border bg-background" />
-          </div>
-          <div className="mt-1 h-10 rounded-lg bg-primary" />
-        </div>
-      ) : status === "success" ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-12 text-center">
+      {status === "success" ? (
+        <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 py-12 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
             <CheckCircle className="h-6 w-6 text-primary" />
           </div>
@@ -78,8 +60,13 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">{l.name}</label>
+            <label htmlFor={fieldId("name")} className="text-xs font-medium text-muted-foreground">{l.name}</label>
             <input
+              id={fieldId("name")}
+              name="name"
+              autoComplete="name"
+              aria-invalid={status === "error" || undefined}
+              aria-describedby={status === "error" ? fieldId("error") : undefined}
               type="text"
               required
               className={inputCls}
@@ -89,8 +76,13 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">{l.email}</label>
+            <label htmlFor={fieldId("email")} className="text-xs font-medium text-muted-foreground">{l.email}</label>
             <input
+              id={fieldId("email")}
+              name="email"
+              autoComplete="email"
+              aria-invalid={status === "error" || undefined}
+              aria-describedby={status === "error" ? fieldId("error") : undefined}
               type="email"
               required
               className={inputCls}
@@ -100,8 +92,12 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">{l.message}</label>
+            <label htmlFor={fieldId("message")} className="text-xs font-medium text-muted-foreground">{l.message}</label>
             <textarea
+              id={fieldId("message")}
+              name="message"
+              aria-invalid={status === "error" || undefined}
+              aria-describedby={status === "error" ? fieldId("error") : undefined}
               required
               rows={5}
               className={`${inputCls} resize-none`}
@@ -111,7 +107,7 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
             />
           </div>
           {status === "error" && (
-            <p className="text-xs text-destructive">{l.error}</p>
+            <p id={fieldId("error")} role="alert" className="text-xs text-destructive">{l.error}</p>
           )}
           <button
             type="submit"

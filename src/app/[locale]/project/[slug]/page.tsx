@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Lightbox } from "@/components/ui/lightbox";
 import { getProjectBySlug, getProjects } from "@/lib/data";
 import type { Metadata } from "next";
-import { alternates } from "@/lib/seo";
+import { pageMetadata, canonicalUrl } from "@/lib/seo";
+import { safeJsonLd } from "@/lib/utils";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) return { title: "Not Found" };
-  return { title: project.title, description: project.description, alternates: alternates(locale, `/project/${slug}`) };
+  return pageMetadata(locale, `/project/${slug}`, project.title, project.description);
 }
 
 export default async function ProjectDetailPage({ params }: Props) {
@@ -36,8 +37,22 @@ export default async function ProjectDetailPage({ params }: Props) {
 
   if (!project) notFound();
 
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: canonicalUrl(locale, "/") },
+      { "@type": "ListItem", position: 2, name: "Projects", item: canonicalUrl(locale, "/project") },
+      { "@type": "ListItem", position: 3, name: project.title, item: canonicalUrl(locale, `/project/${slug}`) },
+    ],
+  };
+
   return (
     <MainLayout>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbLd) }}
+      />
       <div className="flex flex-col gap-6">
         {/* Back */}
         <Link

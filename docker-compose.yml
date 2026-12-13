@@ -9,9 +9,10 @@
 #                    │  (lib/data.ts)                 └─ API eksternal (Spotify,
 #   /api/og tetap di Next.js (render gambar edge)          Yahoo, CoinGecko, ...)
 #
-# Rollback darurat: kosongkan BACKEND_API_URL pada service web (build-arg
-# dan environment) lalu redeploy — route TypeScript lama di src/app/api/**
-# yang akan melayani lagi, tanpa perubahan kode.
+# Rollback darurat: set BACKEND_API_URL="" di UI Coolify (interpolasi
+# ${BACKEND_API_URL-http://api:8080} mempertahankan string kosong), lalu
+# REBUILD + redeploy service web — rewrite dibake saat build, restart saja
+# tidak cukup. Route TypeScript lama di src/app/api/** yang akan melayani.
 services:
   web:
     build:
@@ -19,10 +20,18 @@ services:
       dockerfile: Dockerfile
       args:
         # WAJIB build-arg: rewrite Next.js dibake saat `next build`.
-        BACKEND_API_URL: "http://api:8080"
-    # Coolify injects PORT & domain; map ke container port 3000.
-    ports:
-      - "3000:3000"
+        # "${VAR-default}" (tanpa ":") = kosong di UI tetap kosong (rollback).
+        BACKEND_API_URL: "${BACKEND_API_URL-http://api:8080}"
+        NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL}"
+        NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
+        NEXT_PUBLIC_ETH_ADDRESS: "${NEXT_PUBLIC_ETH_ADDRESS}"
+        NEXT_PUBLIC_KOFI_USERNAME: "${NEXT_PUBLIC_KOFI_USERNAME}"
+        NEXT_PUBLIC_TRAKTEER_USERNAME: "${NEXT_PUBLIC_TRAKTEER_USERNAME}"
+    # Model Coolify: JANGAN publish port ke host — daftarkan domain di UI
+    # Coolify yang mengarah ke port 3000 service ini (HTTPS via proxy Coolify).
+    expose:
+      - "3000"
     environment:
       # --- Supabase (cloud) ---
       # Kode membaca NEXT_PUBLIC_SUPABASE_ANON_KEY (== publishable key di Supabase baru).
@@ -34,7 +43,14 @@ services:
 
       # --- Backend Go ---
       # Dipakai lib/data.ts (fetch server-side) saat runtime.
-      BACKEND_API_URL: "http://api:8080"
+      BACKEND_API_URL: "${BACKEND_API_URL-http://api:8080}"
+      # --- Donate & fallback TS (runtime; NEXT_PUBLIC juga build-arg di atas) ---
+      NEXT_PUBLIC_ETH_ADDRESS: "${NEXT_PUBLIC_ETH_ADDRESS}"
+      NEXT_PUBLIC_KOFI_USERNAME: "${NEXT_PUBLIC_KOFI_USERNAME}"
+      NEXT_PUBLIC_TRAKTEER_USERNAME: "${NEXT_PUBLIC_TRAKTEER_USERNAME}"
+      OPENROUTER_MANAGEMENT_KEY: "${OPENROUTER_MANAGEMENT_KEY}"
+      MEDIUM_USERNAME: "${MEDIUM_USERNAME:-nateeki}"
+      DEVTO_USERNAME: "${DEVTO_USERNAME:-nateeki}"
 
       # --- External API untuk jalur fallback TS (isi di Coolify Secrets) ---
       FMP_API_KEY: "${FMP_API_KEY}"                 # AUM ETF
@@ -53,14 +69,24 @@ services:
       NODE_ENV: "production"
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     healthcheck:
-      # next start merespons di /; pakai wget (ada di alpine).
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      # Aset statis murah — jangan pukul halaman termahal (/) tiap 30 dtk.
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/favicon.ico"]
       interval: 30s
-      timeout: 5s
+      timeout: 10s
       retries: 5
       start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   # Backend Go: satu binary statis, port hanya terekspos ke jaringan internal
   # Docker (tidak dipublish ke host/internet) — semua panggilan lewat Next.js.
@@ -74,12 +100,14 @@ services:
       API_PORT: "8080"
       CONTENT_DIR: "/app/content"
       # --- Supabase (cloud) ---
-      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
+      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:?wajib diisi}"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY:?wajib diisi}"
       SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
+      # Peer proxy (container web) dalam CIDR ini saja yang XFF-nya dihormati.
+      TRUSTED_PROXY_CIDRS: "${TRUSTED_PROXY_CIDRS:-172.16.0.0/12}"
       # --- External API (isi di Coolify Secrets) ---
-      FMP_API_KEY: "${FMP_API_KEY}"
-      WEB3FORMS_ACCESS_KEY: "${WEB3FORMS_ACCESS_KEY}"
+      FMP_API_KEY: "${FMP_API_KEY:?wajib diisi}"
+      WEB3FORMS_ACCESS_KEY: "${WEB3FORMS_ACCESS_KEY:?wajib diisi}"
       SPOTIFY_CLIENT_ID: "${SPOTIFY_CLIENT_ID}"
       SPOTIFY_CLIENT_SECRET: "${SPOTIFY_CLIENT_SECRET}"
       SPOTIFY_REFRESH_TOKEN: "${SPOTIFY_REFRESH_TOKEN}"
@@ -99,3 +127,12 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 256M

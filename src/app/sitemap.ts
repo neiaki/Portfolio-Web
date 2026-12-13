@@ -3,6 +3,8 @@ import { getAllPosts } from "@/lib/blog";
 import { getProjects } from "@/lib/data";
 import { canonicalUrl } from "@/lib/seo";
 
+export const revalidate = 3600;
+
 const LOCALES = ["en", "id"] as const;
 
 function languagesFor(path: string) {

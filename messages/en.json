@@ -6,16 +6,13 @@
     "blog": "Blog",
     "application": "Application",
     "ai": "Neki AI",
-    "chat": "Chat",
-    "playground": "Playground",
     "tools": "Tools",
-    "roadmap": "Roadmap",
     "certificates": "Certificates",
     "changelog": "Changelog",
     "search": "Search…",
     "darkMode": "Dark Mode",
     "lightMode": "Light Mode",
-    "language": "Language",
+    "language": "Language: English — switch to Bahasa Indonesia",
     "theming": "Theming",
     "donate": "Donate",
     "contact": "Contact",
@@ -30,7 +27,6 @@
     "darkThemes": "Dark",
     "lightThemes": "Light",
     "activeTheme": "Active theme",
-    "pickTheme": "Pick a theme",
     "searchPlaceholder": "Search pages, projects, certificates…",
     "noResults": "No results found.",
     "marketWeek": "Market 7-day",
@@ -45,27 +41,22 @@
     "certificatesDesc": "Certifications",
     "usesDesc": "My setup",
     "donateDesc": "Support my work",
-    "changelogDesc": "What's new"
+    "changelogDesc": "What's new",
+    "mobileNavLabel": "Mobile navigation",
+    "mainNavigation": "Main navigation"
   },
   "sidebar": {
-    "online": "Online",
     "openToWork": "Open to Work",
     "darkMode": "Dark Mode",
     "lightMode": "Light Mode",
-    "visitorInfo": "Visitor Info",
     "ip": "IP Address",
     "browser": "Browser",
     "location": "Location",
-    "quickStats": "Quick Stats",
     "projects": "Projects",
-    "yearsExp": "Years Experience",
-    "technologies": "Technologies",
-    "coffeeCups": "Coffee Cups"
+    "widgets": "Widgets"
   },
   "home": {
     "greeting": "Hi, I'm EKI",
-    "greetingPrefix": "Hi, I'm",
-    "greetingName": "EKI",
     "openToWork": "Open to Work",
     "typingPrefix": "I'm a",
     "roles": [
@@ -77,7 +68,6 @@
     "aboutTitle": "About",
     "aboutDesc": "A passionate software engineer. I love building things on the web, embracing open source technology, and tinkering with Linux.",
     "viewCV": "View CV",
-    "downloadCV": "Download CV",
     "skillsTitle": "Skills & Technologies",
     "experienceTitle": "Work Experience",
     "educationTitle": "Education",
@@ -89,8 +79,6 @@
     "viewCertificate": "View certificate",
     "certificateUnavailable": "Certificate unavailable",
     "presentLabel": "Present",
-    "certificatesTitle": "Latest Certifications",
-    "activityTitle": "Activity",
     "heroDesc": "Passionate about web, mobile, cloud, and DevOps development. I love creating innovative solutions using modern technologies like React, Next.js, TypeScript, and more. Currently focused on building high-performance applications and learning CI/CD pipelines.",
     "viewProjects": "View Projects",
     "findMeOn": "Find me on",
@@ -122,13 +110,13 @@
     "ghContributionsYear": "{count} contributions in the last year",
     "ghNoContributions": "No contributions on {date}",
     "ghContributionsOn": "{count} {plural} on {date}",
-    "brandColors": "Brand colors"
+    "brandColors": "Brand colors",
+    "wakaUnavailable": "WakaTime data is temporarily unavailable."
   },
   "project": {
     "title": "Projects",
     "subtitle": "Things I've built",
     "search": "Search projects...",
-    "allTag": "All",
     "viewDemo": "Website",
     "viewSource": "Source",
     "noResults": "No projects found."
@@ -153,8 +141,6 @@
   "roadmap": {
     "title": "Roadmap",
     "subtitle": "What's being built",
-    "planned": "Planned",
-    "inProgress": "In Progress",
     "done": "Done"
   },
   "widgets": {
@@ -169,12 +155,14 @@
     "loading": "Loading...",
     "error": "Something went wrong.",
     "retry": "Try again",
-    "backToHome": "Back to Home",
-    "seeAll": "See all",
-    "learnMore": "Learn more",
-    "notFoundTitle": "Page Not Found",
-    "notFoundDesc": "The page you're looking for isn't available — the URL might be mistyped or the page has been moved.",
-    "errorDesc": "An unexpected error occurred. Please try again."
+    "errorDesc": "An unexpected error occurred. Please try again.",
+    "close": "Close",
+    "previous": "Previous image",
+    "next": "Next image",
+    "pauseAnimation": "Pause animation",
+    "resumeAnimation": "Resume animation",
+    "linkCopied": "Link copied",
+    "keyboardShortcuts": "Keyboard shortcuts"
   },
   "donate": {
     "title": "Support My Work",
@@ -219,11 +207,9 @@
     "formSub": "I'll get back to you as soon as possible"
   },
   "footer": {
-    "pages": "Pages",
     "connect": "Connect",
     "tagline": "Software Engineer & 3D Artist",
     "location": "Tangerang Selatan, Indonesia",
-    "builtWith": "Built with Next.js & Catppuccin",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "allRights": "All rights reserved."

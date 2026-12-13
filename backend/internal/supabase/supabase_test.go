@@ -131,3 +131,56 @@ func TestQueryProjectsMengirimOrderDanAnonKey(t *testing.T) {
 		t.Errorf("query salah: key=%q query=%s", sawKey, sawQuery)
 	}
 }
+
+func TestWrapperQueriesMengirimParameterBenar(t *testing.T) {
+	var sawProfile, sawSlug, sawCerts, sawViews string
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/rest/v1/profile":
+			sawProfile = r.URL.RawQuery
+			_, _ = w.Write([]byte(`[{"id":"1","username":"neki"}]`))
+		case "/rest/v1/projects":
+			sawSlug = r.URL.RawQuery
+			_, _ = w.Write([]byte(`[{"id":"2","slug":"abc"}]`))
+		case "/rest/v1/certificates":
+			sawCerts = r.URL.RawQuery
+			_, _ = w.Write([]byte(`[{"id":"3"}]`))
+		case "/rest/v1/post_views":
+			sawViews = r.URL.RawQuery
+			_, _ = w.Write([]byte(`[{"views":9}]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer mock.Close()
+
+	c := testClient(mock.URL)
+	ctx := context.Background()
+
+	if _, found, err := c.Profile(ctx); err != nil || !found {
+		t.Fatalf("Profile gagal: %v found=%v", err, found)
+	}
+	if !strings.Contains(sawProfile, "updated_at.desc") {
+		t.Errorf("Profile harus order updated_at.desc: %s", sawProfile)
+	}
+	if _, found, err := c.ProjectBySlug(ctx, "abc"); err != nil || !found {
+		t.Fatalf("ProjectBySlug gagal: %v found=%v", err, found)
+	}
+	if !strings.Contains(sawSlug, "slug=eq.abc") {
+		t.Errorf("ProjectBySlug harus slug=eq.abc: %s", sawSlug)
+	}
+	if _, err := c.Certificates(ctx); err != nil {
+		t.Fatalf("Certificates gagal: %v", err)
+	}
+	if !strings.Contains(sawCerts, "issued_date.desc") {
+		t.Errorf("Certificates harus order issued_date.desc: %s", sawCerts)
+	}
+	v, found, err := c.PostViews(ctx, "artikel-uji")
+	if err != nil || !found || v != 9 {
+		t.Fatalf("PostViews salah: v=%d found=%v err=%v", v, found, err)
+	}
+	if !strings.Contains(sawViews, "slug=eq.artikel-uji") {
+		t.Errorf("PostViews harus slug=eq.: %s", sawViews)
+	}
+}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { RefreshCcw } from "lucide-react";
 import type { RouterUsage } from "@/app/api/router-usage/route";
+import { fetchJson } from "@/lib/fetch-json";
 
 function formatTokens(n: number): string {
   if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
@@ -17,8 +18,7 @@ export function RouterUsageWidget() {
   const [usage, setUsage] = useState<RouterUsage | null>(null);
 
   useEffect(() => {
-    fetch("/api/router-usage")
-      .then((r) => (r.ok ? r.json() : null))
+    fetchJson<RouterUsage>("/api/router-usage")
       .then(setUsage)
       .catch(() => setUsage(null));
   }, []);

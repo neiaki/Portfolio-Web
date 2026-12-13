@@ -1,15 +1,15 @@
 import { MainLayout } from "@/components/layout/main-layout";
 import type { Metadata } from "next";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return { title: locale === "id" ? "Kebijakan Privasi" : "Privacy Policy", alternates: alternates(locale, "/privacy") };
+  return pageMetadata(locale, "/privacy", locale === "id" ? "Kebijakan Privasi" : "Privacy Policy", locale === "id" ? "Cara situs ini menangani data: penayangan blog, formulir kontak, dan preferensi lokal." : "How this site handles data: blog views, contact form submissions, and local preferences.");
 }
 
-const UPDATED = "2026-05-20";
+const UPDATED = "2026-12-14";
 
 export default async function PrivacyPage({ params }: Props) {
   const { locale } = await params;
@@ -33,8 +33,8 @@ export default async function PrivacyPage({ params }: Props) {
 
         <Section title={id ? "2. Layanan Pihak Ketiga" : "2. Third-Party Services"}>
           {id
-            ? "Beberapa konten ditampilkan via API pihak ketiga: Spotify (lagu yang sedang diputar), WakaTime (statistik coding), GitHub (aktivitas repo), serta data pasar dari CoinGecko dan Yahoo Finance. Penyimpanan data menggunakan Supabase. Layanan-layanan ini punya kebijakan privasi masing-masing."
-            : "Some content is displayed via third-party APIs: Spotify (now playing), WakaTime (coding stats), GitHub (repo activity), and market data from CoinGecko and Yahoo Finance. Data storage uses Supabase. These services have their own privacy policies."}
+            ? "Beberapa konten ditampilkan via API pihak ketiga: Spotify (lagu yang sedang diputar), WakaTime (statistik coding), GitHub (aktivitas repo), OpenRouter (ringkasan penggunaan token), serta data pasar dari CoinGecko dan Yahoo Finance. Penyimpanan data menggunakan Supabase, dan seluruh pemanggilan API dilayani backend Go self-hosted di server yang sama. Layanan-layanan ini punya kebijakan privasi masing-masing."
+            : "Some content is displayed via third-party APIs: Spotify (now playing), WakaTime (coding stats), GitHub (repo activity), OpenRouter (token usage summary), and market data from CoinGecko and Yahoo Finance. Data storage uses Supabase, and all API calls are served by a self-hosted Go backend on the same server. These services have their own privacy policies."}
         </Section>
 
         <Section title={id ? "3. Cookies & Penyimpanan Lokal" : "3. Cookies & Local Storage"}>

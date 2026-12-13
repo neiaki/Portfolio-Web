@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { m, AnimatePresence } from "framer-motion";
 import { ChevronDown, ChevronUp, Palette } from "lucide-react";
@@ -353,15 +353,53 @@ function MarqueeRow({
   reverse?: boolean;
   colored?: boolean;
 }) {
+  const tMarquee = useTranslations("common");
   const cls = reverse ? "animate-marquee-reverse" : "animate-marquee";
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(true);
+  const [touchPaused, setTouchPaused] = useState(false);
+
+  // Pause animasi saat baris di luar viewport (hemat komposit/CPU) dan
+  // sesaat saat disentuh (chip tidak kabur saat hendak dibaca di mobile).
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => setInView(entries[0]?.isIntersecting ?? true),
+      { threshold: 0.05 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Hanya set inline saat pause paksa (offscreen/sentuhan) — saat running
+  // biarkan stylesheet menang, termasuk rule pause-on-hover.
+  const [userPaused, setUserPaused] = useState(false);
+  const trackStyle =
+    !inView || touchPaused || userPaused ? ({ animationPlayState: "paused" } as const) : undefined;
+
   return (
-    <div className="marquee-hover-pause flex gap-2 overflow-hidden">
-      <div className={`flex shrink-0 gap-2 ${cls}`}>
+    <div
+      ref={rowRef}
+      className="marquee-hover-pause group relative flex gap-2 overflow-hidden"
+      onTouchStart={() => setTouchPaused(true)}
+      onTouchEnd={() => window.setTimeout(() => setTouchPaused(false), 1200)}
+    >
+      <div className={`flex shrink-0 gap-2 ${cls}`} style={trackStyle}>
         {skills.map((s) => (
           <SkillChip key={`a-${s.name}`} skill={s} colored={colored} />
         ))}
       </div>
-      <div className={`flex shrink-0 gap-2 ${cls}`} aria-hidden>
+      <button
+        type="button"
+        aria-pressed={userPaused}
+        aria-label={userPaused ? tMarquee("resumeAnimation") : tMarquee("pauseAnimation")}
+        onClick={() => setUserPaused((p) => !p)}
+        className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-card/90 px-2 py-1 text-[10px] font-medium text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+      >
+        {userPaused ? "▶" : "❚❚"}
+      </button>
+      <div className={`flex shrink-0 gap-2 ${cls}`} style={trackStyle} aria-hidden>
         {skills.map((s) => (
           <SkillChip key={`b-${s.name}`} skill={s} colored={colored} />
         ))}
@@ -420,7 +458,11 @@ export function SkillsSection() {
           <button
             onClick={() => setColored((p) => !p)}
             aria-pressed={colored}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+              colored
+                ? "border-primary/50 bg-primary/10 text-primary hover:border-primary/70"
+                : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary"
+            }`}
           >
             <Palette className="h-3.5 w-3.5" />
             {t("brandColors")}

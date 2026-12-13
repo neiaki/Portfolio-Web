@@ -32,6 +32,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from("profile")
       .select("*")
+      .order("updated_at", { ascending: false })
       .limit(1)
       .single();
 

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { ArrowUpRight, Clock, Calendar } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchJson } from "@/lib/fetch-json";
 
 interface Article {
   id: number;
@@ -127,23 +128,50 @@ function ArticleSkeleton() {
 
 export function BlogList({ source }: { source: "devto" | "medium" }) {
   const t = useTranslations("blog");
+  const tCommon = useTranslations("common");
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
+    setFailed(false);
     setArticles([]);
-    fetch(source === "devto" ? "/api/devto" : "/api/medium", { cache: "no-store" })
-      .then((r) => r.json())
+    fetchJson<Article[]>(source === "devto" ? "/api/devto" : "/api/medium", {
+      cache: "no-store",
+      signal: controller.signal,
+    })
       .then((d) => setArticles(Array.isArray(d) ? d : []))
-      .catch(() => setArticles([]))
-      .finally(() => setLoading(false));
-  }, [source]);
+      .catch((e) => {
+        if ((e as Error)?.name !== "AbortError") setFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [source, attempt]);
 
   if (loading) {
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {Array.from({ length: 4 }).map((_, i) => <ArticleSkeleton key={i} />)}
+      </div>
+    );
+  }
+
+  if (failed) {
+    return (
+      <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
+        <p className="text-sm text-muted-foreground">{tCommon("errorDesc")}</p>
+        <button
+          type="button"
+          onClick={() => setAttempt((a) => a + 1)}
+          className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        >
+          {tCommon("retry")}
+        </button>
       </div>
     );
   }

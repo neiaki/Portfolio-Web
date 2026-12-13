@@ -371,3 +371,24 @@ func TestNowReadingIsiNullTidakPanic(t *testing.T) {
 		t.Errorf("file berisi null harus dibalas 200 null, dapat %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestCertificatesJalurSupabase(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/rest/v1/certificates" {
+			http.NotFound(w, r)
+			return
+		}
+		if !strings.Contains(r.URL.RawQuery, "issued_date.desc") {
+			t.Errorf("query certificates harus order issued_date.desc, dapat %s", r.URL.RawQuery)
+		}
+		_, _ = w.Write([]byte(`[{"id":"s1","title":"Dari DB","issuer":"Issuer","thumbnail_url":null,"certificate_url":null,"credential_id":null,"issued_date":"2026-01-01"}]`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{SupabaseURL: mock.URL, SupabaseAnonKey: "anon"})
+	rec := do(t, srv, http.MethodGet, "/api/certificates", nil, nil)
+	certs := decodeJSON[[]Certificate](t, rec)
+	if len(certs) != 1 || certs[0].Title != "Dari DB" {
+		t.Fatalf("certificates harus dari Supabase: %s", rec.Body.String())
+	}
+}

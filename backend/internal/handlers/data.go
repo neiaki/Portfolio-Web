@@ -53,24 +53,24 @@ func fallbackProfile() profileFallback {
 func (s *Server) profile(w http.ResponseWriter, r *http.Request) {
 	fallback := fallbackProfile()
 	if !s.supabaseConfigured() {
-		writeJSON(w, http.StatusOK, fallback)
+		writeBytes(w, http.StatusOK, mustJSON(fallback), publicCacheHeaders(300))
 		return
 	}
 	row, found, err := s.supa.Profile(r.Context())
 	if err != nil || !found {
-		writeJSON(w, http.StatusOK, fallback)
+		writeBytes(w, http.StatusOK, mustJSON(fallback), publicCacheHeaders(300))
 		return
 	}
 	// Suntikkan field `configured` ke baris mentah dari Supabase.
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(row, &obj); err != nil {
-		writeJSON(w, http.StatusOK, fallback)
+		writeBytes(w, http.StatusOK, mustJSON(fallback), publicCacheHeaders(300))
 		return
 	}
 	obj["configured"] = json.RawMessage("true")
 	body, err := json.Marshal(obj)
 	if err != nil {
-		writeJSON(w, http.StatusOK, fallback)
+		writeBytes(w, http.StatusOK, mustJSON(fallback), publicCacheHeaders(300))
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
@@ -411,7 +411,7 @@ func (s *Server) projectBySlug(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, p := range projects {
 		if p.Slug == slug {
-			writeJSON(w, http.StatusOK, p)
+			writeBytes(w, http.StatusOK, mustJSON(p), publicCacheHeaders(300))
 			return
 		}
 	}

@@ -48,7 +48,7 @@ func main() {
 	}
 	c := cache.New(persistent)
 
-	limiter := ratelimit.New()
+	limiter := ratelimit.NewWithTrusted(cfg.TrustedProxyCIDRs)
 	defer limiter.Close()
 
 	blogStore := blog.NewStore(filepath.Join(cfg.ContentDir, "blog"))

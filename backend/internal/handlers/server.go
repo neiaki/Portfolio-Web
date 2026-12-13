@@ -8,6 +8,7 @@ package handlers
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"log"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"ekiportfolio/backend/internal/blog"
@@ -150,6 +152,23 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		}
+
+		// Normalisasi trailing slash (308) agar Go langsung konsisten
+		// dengan perilaku Next yang tidak 404 untuk /api/posts/ dkk.
+		if r.URL.Path != "/" && strings.HasSuffix(r.URL.Path, "/") {
+			target := strings.TrimSuffix(r.URL.Path, "/")
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusPermanentRedirect)
+			return
+		}
+
 		s.applyCORS(w, r)
 		if r.Method == http.MethodOptions && s.corsOriginAllowed(r.Header.Get("Origin")) {
 			w.WriteHeader(http.StatusNoContent)
@@ -157,6 +176,13 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		}
 
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		var outWriter http.ResponseWriter = rec
+		var gz *gzip.Writer
+		if r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			gz = gzip.NewWriter(rec)
+			outWriter = &gzipResponseWriter{ResponseWriter: rec, gz: gz}
+			defer gz.Close()
+		}
 		// Recover sebagai jaring pengaman terakhir: panic di handler mana
 		// pun menjadi 500 JSON, bukan koneksi putus tanpa respons.
 		func() {
@@ -168,7 +194,7 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 					}
 				}
 			}()
-			next.ServeHTTP(rec, r)
+			next.ServeHTTP(outWriter, r)
 		}()
 
 		if r.URL.Path != "/healthz" {
@@ -213,6 +239,32 @@ func (r *statusRecorder) WriteHeader(code int) {
 	r.status = code
 	r.wrote = true
 	r.ResponseWriter.WriteHeader(code)
+}
+
+// gzipResponseWriter membungkus recorder dengan kompresi gzip.
+// Header ditulis sekali; body JSON kecil tetap lebih murah dikirim
+// terkompresi (crypto 37KB → ±17KB terukur).
+type gzipResponseWriter struct {
+	http.ResponseWriter
+	gz          *gzip.Writer
+	wroteHeader bool
+}
+
+func (g *gzipResponseWriter) WriteHeader(code int) {
+	if !g.wroteHeader {
+		h := g.ResponseWriter.Header()
+		h.Set("Content-Encoding", "gzip")
+		h.Del("Content-Length")
+		g.wroteHeader = true
+	}
+	g.ResponseWriter.WriteHeader(code)
+}
+
+func (g *gzipResponseWriter) Write(b []byte) (int, error) {
+	if !g.wroteHeader {
+		g.WriteHeader(http.StatusOK)
+	}
+	return g.gz.Write(b)
 }
 
 func (r *statusRecorder) Write(b []byte) (int, error) {
@@ -268,6 +320,12 @@ func publicCacheHeaders(ttlSeconds int) map[string]string {
 
 // writeJSONNoStore menulis JSON dengan Cache-Control: no-store
 // (semua respons /api/contact dan /api/views/[slug] versi TS begitu).
+// mustJSON marshal tanpa error path (untuk payload fallback yang pasti valid).
+func mustJSON(v any) []byte {
+	body, _ := json.Marshal(v)
+	return body
+}
+
 func writeJSONNoStore(w http.ResponseWriter, status int, v any) {
 	body, err := marshalJSON(v)
 	if err != nil {

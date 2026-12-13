@@ -11,6 +11,7 @@ import { THEMES } from "@/lib/themes";
 import type { Project } from "@/types/database";
 import type { PostMeta } from "@/lib/blog";
 import type { LucideIcon } from "lucide-react";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 
 type PageDef = { labelKey: string; href: string; icon: LucideIcon; shortcut: string; descKey: string };
 
@@ -41,6 +42,8 @@ export function CommandPalette() {
   const pathname = usePathname();
   const { theme, mode, setTheme, toggleMode } = useTheme();
   const t = useTranslations("nav");
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, panelRef);
 
   // Defer fetch sampai palette pertama kali dibuka — hindari request di setiap mount halaman.
   useEffect(() => {
@@ -109,30 +112,21 @@ export function CommandPalette() {
     return () => window.removeEventListener("keydown", handler);
   }, [open]);
 
-  // j/k page scroll (vim-style)
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (open) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "j") window.scrollBy({ top: 80, behavior: "smooth" });
-      if (e.key === "k") window.scrollBy({ top: -80, behavior: "smooth" });
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [open]);
-
   if (!open) return null;
 
   return (
     <div
+      ref={panelRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("search")}
       className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[12vh]"
       onClick={() => setOpen(false)}
     >
       <div className="absolute inset-0 bg-background/70 backdrop-blur-sm" />
 
       <Command
-        className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+        className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-border bg-card shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
         loop
       >

@@ -2,14 +2,14 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { Badge } from "@/components/ui/badge";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "nav" });
-  return { title: t("changelog"), alternates: alternates(locale, "/changelog") };
+  return pageMetadata(locale, "/changelog", t("changelog"), locale === "id" ? "Riwayat rilis dan catatan perubahan situs ini." : "Release history and changelog of this site.");
 }
 
 type ChangeType = "feat" | "fix" | "improve" | "remove";
@@ -44,9 +44,28 @@ const TYPE_LABEL: Record<ChangeType, string> = {
 
 const RELEASES: Release[] = [
   {
+    version: "2026.12",
+    date: "Dec 2026",
+    label: "Latest",
+    semver: "v3.0",
+    changes: [
+      { type: "feat",    text: "Backend rewritten in Go (backend/) — all /api endpoints served by a stdlib-only Go service, Next.js frontend unchanged" },
+      { type: "feat",    text: "New Go-only data endpoints: /api/projects and /api/certificates (previous TypeScript routes kept as rollback fallback)" },
+      { type: "improve", text: "Swarm audit remediation — cache singleflight, canonical/SEO fixes, real 404s, error boundary, security & accessibility hardening" },
+      { type: "fix",     text: "Book cover in Now Reading widget loads again (archive.org redirect allowed in CSP)" },
+      { type: "improve", text: "Skills marquee slowed down and made keyboard-friendly (non-interactive chips + global brand-color toggle)" },
+    ],
+  },
+  {
+    version: "2026.09",
+    date: "Sep 2026",
+    changes: [
+      { type: "feat",    text: "OpenRouter usage widget in sidebar (30-day token usage via OpenRouter Analytics API)" },
+    ],
+  },
+  {
     version: "2026.08",
     date: "Aug 2026",
-    label: "Latest",
     changes: [
       { type: "fix",     text: "Right widget sidebar remains visible when browser vertical tabs reduce the available viewport width" },
       { type: "improve", text: "Widget sidebar now appears from the lg breakpoint with responsive width for narrower desktop layouts" },

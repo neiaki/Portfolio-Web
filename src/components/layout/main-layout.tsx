@@ -1,6 +1,6 @@
 import { NavSidebar } from "./nav-sidebar";
 import { WidgetSidebar } from "./widget-sidebar";
-import { MobileNav } from "./mobile-nav";
+import { MobileNav, MobileBottomNav } from "./mobile-nav";
 import { Footer } from "./footer";
 import { PageTransition } from "./page-transition";
 import { ScrollToTop } from "@/components/ui/scroll-to-top";
@@ -33,6 +33,9 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
           <WidgetSidebar />
         </div>
       </div>
+
+      {/* Bottom nav SETELAH konten dalam DOM: urutan tab mengikuti visual */}
+      <MobileBottomNav />
 
       <ScrollToTop />
     </div>

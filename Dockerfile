@@ -1,44 +1,66 @@
 # syntax=docker/dockerfile:1
 
-# ---------- Stage 1: builder ----------
-FROM node:22-alpine AS builder
+# ---------- Stage 1: deps (Bun, frozen lockfile — sama persis dengan CI) ----------
+FROM oven/bun:1.4.5-alpine AS deps
 
-# sharp butuh libvips & (di Alpine) perlu build tool saat install optional deps.
-# unrs-resolver perlu build tools native. Install sekaligus di sini.
+# sharp/unrs-resolver butuh build tool native saat install.
 RUN apk add --no-cache libc6-compat python3 make g++
 
 WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
-# Copy manifest dulu untuk memaksimalkan cache layer.
-COPY package.json ./
+# ---------- Stage 2: prod-deps (hanya dependency runtime) ----------
+FROM oven/bun:1.4.5-alpine AS prod-deps
 
-# Install semua dependency (termasuk dev, karena butuh untuk `next build`).
-# ignoreScripts/trustedDependencies sudah di-set di package.json (sharp, unrs-resolver).
-RUN npm install
+RUN apk add --no-cache libc6-compat python3 make g++
 
-# Copy sisa source.
+WORKDIR /app
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
+
+# ---------- Stage 3: builder (Node untuk next build) ----------
+FROM node:22-alpine AS builder
+
+RUN apk add --no-cache libc6-compat python3 make g++
+
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+
+# Copy sisa source (node_modules & .next dari context dikecualikan .dockerignore).
 COPY . .
 
 # Backend Go: rewrite /api/* di next.config.ts dibake saat build,
 # jadi URL backend HARUS menjadi build-arg (bukan hanya env runtime).
 # Di docker-compose diisi http://api:8080 (DNS internal compose).
-# Kosongkan untuk mematikan backend Go (route TS lama yang melayani).
+# Kosongkan (build-arg kosong) untuk mematikan backend Go — route TS lama melayani.
 ARG BACKEND_API_URL=
 ENV BACKEND_API_URL=$BACKEND_API_URL
+
+# NEXT_PUBLIC_* juga dibake saat build (bundle klien & prerender) —
+# wajib jadi build-arg, tidak cukup env runtime. Lihat COOLIFY_ENV.md.
+ARG NEXT_PUBLIC_SITE_URL=
+ARG NEXT_PUBLIC_SUPABASE_URL=
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY=
+ARG NEXT_PUBLIC_ETH_ADDRESS=
+ARG NEXT_PUBLIC_KOFI_USERNAME=
+ARG NEXT_PUBLIC_TRAKTEER_USERNAME=
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    NEXT_PUBLIC_ETH_ADDRESS=$NEXT_PUBLIC_ETH_ADDRESS \
+    NEXT_PUBLIC_KOFI_USERNAME=$NEXT_PUBLIC_KOFI_USERNAME \
+    NEXT_PUBLIC_TRAKTEER_USERNAME=$NEXT_PUBLIC_TRAKTEER_USERNAME
 
 # prebuild (bump SW version) otomatis jalan sebelum `next build` via npm script.
 RUN npm run build
 
-# Buang CLI/tooling dev dari image runtime setelah build selesai.
-RUN npm prune --omit=dev
-
-# ---------- Stage 2: runner ----------
+# ---------- Stage 4: runner ----------
 FROM node:22-alpine AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
-# Next.js membaca PORT; Coolify biasanya inject 3000 atau port yang di-map.
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
@@ -52,11 +74,12 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/content ./content
 COPY --from=builder --chown=nextjs:nodejs /app/next.config.ts ./next.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
+COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 
 USER nextjs
 
 EXPOSE 3000
 
-# `next start` default jalan di PORT (3000) dan bind ke HOSTNAME.
-CMD ["npm", "run", "start"]
+# Langsung ke binary next (bukan lewat npm) agar SIGTERM dari orchestrator
+# sampai ke server tanpa perantara shell/npm.
+CMD ["./node_modules/.bin/next", "start"]

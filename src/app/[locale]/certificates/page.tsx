@@ -3,14 +3,14 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { CertificateList } from "@/components/certificates/certificate-list";
 import { getCertificates } from "@/lib/data";
 import type { Metadata } from "next";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "nav" });
-  return { title: t("certificates"), alternates: alternates(locale, "/certificates") };
+  return pageMetadata(locale, "/certificates", t("certificates"), locale === "id" ? "Sertifikasi profesional dan kursus yang telah diselesaikan." : "Professional certifications and completed courses.");
 }
 
 export default async function CertificatesPage({ params }: Props) {

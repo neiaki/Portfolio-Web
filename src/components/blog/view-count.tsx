@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Eye } from "lucide-react";
+import { fetchJson } from "@/lib/fetch-json";
 
 export function ViewCount({ slug }: { slug: string }) {
   const [views, setViews] = useState<number | null>(null);
@@ -10,13 +11,14 @@ export function ViewCount({ slug }: { slug: string }) {
     const key = `viewed:${slug}`;
     const alreadySeen = sessionStorage.getItem(key);
 
-    // POST to increment on first view this session, GET otherwise
+    // POST to increment on first view this session, GET otherwise.
+    // Session ditandai SETELAH request berhasil — kegagalan jaringan
+    // tidak boleh menghilangkan increment selamanya dalam sesi ini.
     const method = alreadySeen ? "GET" : "POST";
-    if (!alreadySeen) sessionStorage.setItem(key, "1");
 
-    fetch(`/api/views/${slug}`, { method })
-      .then((r) => r.json())
-      .then((d: { views: number; configured: boolean }) => {
+    fetchJson<{ views: number; configured: boolean }>(`/api/views/${slug}`, { method })
+      .then((d) => {
+        if (method === "POST") sessionStorage.setItem(key, "1");
         if (d.configured) setViews(d.views);
       })
       .catch(() => {});

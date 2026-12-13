@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import { safeJsonLd } from "@/lib/utils";
-import { alternates } from "@/lib/seo";
+import { alternates, SITE_URL } from "@/lib/seo";
+import { ShortcutModal } from "@/components/ui/shortcut-modal";
 import type { Metadata } from "next";
 
 type Props = {
@@ -22,7 +23,7 @@ function extractNonce(headerStore: Headers) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "home" });
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
+  const baseUrl = SITE_URL;
 
   return {
     metadataBase: new URL(baseUrl),
@@ -71,7 +72,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   const messages = await getMessages();
   const nonce = extractNonce(await headers());
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
+  const baseUrl = SITE_URL;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -112,6 +113,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       {children}
+      <ShortcutModal />
     </NextIntlClientProvider>
   );
 }

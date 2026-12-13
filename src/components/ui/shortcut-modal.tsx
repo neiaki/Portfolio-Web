@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { X } from "lucide-react";
 
 const SHORTCUTS = [
@@ -48,7 +50,22 @@ function Kbd({ children }: { children: React.ReactNode }) {
 }
 
 export function ShortcutModal() {
+  const tCommon = useTranslations("common");
   const [open, setOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, panelRef);
+  const [shortcutsDisabled, setShortcutsDisabled] = useState(false);
+
+  useEffect(() => {
+    if (open) setShortcutsDisabled(localStorage.getItem("shortcutsDisabled") === "1");
+  }, [open]);
+
+  const toggleShortcuts = () => {
+    const next = !shortcutsDisabled;
+    setShortcutsDisabled(next);
+    if (next) localStorage.setItem("shortcutsDisabled", "1");
+    else localStorage.removeItem("shortcutsDisabled");
+  };
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -72,11 +89,12 @@ export function ShortcutModal() {
       onClick={() => setOpen(false)}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Keyboard shortcuts"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-border bg-card shadow-2xl overflow-hidden"
+        className="w-full max-w-lg rounded-2xl border border-border bg-card shadow-2xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-200"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
@@ -86,6 +104,7 @@ export function ShortcutModal() {
           </div>
           <button
             onClick={() => setOpen(false)}
+            aria-label={tCommon("close")}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
           >
             <X className="h-4 w-4" />
@@ -109,6 +128,19 @@ export function ShortcutModal() {
               ))}
             </div>
           ))}
+        </div>
+        <div className="flex items-center justify-between border-t border-border px-5 py-3">
+          <span className="text-xs text-muted-foreground">{tCommon("keyboardShortcuts")}</span>
+          <button
+            type="button"
+            onClick={toggleShortcuts}
+            aria-pressed={shortcutsDisabled}
+            className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+              shortcutsDisabled ? "justify-end border-primary bg-primary" : "justify-start border-border bg-muted"
+            }`}
+          >
+            <span className="h-4 w-4 rounded-full bg-background shadow-sm" />
+          </button>
         </div>
       </div>
     </div>

@@ -109,5 +109,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next|_vercel|.*\\..*).*)"],
+  // Kecualikan HANYA ekstensi file statis di akhir path — sebelumnya titik
+  // di mana pun (mis. /blog/foo.mdx) membebaskan path dari CSP sama sekali.
+  matcher: ["/((?!api|_next|_vercel|.*\\.(?:js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm|xml|txt|map|json|webmanifest)$).*)"],
 };

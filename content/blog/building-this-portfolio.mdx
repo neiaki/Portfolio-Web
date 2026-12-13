@@ -117,10 +117,12 @@ const initial = visited.has(pathname) ? "show" : "hidden";
 
 **React Server Components genuinely reduce bundle size.** Moving data fetching to the server and only hydrating interactive islands kept the JavaScript bundle lean.
 
-## What's Next
+## What's Next (updated Dec 2026)
 
-- Real-time visitor counter (Supabase + Edge Functions)
-- Blog post series on building a Go microservice
-- WakaTime language breakdown widget in sidebar
+All three of the original roadmap items shipped:
+
+- Blog view counter is live (Supabase RPC + per-IP rate limiting)
+- The backend is now a Go service (stdlib-only, in `backend/`) serving every `/api/*` endpoint, with the TypeScript routes kept as rollback fallback
+- WakaTime language breakdown widget is in the sidebar
 
 The source is on [GitHub](https://github.com/NeiaKI/Portfolio-Web). Feel free to fork and adapt.

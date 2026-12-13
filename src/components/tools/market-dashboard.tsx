@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bitcoin, TrendingUp, TrendingDown, Flame, LineChart, Building2, DollarSign, Gem, Globe, Landmark, Gauge, ArrowUpRight, ArrowDownRight, PieChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkline } from "./sparkline";
+import { fetchJson } from "@/lib/fetch-json";
 
 // Tumpukan batangan logam (stack of bars) — 2 di bawah + 1 di atas. Emas & perak.
 function IngotIcon({ className }: { className?: string }) {
@@ -136,7 +137,7 @@ function RowIcon({ img, iconEl, symbol, name }: { img?: string | null; iconEl?: 
     );
   }
   return (
-    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[9px] font-bold text-muted-foreground">
+    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-bold text-muted-foreground">
       {symbol.slice(0, 3)}
     </div>
   );
@@ -176,7 +177,7 @@ function Row({
           }`}
         >
           <span className="text-[11px]">{rank}</span>
-          {subRank != null && <span className="text-[9px] text-muted-foreground/45">#{subRank}</span>}
+          {subRank != null && <span className="text-[11px] text-muted-foreground/45">#{subRank}</span>}
         </span>
       )}
       <RowIcon img={img} iconEl={iconEl} symbol={symbol} name={name} />
@@ -345,51 +346,105 @@ export function MarketDashboard({ locale }: { locale: string }) {
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [tab, setTab] = useState<TabKey>("crypto");
+  const settledRef = useRef(new Set<string>());
+  const inflightRef = useRef(new Map<string, Promise<boolean>>());
+  const tabRef = useRef<TabKey>("crypto");
 
   // Sinkron tab dengan URL (?tab=) agar bisa di-bookmark / share.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search).get("tab");
-    if (p === "stocks" || p === "etf" || p === "currency") setTab(p);
+    if (p === "stocks" || p === "etf" || p === "currency") { tabRef.current = p; setTab(p); }
   }, []);
   const selectTab = (k: TabKey) => {
+    tabRef.current = k;
     setTab(k);
     const url = new URL(window.location.href);
     url.searchParams.set("tab", k);
     window.history.replaceState(null, "", url);
   };
 
+  // Pemuatan per-endpoint: tab aktif dimuat lebih dulu dan selesai sendiri;
+  // endpoint lain menyusul di latar. Kegagalan satu endpoint tidak
+  // mengosongkan data lama (last-good), dan "updated" hanya bila ada sukses.
+  const TAB_KEYS: Record<TabKey, string[]> = {
+    crypto: ["crypto"],
+    stocks: ["us", "id", "global"],
+    etf: ["etf"],
+    currency: ["forex", "commod", "rates"],
+  };
+  const ALL_KEYS = ["crypto", "us", "id", "forex", "commod", "etf", "global", "rates"];
+
+  const applyResult = (key: string, v: unknown): boolean => {
+    if (v == null) return false;
+    switch (key) {
+      case "crypto": setCrypto(v as CryptoResp); return true;
+      case "us": setUs(v as UsResp); return true;
+      case "id": setId(v as IdResp); return true;
+      case "forex": setForex(v as ForexResp); return true;
+      case "commod": setCommod(v as CommodResp); return true;
+      case "etf": setEtf(v as EtfResp); return true;
+      case "global": setGlobal(v as GlobalResp); return true;
+      case "rates": setRates(v as RatesResp); return true;
+      default: return false;
+    }
+  };
+
+  const loadOne = (key: string): Promise<boolean> => {
+    const existing = inflightRef.current.get(key);
+    if (existing) return existing;
+    const url = `/api/market/${key === "commod" ? "commodities" : key}`;
+    const promise = (async () => {
+      try {
+        const v = await fetchJson<unknown>(url, { timeoutMs: 25000 });
+        return applyResult(key, v);
+      } catch {
+        return false;
+      } finally {
+        settledRef.current.add(key);
+        inflightRef.current.delete(key);
+      }
+    })();
+    inflightRef.current.set(key, promise);
+    return promise;
+  };
+
+  const loadKeys = async (keys: string[]) => {
+    const results = await Promise.all(keys.map(loadOne));
+    if (results.some(Boolean)) setUpdatedAt(new Date());
+    return results;
+  };
+
   useEffect(() => {
     let active = true;
-    const getJson = (url: string) => fetch(url).then((r) => r.json()).catch(() => null);
-
-    const load = async () => {
-      const [c, u, i, fx, cm, ef, gl, rt] = await Promise.all([
-        getJson("/api/market/crypto"),
-        getJson("/api/market/us"),
-        getJson("/api/market/id"),
-        getJson("/api/market/forex"),
-        getJson("/api/market/commodities"),
-        getJson("/api/market/etf"),
-        getJson("/api/market/global"),
-        getJson("/api/market/rates"),
-      ]);
-      if (!active) return;
-      setCrypto(c); setUs(u); setId(i); setForex(fx); setCommod(cm); setEtf(ef); setGlobal(gl); setRates(rt);
-      setUpdatedAt(new Date());
-      setLoading(false);
-    };
-
-    load();
+    // Muat tab aktif dulu, lalu sisanya di latar belakang.
+    void (async () => {
+      await loadKeys(TAB_KEYS[tabRef.current]);
+      if (active) setLoading(false);
+      void loadKeys(ALL_KEYS.filter((k) => !TAB_KEYS[tabRef.current].includes(k)));
+    })();
     // Skip refresh saat tab di background; refetch begitu tab terlihat lagi.
-    const interval = setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
-    const onVisible = () => { if (!document.hidden) load(); };
+    const interval = setInterval(() => { if (!document.hidden) void loadKeys(ALL_KEYS); }, REFRESH_MS);
+    const onVisible = () => { if (!document.hidden) void loadKeys(ALL_KEYS); };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       active = false;
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Ganti tab: bila datanya belum pernah dimuat, muat sekarang dengan loading.
+  useEffect(() => {
+    const keys = TAB_KEYS[tab];
+    if (keys.every((k) => settledRef.current.has(k))) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    void loadKeys(keys).then(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   const t = (en: string, idText: string) => (locale === "id" ? idText : en);
   const sevenDay = t("7-day change", "perubahan 7 hari");
@@ -416,9 +471,9 @@ export function MarketDashboard({ locale }: { locale: string }) {
         <TabCard active={tab === "stocks"} onClick={() => selectTab("stocks")} icon={LineChart}
           title={t("Stocks", "Saham")} desc={t("US, Indonesia, global", "AS, Indonesia, global")} />
         <TabCard active={tab === "etf"} onClick={() => selectTab("etf")} icon={PieChart}
-          title="ETF" desc={t("Halal, S&P 500, tech, dividend", "Halal, S&P 500, teknologi, dividen")} />
+          title="ETF" desc={t("Halal & global ETFs", "ETF halal & global")} />
         <TabCard active={tab === "currency"} onClick={() => selectTab("currency")} icon={DollarSign}
-          title={t("Currency & Other", "Mata Uang & Lainnya")} desc={t("Forex, commodities, bonds", "Forex, komoditas, obligasi")} />
+          title={t("Currency & Other", "Mata Uang & Lainnya")} desc={t("Forex & commodities", "Forex & komoditas")} />
       </div>
 
       {tab === "crypto" && (

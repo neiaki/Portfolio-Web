@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState } from "react";
 import { Cloud, Droplets, MapPin, Thermometer } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,11 +17,9 @@ export function WeatherWidget() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/weather")
-      .then((r) => r.json())
-      .then((d) => {
-        if (!d.error) setWeather(d);
-      })
+    fetchJson<WeatherData>("/api/weather")
+      .then((d) => setWeather(d))
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 

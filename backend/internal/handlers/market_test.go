@@ -281,3 +281,44 @@ func TestMarketSemuaQuoteGagalTidakDiCache(t *testing.T) {
 		t.Error("hasil gagal-total tidak boleh ter-cache: upstream harus dipanggil lagi")
 	}
 }
+
+func TestMarketIDGlobalRatesForexEndpoints(t *testing.T) {
+	mock := yahooMock(t)
+	defer mock.Close()
+	srv := newTestServer(t, config.Config{})
+	srv.yahooBase = mock.URL
+
+	// ID: indices berlogo bendera id, saham result semua simbol dimock sama.
+	rec := do(t, srv, http.MethodGet, "/api/market/id", nil, nil)
+	gotID := decodeJSON[map[string]any](t, rec)
+	indices, _ := gotID["indices"].([]any)
+	if len(indices) != 2 || indices[0].(map[string]any)["logo"] != "https://flagcdn.com/w40/id.png" {
+		t.Errorf("market/id indices/logo salah: %s", rec.Body.String()[:200])
+	}
+
+	// Global: asia + europe dengan flag per simbol (mock mengembalikan
+	// symbol persis seperti diminta sehingga mapping flag cocok).
+	rec = do(t, srv, http.MethodGet, "/api/market/global", nil, nil)
+	gotG := decodeJSON[map[string]any](t, rec)
+	asia, _ := gotG["asia"].([]any)
+	europe, _ := gotG["europe"].([]any)
+	if len(asia) != 5 || len(europe) != 4 {
+		t.Errorf("market/global harus 5 asia + 4 europe: %s", rec.Body.String()[:200])
+	}
+
+	// Rates: treasury berlogo US + vix ada.
+	rec = do(t, srv, http.MethodGet, "/api/market/rates", nil, nil)
+	gotR := decodeJSON[map[string]any](t, rec)
+	treasury, _ := gotR["treasury"].([]any)
+	if len(treasury) != 4 || gotR["vix"] == nil {
+		t.Errorf("market/rates salah: %s", rec.Body.String()[:200])
+	}
+
+	// Forex: pairs dengan flag.
+	rec = do(t, srv, http.MethodGet, "/api/market/forex", nil, nil)
+	gotF := decodeJSON[map[string]any](t, rec)
+	pairs, _ := gotF["pairs"].([]any)
+	if len(pairs) != 6 {
+		t.Errorf("market/forex harus 6 pairs: %s", rec.Body.String()[:200])
+	}
+}

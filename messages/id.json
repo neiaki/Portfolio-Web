@@ -6,15 +6,12 @@
     "blog": "Blog",
     "application": "Aplikasi",
     "ai": "Neki AI",
-    "chat": "Obrolan",
-    "playground": "Playground",
     "tools": "Tools",
-    "roadmap": "Roadmap",
     "certificates": "Sertifikat",
     "changelog": "Changelog",
     "search": "Cari…",
     "darkMode": "Mode Gelap",
-    "language": "Bahasa",
+    "language": "Bahasa: Indonesia — ganti ke English",
     "theming": "Tampilan",
     "donate": "Donasi",
     "contact": "Kontak",
@@ -29,7 +26,6 @@
     "darkThemes": "Gelap",
     "lightThemes": "Terang",
     "activeTheme": "Tema aktif",
-    "pickTheme": "Pilih tema",
     "searchPlaceholder": "Cari halaman, proyek, sertifikat…",
     "noResults": "Tidak ada hasil.",
     "marketWeek": "Market 7 hari",
@@ -45,27 +41,22 @@
     "usesDesc": "Setup saya",
     "donateDesc": "Dukung saya",
     "changelogDesc": "Yang baru",
-    "lightMode": "Mode Terang"
+    "lightMode": "Mode Terang",
+    "mobileNavLabel": "Navigasi seluler",
+    "mainNavigation": "Navigasi utama"
   },
   "sidebar": {
-    "online": "Online",
     "openToWork": "Buka untuk Kerja",
     "darkMode": "Mode Gelap",
     "lightMode": "Mode Terang",
-    "visitorInfo": "Info Pengunjung",
     "ip": "Alamat IP",
     "browser": "Browser",
     "location": "Lokasi",
-    "quickStats": "Statistik Singkat",
     "projects": "Proyek",
-    "yearsExp": "Tahun Pengalaman",
-    "technologies": "Teknologi",
-    "coffeeCups": "Cangkir Kopi"
+    "widgets": "Widget"
   },
   "home": {
     "greeting": "Halo, Saya EKI",
-    "greetingPrefix": "Halo, Saya",
-    "greetingName": "EKI",
     "openToWork": "Terbuka untuk Kerja",
     "typingPrefix": "Saya seorang",
     "roles": [
@@ -77,7 +68,6 @@
     "aboutTitle": "Tentang",
     "aboutDesc": "Software engineer yang bersemangat. Saya suka membangun hal-hal di web, menyukai teknologi open source, dan bereksperimen dengan Linux.",
     "viewCV": "Lihat CV",
-    "downloadCV": "Unduh CV",
     "skillsTitle": "Skill & Teknologi",
     "experienceTitle": "Pengalaman Kerja",
     "educationTitle": "Pendidikan",
@@ -89,8 +79,6 @@
     "viewCertificate": "Lihat sertifikat",
     "certificateUnavailable": "Sertifikat tidak tersedia",
     "presentLabel": "Sekarang",
-    "certificatesTitle": "Sertifikat Terbaru",
-    "activityTitle": "Aktivitas",
     "heroDesc": "Bersemangat dalam pengembangan web, mobile, cloud, dan DevOps. Saya suka menciptakan solusi inovatif menggunakan teknologi modern seperti React, Next.js, TypeScript, dan lainnya. Saat ini fokus membangun aplikasi performa tinggi dan mempelajari CI/CD pipeline.",
     "viewProjects": "Lihat Proyek",
     "findMeOn": "Temukan saya di",
@@ -122,13 +110,13 @@
     "ghContributionsYear": "{count} kontribusi dalam setahun terakhir",
     "ghNoContributions": "Tidak ada kontribusi pada {date}",
     "ghContributionsOn": "{count} {plural} pada {date}",
-    "brandColors": "Warna brand"
+    "brandColors": "Warna brand",
+    "wakaUnavailable": "Data WakaTime sementara tidak tersedia."
   },
   "project": {
     "title": "Proyek",
     "subtitle": "Hal-hal yang telah saya bangun",
     "search": "Cari proyek...",
-    "allTag": "Semua",
     "viewDemo": "Website",
     "viewSource": "Sumber",
     "noResults": "Tidak ada proyek ditemukan."
@@ -153,8 +141,6 @@
   "roadmap": {
     "title": "Roadmap",
     "subtitle": "Yang sedang dibangun",
-    "planned": "Direncanakan",
-    "inProgress": "Dalam Proses",
     "done": "Selesai"
   },
   "widgets": {
@@ -169,12 +155,14 @@
     "loading": "Memuat...",
     "error": "Terjadi kesalahan.",
     "retry": "Coba lagi",
-    "backToHome": "Kembali ke Beranda",
-    "seeAll": "Lihat semua",
-    "learnMore": "Pelajari lebih lanjut",
-    "notFoundTitle": "Halaman Tidak Ditemukan",
-    "notFoundDesc": "Sepertinya halaman yang kamu tuju tidak tersedia — URL mungkin salah ketik atau halaman sudah dipindahkan.",
-    "errorDesc": "Terjadi kesalahan tak terduga. Silakan coba lagi."
+    "errorDesc": "Terjadi kesalahan tak terduga. Silakan coba lagi.",
+    "close": "Tutup",
+    "previous": "Gambar sebelumnya",
+    "next": "Gambar berikutnya",
+    "pauseAnimation": "Jeda animasi",
+    "resumeAnimation": "Lanjutkan animasi",
+    "linkCopied": "Tautan tersalin",
+    "keyboardShortcuts": "Shortcut keyboard"
   },
   "donate": {
     "title": "Dukung Karya Saya",
@@ -219,11 +207,9 @@
     "formSub": "Saya akan membalasmu secepat mungkin"
   },
   "footer": {
-    "pages": "Halaman",
     "connect": "Terhubung",
     "tagline": "Software Engineer & 3D Artist",
     "location": "Tangerang Selatan, Indonesia",
-    "builtWith": "Dibuat dengan Next.js & Catppuccin",
     "privacy": "Kebijakan Privasi",
     "terms": "Ketentuan Layanan",
     "allRights": "Hak cipta dilindungi."

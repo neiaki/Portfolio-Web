@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Link, Check } from "lucide-react";
 
 interface ShareButtonsProps {
@@ -9,6 +10,7 @@ interface ShareButtonsProps {
 }
 
 export function ShareButtons({ title, url }: ShareButtonsProps) {
+  const tCommon = useTranslations("common");
   const [copied, setCopied] = useState(false);
 
   const copyLink = () => {
@@ -43,6 +45,9 @@ export function ShareButtons({ title, url }: ShareButtonsProps) {
         {copied ? <Check className="h-3 w-3" /> : <Link className="h-3 w-3" />}
         {copied ? "Copied!" : "Copy link"}
       </button>
+      <span aria-live="polite" className="sr-only">
+        {copied ? tCommon("linkCopied") : ""}
+      </span>
     </div>
   );
 }

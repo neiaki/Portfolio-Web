@@ -1,6 +1,7 @@
+import { SITE_URL } from "@/lib/seo";
 import { getAllPosts } from "@/lib/blog";
 
-export const dynamic = "force-static";
+export const revalidate = 3600;
 
 function escapeXml(str: string): string {
   return str
@@ -10,7 +11,7 @@ function escapeXml(str: string): string {
 }
 
 export function GET() {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://nateeki.dev";
+  const base = SITE_URL;
   const posts = getAllPosts();
 
   const items = posts

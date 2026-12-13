@@ -5,13 +5,13 @@ import { ThemeProvider } from "@/lib/theme";
 import { MotionProvider } from "@/components/motion-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScrollProgress } from "@/components/ui/scroll-progress";
-import { ShortcutModal } from "@/components/ui/shortcut-modal";
 
 const SCROLL_STEP = 96;
 
 function VimKeys() {
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      if (localStorage.getItem("shortcutsDisabled") === "1") return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const tag = (e.target as HTMLElement)?.tagName?.toLowerCase();
       const editable = (e.target as HTMLElement)?.isContentEditable;
@@ -42,7 +42,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <TooltipProvider delay={500}>
           <VimKeys />
           <ScrollProgress />
-          <ShortcutModal />
           {children}
         </TooltipProvider>
       </MotionProvider>

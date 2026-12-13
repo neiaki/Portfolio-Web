@@ -55,6 +55,7 @@ export function BlogPageClient() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      if (localStorage.getItem("shortcutsDisabled") === "1") return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (e.key === "F") setSource("posts");
       if (e.key === "G") setSource("devto");
@@ -68,16 +69,18 @@ export function BlogPageClient() {
   return (
     <MainLayout>
       <div className="flex flex-col gap-8">
-        <div className="text-center">
+        <div>
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
 
         <div className="flex justify-center">
-          <div className="flex gap-1 rounded-full border border-border bg-card p-1">
+          <div role="tablist" aria-label={t("title")} className="flex gap-1 rounded-full border border-border bg-card p-1">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
+                role="tab"
+                aria-selected={source === tab.id}
                 onClick={() => setSource(tab.id)}
                 className={`flex items-center rounded-full px-5 py-1.5 text-sm font-medium transition-colors ${
                   source === tab.id

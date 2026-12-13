@@ -1,6 +1,8 @@
 "use client";
 
+import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef } from "react";
+import { useCountUp } from "@/hooks/use-count-up";
 import { Flame, Trophy, BookOpen } from "lucide-react";
 import { SkeletonStatGrid, Skeleton } from "@/components/ui/skeleton";
 
@@ -16,23 +18,6 @@ interface DuolingoData {
   courses: Course[];
 }
 
-function useCountUp(target: number, duration: number, active: boolean) {
-  const [val, setVal] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    setVal(0);
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min((now - start) / duration, 1);
-      const eased = 1 - (1 - t) ** 3;
-      setVal(Math.round(eased * target));
-      if (t < 1) requestAnimationFrame(tick);
-      else setVal(target);
-    };
-    requestAnimationFrame(tick);
-  }, [active, target, duration]);
-  return val;
-}
 
 function CourseRow({ course, animStarted }: { course: Course; animStarted: boolean }) {
   const xp = useCountUp(course.xp, 1200, animStarted);
@@ -53,9 +38,9 @@ export function DuolingoProgress() {
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    fetch("/api/duolingo")
-      .then((r) => r.json())
-      .then((d) => { if (!d.error) setData(d); })
+    fetchJson<DuolingoData>("/api/duolingo")
+      .then((d) => setData(d))
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 
@@ -76,8 +61,8 @@ export function DuolingoProgress() {
   }, []);
 
   const streak   = useCountUp(data?.streak   ?? 0, 1200, animStarted && !!data);
-  const totalXp  = useCountUp(data?.totalXp  ?? 0, 1400, animStarted && !!data);
-  const courseCount = useCountUp(data?.courses.length ?? 0, 800, animStarted && !!data);
+  const totalXp  = useCountUp(data?.totalXp  ?? 0, 1200, animStarted && !!data);
+  const courseCount = useCountUp(data?.courses.length ?? 0, 1200, animStarted && !!data);
 
   return (
     <section ref={sectionRef} className="flex flex-col gap-4">

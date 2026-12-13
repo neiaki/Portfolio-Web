@@ -23,7 +23,7 @@ type Quote struct {
 	Change24h float64   `json:"change24h"`
 	Currency  string    `json:"currency"`
 	Spark     []float64 `json:"spark"`
-	Logo      *string   `json:"logo,omitempty"`
+	Logo      *string   `json:"logo"`
 }
 
 func flagURL(cc string) string {
@@ -95,6 +95,9 @@ func (s *Server) fetchQuote(ctx context.Context, symbol, fallbackName string, pr
 	}
 	result := chart.Chart.Result[0]
 	meta := result.Meta
+	if meta.RegularMarketPrice == 0 && meta.Symbol == "" {
+		return nil // meta kosong/malformed — buang seperti TS yang throw
+	}
 
 	closes := []float64{}
 	if len(result.Indicators.Quote) > 0 {
@@ -554,6 +557,20 @@ func parseMcap(s *string) *float64 {
 	return &n
 }
 
+// downsampleSpark mengurangi titik sparkline (168 dari CoinGecko) ke
+// maks 42 titik untuk payload — grafik kecil tidak butuh resolusi penuh.
+func downsampleSpark(in []float64, maxPoints int) []float64 {
+	if len(in) <= maxPoints {
+		return in
+	}
+	out := make([]float64, 0, maxPoints)
+	step := float64(len(in)-1) / float64(maxPoints-1)
+	for i := 0; i < maxPoints; i++ {
+		out = append(out, in[int(float64(i)*step+0.5)])
+	}
+	return out
+}
+
 func pctOr0(p *float64) float64 {
 	if p == nil {
 		return 0
@@ -578,11 +595,11 @@ func (s *Server) marketCrypto(w http.ResponseWriter, r *http.Request) {
 		return s.computeCrypto(ctx)
 	})
 	if err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, cryptoResponse{
+		writeBytes(w, http.StatusServiceUnavailable, mustJSON(cryptoResponse{
 			Top: []cryptoTop{}, Trending: []cryptoTrending{},
 			Gainers: []cryptoMover{}, Losers: []cryptoMover{},
 			Global: nil, FearGreed: nil, Error: "unavailable",
-		})
+		}), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(60))
@@ -638,7 +655,7 @@ func (s *Server) computeCrypto(ctx context.Context) ([]byte, error) {
 	for _, c := range nonStable[:topCount] {
 		spark := []float64{}
 		if c.SparklineIn7d != nil && c.SparklineIn7d.Price != nil {
-			spark = c.SparklineIn7d.Price
+			spark = downsampleSpark(c.SparklineIn7d.Price, 42)
 		}
 		top = append(top, cryptoTop{
 			ID: c.ID, Symbol: strings.ToUpper(c.Symbol), Name: c.Name, Image: c.Image,
@@ -707,27 +724,30 @@ func (s *Server) computeCrypto(ctx context.Context) ([]byte, error) {
 		var g struct {
 			Data struct {
 				TotalMarketCap struct {
-					USD float64 `json:"usd"`
+					USD *float64 `json:"usd"`
 				} `json:"total_market_cap"`
 				TotalVolume struct {
-					USD float64 `json:"usd"`
+					USD *float64 `json:"usd"`
 				} `json:"total_volume"`
 				MarketCapPercentage struct {
-					BTC float64 `json:"btc"`
-					ETH float64 `json:"eth"`
+					BTC *float64 `json:"btc"`
+					ETH *float64 `json:"eth"`
 				} `json:"market_cap_percentage"`
-				MarketCapChangePercentage24hUSD float64 `json:"market_cap_change_percentage_24h_usd"`
-				ActiveCryptocurrencies          float64 `json:"active_cryptocurrencies"`
+				MarketCapChangePercentage24hUSD *float64 `json:"market_cap_change_percentage_24h_usd"`
+				ActiveCryptocurrencies          *float64 `json:"active_cryptocurrencies"`
 			} `json:"data"`
 		}
-		if err := json.Unmarshal(globalRes.body, &g); err == nil {
+		if err := json.Unmarshal(globalRes.body, &g); err == nil &&
+			g.Data.TotalMarketCap.USD != nil && g.Data.TotalVolume.USD != nil &&
+			g.Data.MarketCapPercentage.BTC != nil && g.Data.MarketCapPercentage.ETH != nil &&
+			g.Data.MarketCapChangePercentage24hUSD != nil && g.Data.ActiveCryptocurrencies != nil {
 			global = &cryptoGlobal{
-				TotalMcap:     g.Data.TotalMarketCap.USD,
-				Vol24h:        g.Data.TotalVolume.USD,
-				BtcDom:        g.Data.MarketCapPercentage.BTC,
-				EthDom:        g.Data.MarketCapPercentage.ETH,
-				McapChange24h: g.Data.MarketCapChangePercentage24hUSD,
-				ActiveCoins:   g.Data.ActiveCryptocurrencies,
+				TotalMcap:     *g.Data.TotalMarketCap.USD,
+				Vol24h:        *g.Data.TotalVolume.USD,
+				BtcDom:        *g.Data.MarketCapPercentage.BTC,
+				EthDom:        *g.Data.MarketCapPercentage.ETH,
+				McapChange24h: *g.Data.MarketCapChangePercentage24hUSD,
+				ActiveCoins:   *g.Data.ActiveCryptocurrencies,
 			}
 		}
 	}

@@ -6,6 +6,7 @@ package ratelimit
 import (
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
@@ -20,16 +21,30 @@ type entry struct {
 
 // Limiter menyimpan counter rate-limit. Aman dipakai bersamaan (goroutine-safe).
 type Limiter struct {
-	mu    sync.Mutex
-	store map[string]*entry
-	done  chan struct{}
+	mu      sync.Mutex
+	store   map[string]*entry
+	done    chan struct{}
+	trusted []netip.Prefix
 }
 
-// New membuat limiter dan menjalankan goroutine purge tiap 5 menit.
+// New membuat limiter tanpa trusted proxy (XFF diabaikan).
 func New() *Limiter {
+	return NewWithTrusted(nil)
+}
+
+// NewWithTrusted membuat limiter dengan daftar CIDR proxy tepercaya.
+// Hanya bila peer adalah proxy tepercaya, X-Forwarded-For yang dihormati.
+func NewWithTrusted(cidrs []string) *Limiter {
+	var trusted []netip.Prefix
+	for _, c := range cidrs {
+		if p, err := netip.ParsePrefix(c); err == nil {
+			trusted = append(trusted, p)
+		}
+	}
 	l := &Limiter{
-		store: make(map[string]*entry),
-		done:  make(chan struct{}),
+		store:   make(map[string]*entry),
+		done:    make(chan struct{}),
+		trusted: trusted,
 	}
 	go func() {
 		ticker := time.NewTicker(5 * time.Minute)
@@ -93,37 +108,74 @@ func (l *Limiter) Allow(key string, limit int, window time.Duration) bool {
 	return true
 }
 
-// ClientIP mengekstrak IP klien untuk rate-limit.
-//
-// X-Forwarded-For diambil dari entri TERAKHIR yang valid: proxy yang
-// menambahkan (append) XFF menaruh IP asli klien di akhir daftar, sedangkan
-// entri awal bisa dipalsukan klien. Di belakang proxy yang MENIMPA XFF,
-// entri terakhir tetap IP klien sebenarnya. Validasi memakai net.ParseIP
-// (ketat), bukan regex bentuk.
-// Catatan: tanpa daftar trusted-proxy eksplisit ini tetap heuristik —
-// di VPS andalkan reverse proxy yang menormalisasi header (sama seperti
-// catatan di versi TS).
-func ClientIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		parts := strings.Split(xff, ",")
-		for i := len(parts) - 1; i >= 0; i-- {
-			if ip := net.ParseIP(strings.TrimSpace(parts[i])); ip != nil {
-				return ip.String()
-			}
+func (l *Limiter) isTrusted(ip netip.Addr) bool {
+	for _, p := range l.trusted {
+		if p.Contains(ip) {
+			return true
 		}
 	}
-	if real := strings.TrimSpace(r.Header.Get("X-Real-IP")); real != "" {
-		if ip := net.ParseIP(real); ip != nil {
-			return ip.String()
+	return false
+}
+
+func parseForwardedFor(xff string) []netip.Addr {
+	parts := strings.Split(xff, ",")
+	out := make([]netip.Addr, 0, len(parts))
+	for _, part := range parts {
+		if ip, err := netip.ParseAddr(strings.TrimSpace(part)); err == nil {
+			out = append(out, ip)
 		}
 	}
-	// Fallback: alamat TCP langsung (RemoteAddr).
+	return out
+}
+
+func parsePeerIP(r *http.Request) (netip.Addr, bool) {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
 	}
-	if ip := net.ParseIP(host); ip != nil {
-		return ip.String()
+	ip, err := netip.ParseAddr(host)
+	return ip, err == nil
+}
+
+// ClientIP mengekstrak IP klien untuk rate-limit dengan model trusted-proxy:
+//
+//   - Tanpa trusted proxy terkonfigurasi, header forwarded DIABAIKAN dan
+//     RemoteAddr dipakai (aman untuk ekspos langsung).
+//   - Bila peer adalah proxy tepercaya, rantai XFF ditelusuri dari kanan:
+//     entri pertama dari kanan yang BUKAN proxy tepercaya adalah klien.
+//     Ini tahan terhadap XFF palsu di awal daftar (mode append) maupun
+//     proxy overwrite.
+//
+// Di Docker/VPS, Next (rewrite) atau reverse proxy adalah peer-nya —
+// set TRUSTED_PROXY_CIDRS berisi CIDR jaringan proxy tersebut.
+func (l *Limiter) ClientIP(r *http.Request) string {
+	peer, peerOK := parsePeerIP(r)
+	chain := parseForwardedFor(r.Header.Get("X-Forwarded-For"))
+
+	if len(l.trusted) == 0 {
+		if peerOK {
+			return peer.String()
+		}
+		return "unknown"
 	}
-	return "unknown"
+	if !peerOK || !l.isTrusted(peer) {
+		if peerOK {
+			return peer.String()
+		}
+		return "unknown"
+	}
+	for i := len(chain) - 1; i >= 0; i-- {
+		if !l.isTrusted(chain[i]) {
+			return chain[i].String()
+		}
+	}
+	if len(chain) > 0 {
+		return chain[0].String()
+	}
+	return peer.String()
+}
+
+// ClientIP adalah wrapper tanpa trusted proxy (compat untuk pemanggil lama).
+func ClientIP(r *http.Request) string {
+	return (&Limiter{}).ClientIP(r)
 }

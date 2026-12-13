@@ -1,6 +1,8 @@
 "use client";
 
+import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useCallback, useRef, cloneElement } from "react";
+import { useCountUp } from "@/hooks/use-count-up";
 import { useTranslations } from "next-intl";
 import { GitHubCalendar, type Activity } from "react-github-calendar";
 import { useTheme } from "@/lib/theme";
@@ -33,32 +35,15 @@ function StatCard({ label, children }: { label: string; children: React.ReactNod
   );
 }
 
-function useCountUp(target: number, duration: number, active: boolean) {
-  const [val, setVal] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    setVal(0);
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min((now - start) / duration, 1);
-      const eased = 1 - (1 - t) ** 3;
-      setVal(Math.round(eased * target));
-      if (t < 1) requestAnimationFrame(tick);
-      else setVal(target);
-    };
-    requestAnimationFrame(tick);
-  }, [active, target, duration]);
-  return val;
-}
 
 function ProgressRow({ name, percent, animStarted }: { name: string; percent: number; animStarted: boolean }) {
-  const animated = useCountUp(percent, 1000, animStarted);
+  const animated = useCountUp(percent, 1200, animStarted);
   return (
     <div className="flex items-center gap-2">
       <span className="w-28 text-xs text-foreground truncate shrink-0">{name}</span>
       <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full rounded-full bg-primary/70 transition-all duration-500"
+          className="h-full rounded-full bg-primary/70 transition-[width] duration-500"
           style={{ width: `${animated}%` }}
         />
       </div>
@@ -72,6 +57,7 @@ export function CodingProgress() {
   const { mode } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [waka, setWaka] = useState<WakaStats | null>(null);
+  const [wakaFailed, setWakaFailed] = useState(false);
   const [ghStats, setGhStats] = useState<GHStats | null>(null);
   const [animStarted, setAnimStarted] = useState(false);
   const captured = useRef(false);
@@ -96,16 +82,15 @@ export function CodingProgress() {
     return () => observer.disconnect();
   }, []);
 
-  const ghTotal    = useCountUp(ghStats?.total    ?? 0, 1400, animStarted && !!ghStats);
+  const ghTotal    = useCountUp(ghStats?.total    ?? 0, 1200, animStarted && !!ghStats);
   const ghThisWeek = useCountUp(ghStats?.thisWeek ?? 0, 1200, animStarted && !!ghStats);
-  const ghBestDay  = useCountUp(ghStats?.bestDay  ?? 0, 1000, animStarted && !!ghStats);
-  const ghAvg      = useCountUp(ghStats?.avg      ?? 0,  800, animStarted && !!ghStats);
+  const ghBestDay  = useCountUp(ghStats?.bestDay  ?? 0, 1200, animStarted && !!ghStats);
+  const ghAvg      = useCountUp(ghStats?.avg      ?? 0, 1200, animStarted && !!ghStats);
 
   useEffect(() => {
-    fetch("/api/wakatime")
-      .then((r) => r.json())
+    fetchJson<WakaStats>("/api/wakatime")
       .then(setWaka)
-      .catch(() => {});
+      .catch(() => setWakaFailed(true));
   }, []);
 
   const captureGH = useCallback((data: Activity[]) => {
@@ -170,7 +155,11 @@ export function CodingProgress() {
       </div>
 
       <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
-        {waka ? (
+        {wakaFailed && !waka ? (
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+            {t("wakaUnavailable")}
+          </p>
+        ) : waka ? (
           <>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <StatCard label={t("wakaStart")}>{waka.start}</StatCard>

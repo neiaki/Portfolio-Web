@@ -21,6 +21,11 @@ jobs:
           go vet ./...
           go test ./... -race -count=1
 
+      - name: Build image backend & validasi compose
+        run: |
+          docker build -f backend/Dockerfile -t ekiportfolio-api:ci .
+          NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy FMP_API_KEY=dummy WEB3FORMS_ACCESS_KEY=dummy docker compose config -q
+
   verify:
     runs-on: ubuntu-latest
     steps:
@@ -35,6 +40,9 @@ jobs:
 
       - name: Typecheck
         run: bun run typecheck
+
+      - name: Test frontend
+        run: bun run test
 
       - name: Build
         run: bun run build

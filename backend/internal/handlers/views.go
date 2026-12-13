@@ -4,8 +4,6 @@ import (
 	"net/http"
 	"regexp"
 	"time"
-
-	"ekiportfolio/backend/internal/ratelimit"
 )
 
 // viewsResponse adalah bentuk tetap endpoint views: {views, configured}.
@@ -96,7 +94,7 @@ func (s *Server) postViews(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ip := ratelimit.ClientIP(r)
+	ip := s.limiter.ClientIP(r)
 	if !s.limiter.Allow("views:"+ip+":"+slug, 1, 10*time.Minute) {
 		if v, ok := s.readViews(r, slug); ok {
 			writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: v, Configured: true})

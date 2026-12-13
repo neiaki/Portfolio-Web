@@ -8,6 +8,7 @@ package config
 
 import (
 	"bufio"
+	"net/netip"
 	"os"
 	"strings"
 )
@@ -50,6 +51,10 @@ type Config struct {
 	DuolingoUsername   string
 	MonkeytypeUsername string
 	WeatherLocation    string
+
+	// TrustedProxyCIDRs: daftar CIDR proxy tepercaya untuk X-Forwarded-For.
+	// Kosong = header forwarded diabaikan, rate-limit memakai RemoteAddr.
+	TrustedProxyCIDRs []string
 
 	// CORSAllowedOrigins: daftar origin yang boleh memanggil API secara
 	// cross-origin. Kosong = tidak ada header CORS (normalnya request datang
@@ -114,6 +119,7 @@ func Load() Config {
 		MonkeytypeUsername: envDefault("MONKEYTYPE_USERNAME", "NeiaKI"),
 		WeatherLocation:    envDefault("WEATHER_LOCATION", "Tangerang+Selatan"),
 
+		TrustedProxyCIDRs:  parseCIDRList(os.Getenv("TRUSTED_PROXY_CIDRS")),
 		CORSAllowedOrigins: cors,
 	}
 }
@@ -137,6 +143,21 @@ func detectContentDir() string {
 		return "../content"
 	}
 	return "content"
+}
+
+// parseCIDRList memvalidasi daftar CIDR comma-separated; entri invalid dibuang.
+func parseCIDRList(raw string) []string {
+	out := []string{}
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if _, err := netip.ParsePrefix(part); err == nil {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 // Addr mengembalikan alamat listen, mis. ":8080".

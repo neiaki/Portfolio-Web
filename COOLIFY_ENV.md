@@ -6,7 +6,7 @@ Isi semua di **Coolify UI → Environment / Secrets** (jangan hardcode di `docke
 ## Cara isi di Coolify
 1. Buka project → Resource → tab **Environment**.
 2. Add variable satu per satu (atau paste sebagai `.env` block).
-3. Centang **"Is Build Variable"** untuk yang dibutuhkan saat build (tidak ada di kasus ini — semua runtime).
+3. Centang **"Is Build Variable"** untuk semua `NEXT_PUBLIC_*` (dibake saat `next build`) dan `BACKEND_API_URL` bila di-override. Variabel lain cukup runtime.
 4. Secret sensitif (service role) → centang **"Secret" / masked**.
 
 ## Variables
@@ -41,12 +41,18 @@ Isi semua di **Coolify UI → Environment / Secrets** (jangan hardcode di `docke
 dipublish) dan `api` (Go, port 8080 hanya di jaringan internal Docker).
 Tidak ada variable baru yang wajib diisi di Coolify UI:
 
-- `BACKEND_API_URL=http://api:8080` **sudah hardcoded** di compose untuk service
-  `web` — sebagai build-arg (rewrite `/api/*` dibake saat `next build`) dan env
-  runtime (fetch `lib/data.ts`). Jangan diisi ulang di UI.
-- Semua secret di tabel atas dibagi ke kedua service (nama env sama).
-- Rollback ke backend TypeScript lama: kosongkan `BACKEND_API_URL` pada service
-  `web` (build-arg + environment) lalu redeploy. Tanpa perubahan kode.
+- `BACKEND_API_URL` di compose memakai interpolasi `${BACKEND_API_URL-http://api:8080}`
+  untuk service `web` — sebagai build-arg (rewrite `/api/*` dibake saat `next build`)
+  dan env runtime (fetch `lib/data.ts`). Default-nya `http://api:8080`; isi di UI
+  hanya bila ingin override/rollback. Semua `NEXT_PUBLIC_*` di tabel atas WAJIB
+  dicentang **Is Build Variable** (dibake saat build oleh Dockerfile).
+- Secret dibagi: env server-only dipakai service `api`; `web` menerima subset
+  yang sama untuk jalur fallback TS + trio `NEXT_PUBLIC_*` donasi (runtime & build).
+- Domain Coolify diarahkan ke port **3000** service `web` (service ini hanya
+  `expose`, tidak publish port ke host — akses lewat HTTPS proxy Coolify).
+- Rollback ke backend TypeScript lama: set `BACKEND_API_URL` menjadi **string
+  kosong** di UI Coolify, lalu **rebuild + redeploy** service `web` (rewrite
+  dibake saat build — restart saja tidak cukup). Tanpa perubahan kode.
 - Panduan lengkap: `backend/README.md`.
 
 ## Catatan

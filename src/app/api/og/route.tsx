@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
+import { rateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const runtime = "edge";
 export const contentType = "image/png";
@@ -7,6 +8,13 @@ export const contentType = "image/png";
 const SIZE = { width: 1200, height: 630 };
 
 export function GET(req: NextRequest) {
+  // Render PNG per request itu mahal — batasi per IP dan cache di CDN.
+  if (!rateLimit(`og:${getClientIp(req)}`, 60, 60_000)) {
+    return new Response("Too Many Requests", {
+      status: 429,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   const { searchParams } = req.nextUrl;
   const title = (searchParams.get("title") ?? "Febiyanto Rizki Qurbandi").slice(0, 100);
   const desc  = (searchParams.get("desc")  ?? "Software Engineer · Linux Enthusiast").slice(0, 150);
@@ -130,6 +138,9 @@ export function GET(req: NextRequest) {
         </div>
       </div>
     ),
-    { ...SIZE }
+    {
+      ...SIZE,
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
+    }
   );
 }

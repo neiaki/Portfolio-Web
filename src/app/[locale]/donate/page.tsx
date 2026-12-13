@@ -6,7 +6,7 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { EvmDonate } from "@/components/donate/evm-donate";
 import { PlatformCard } from "@/components/donate/platform-card";
 import type { Metadata } from "next";
-import { alternates } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 
 const TRAKTEER_USERNAME = process.env.NEXT_PUBLIC_TRAKTEER_USERNAME ?? "";
 const KOFI_USERNAME     = process.env.NEXT_PUBLIC_KOFI_USERNAME     ?? "";
@@ -18,7 +18,7 @@ const KOFI_URL     = KOFI_USERNAME     ? `https://ko-fi.com/${KOFI_USERNAME}`   
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "donate" });
-  return { title: t("title"), alternates: alternates(locale, "/donate") };
+  return pageMetadata(locale, "/donate", t("title"), locale === "id" ? "Dukung karya saya lewat Trakteer, Ko-fi, atau crypto." : "Support my work via Trakteer, Ko-fi, or crypto.");
 }
 
 
@@ -86,6 +86,18 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
             {t("notConfigured")}
           </p>
         )}
+
+        {/* Why support */}
+        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
+          <h2 className="font-semibold text-foreground">{t("whyTitle")}</h2>
+          <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+            <li>• {t("reason1")}</li>
+            <li>• {t("reason2")}</li>
+            <li>• {t("reason3")}</li>
+            <li>• {t("reason4")}</li>
+          </ul>
+          <p className="text-sm font-medium text-foreground">{t("thankYou")}</p>
+        </div>
 
         {/* EVM / Crypto */}
         <EvmDonate

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCountUp } from "@/hooks/use-count-up";
 import { BookOpenCheck, Flame, Sparkles } from "lucide-react";
 import { Skeleton, SkeletonStatGrid } from "@/components/ui/skeleton";
 
@@ -16,27 +17,6 @@ interface BrilliantData {
   courses: BrilliantCourse[];
 }
 
-function useCountUp(target: number, duration: number, active: boolean) {
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    if (!active) return;
-
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - (1 - progress) ** 3;
-      setValue(Math.round(eased * target));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [active, duration, target]);
-
-  return value;
-}
 
 function CourseProgress({ course }: { course: BrilliantCourse }) {
   return (
@@ -102,8 +82,8 @@ export default function BrilliantProgress() {
   }, []);
 
   const streak = useCountUp(data?.streak ?? 0, 1200, animStarted && !!data);
-  const totalXp = useCountUp(data?.totalXp ?? 0, 1400, animStarted && !!data);
-  const lessons = useCountUp(data?.lessonsCompleted ?? 0, 1000, animStarted && !!data);
+  const totalXp = useCountUp(data?.totalXp ?? 0, 1200, animStarted && !!data);
+  const lessons = useCountUp(data?.lessonsCompleted ?? 0, 1200, animStarted && !!data);
 
   return (
     <section ref={sectionRef} className="flex flex-col gap-4">

@@ -15,8 +15,8 @@ const container: Variants = {
 };
 
 const item: Variants = {
-  hidden: { opacity: 0, y: 16, filter: "blur(4px)" },
-  show:   { opacity: 1, y: 0,  filter: "blur(0px)", transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] } },
+  hidden: { opacity: 0, y: 12 },
+  show:   { opacity: 1, y: 0,  transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] } },
   exit:   { opacity: 0, transition: { duration: 0.1, ease: "easeIn" as const } },
 };
 
@@ -44,8 +44,16 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
 }
 
 export function FadeSection({ children, className }: { children: React.ReactNode; className?: string }) {
+  // Reveal saat masuk viewport (bukan saat mount) — animasi di bawah fold
+  // tidak lagi terbuang sia-sia sebelum pengguna scroll ke sana.
   return (
-    <m.div variants={item} className={className}>
+    <m.div
+      variants={item}
+      initial="hidden"
+      whileInView="show"
+      viewport={{ once: true, margin: "-8% 0px" }}
+      className={className}
+    >
       {children}
     </m.div>
   );

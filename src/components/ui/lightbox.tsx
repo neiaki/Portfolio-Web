@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface LightboxProps {
@@ -9,8 +11,11 @@ interface LightboxProps {
 }
 
 export function Lightbox({ images, alt }: LightboxProps) {
+  const t = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(open, overlayRef);
 
   useEffect(() => {
     if (!open) return;
@@ -30,7 +35,7 @@ export function Lightbox({ images, alt }: LightboxProps) {
           <button
             key={i}
             onClick={() => { setIdx(i); setOpen(true); }}
-            className="group relative overflow-hidden rounded-lg border border-border focus:outline-none"
+            className="group relative overflow-hidden rounded-lg border border-border"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -51,12 +56,17 @@ export function Lightbox({ images, alt }: LightboxProps) {
 
       {open && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/90 backdrop-blur-sm"
+          ref={overlayRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label={alt}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/90 backdrop-blur-sm animate-in fade-in-0 duration-150"
           onClick={() => setOpen(false)}
         >
           {/* Close */}
           <button
             onClick={() => setOpen(false)}
+            aria-label={t("close")}
             className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
@@ -65,6 +75,7 @@ export function Lightbox({ images, alt }: LightboxProps) {
           {/* Prev */}
           {images.length > 1 && (
             <button
+              aria-label={t("previous")}
               onClick={(e) => { e.stopPropagation(); setIdx((i) => (i - 1 + images.length) % images.length); }}
               className="absolute left-4 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
             >
@@ -91,6 +102,7 @@ export function Lightbox({ images, alt }: LightboxProps) {
           {/* Next */}
           {images.length > 1 && (
             <button
+              aria-label={t("next")}
               onClick={(e) => { e.stopPropagation(); setIdx((i) => (i + 1) % images.length); }}
               className="absolute right-4 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
             >
