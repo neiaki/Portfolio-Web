@@ -107,9 +107,9 @@ paralelisme terbatas, dan `encoding/json` untuk semua respons.
 | `/healthz`, `/api/health` | GET | — (liveness) | — |
 | `/api/contact` | POST | Web3Forms (rate-limit 3/15 mnt per IP) | `no-store` |
 | `/api/views/{slug}` | GET, POST | Supabase `post_views` + RPC (1/IP/slug/10 mnt) | `no-store` |
-| `/api/profile` | GET | Supabase `profile`, fallback statis | — |
+| `/api/profile` | GET | Supabase `profile`, fallback statis | 300 dtk |
 | `/api/projects` **(baru)** | GET | Supabase `projects`, fallback GitHub | GitHub 900 dtk |
-| `/api/projects/{slug}` **(baru)** | GET | sama seperti di atas | GitHub 900 dtk |
+| `/api/projects/{slug}` **(baru)** | GET | sama seperti di atas | header `s-maxage=300` |
 | `/api/certificates` **(baru)** | GET | Supabase `certificates`, fallback statis | Supabase 300 dtk |
 | `/api/github` | GET | GitHub API repo terpilih | 900 dtk + `api_cache` |
 | `/api/posts` | GET | `content/blog/*.mdx` | tanpa cache server (header `s-maxage=300`) |
@@ -177,8 +177,8 @@ docker compose up -d --build     # web :3000 (+ rewrite ke api:8080 internal)
    rapuh atas string XML.
 4. **`CONTENT_DIR` auto-detect**: menjalankan dari folder `backend/` maupun
    root repo sama-sama benar (bug awal versi Go ini: posts kosong).
-5. **Spotify**: field opsional yang kosong dihilangkan dari JSON (bukan
-   string kosong), dan `progress_ms` null ditangani aman.
+5. **Spotify**: kunci JSON kini persis per cabang TS via `MarshalJSON`
+   kustom (`albumArt` null eksplisit; `progress`/`duration` hanya saat playing).
 6. **Market gagal total**: bila SEMUA quote satu endpoint gagal, Go membalas
    `500 {"error":true}` dan tidak men-cache hasilnya — versi TS membalas
    `200` berisi array kosong yang ikut ter-cache ISR 120 dtk.

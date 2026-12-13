@@ -549,9 +549,9 @@ func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
 // weather (wttr.in)
 // =====================================================================
 
-func parseWttrFloat(s string) float64 {
-	n, _ := strconv.ParseFloat(strings.TrimSpace(s), 64)
-	return n
+func parseWttrFloat(s string) (float64, bool) {
+	n, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	return n, err == nil
 }
 
 func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
@@ -585,10 +585,16 @@ func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
 		if len(cur.WeatherIconURL) > 0 && cur.WeatherIconURL[0].Value != "" {
 			icon = &cur.WeatherIconURL[0].Value
 		}
+		tempC, ok1 := parseWttrFloat(cur.TempC)
+		feelsLike, ok2 := parseWttrFloat(cur.FeelsLikeC)
+		humidity, ok3 := parseWttrFloat(cur.Humidity)
+		if !ok1 || !ok2 || !ok3 || desc == "" {
+			return nil, fmt.Errorf("wttr.in: field kondisi tidak valid")
+		}
 		return marshalJSON(map[string]any{
-			"temp_c":       parseWttrFloat(cur.TempC),
-			"feels_like_c": parseWttrFloat(cur.FeelsLikeC),
-			"humidity":     parseWttrFloat(cur.Humidity),
+			"temp_c":       tempC,
+			"feels_like_c": feelsLike,
+			"humidity":     humidity,
 			"desc":         desc,
 			"icon":         icon,
 		})

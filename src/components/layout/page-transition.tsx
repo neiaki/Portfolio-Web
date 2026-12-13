@@ -15,8 +15,11 @@ const container: Variants = {
 };
 
 const item: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  show:   { opacity: 1, y: 0,  transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] } },
+  // Label SENGAJA berbeda dari container ("show") — label yang sama membuat
+  // propagasi varian induk me-reveal semua section saat mount, meniadakan
+  // whileInView di bawah fold.
+  revealHidden: { opacity: 0, y: 12 },
+  revealed:   { opacity: 1, y: 0,  transition: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] } },
   exit:   { opacity: 0, transition: { duration: 0.1, ease: "easeIn" as const } },
 };
 
@@ -49,8 +52,8 @@ export function FadeSection({ children, className }: { children: React.ReactNode
   return (
     <m.div
       variants={item}
-      initial="hidden"
-      whileInView="show"
+      initial="revealHidden"
+      whileInView="revealed"
       viewport={{ once: true, margin: "-8% 0px" }}
       className={className}
     >

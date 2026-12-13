@@ -396,11 +396,12 @@ export function MarketDashboard({ locale }: { locale: string }) {
     const promise = (async () => {
       try {
         const v = await fetchJson<unknown>(url, { timeoutMs: 25000 });
-        return applyResult(key, v);
+        const ok = applyResult(key, v);
+        if (ok) settledRef.current.add(key);
+        return ok;
       } catch {
         return false;
       } finally {
-        settledRef.current.add(key);
         inflightRef.current.delete(key);
       }
     })();
@@ -418,9 +419,12 @@ export function MarketDashboard({ locale }: { locale: string }) {
     let active = true;
     // Muat tab aktif dulu, lalu sisanya di latar belakang.
     void (async () => {
-      await loadKeys(TAB_KEYS[tabRef.current]);
+      const activeKeys = TAB_KEYS[tabRef.current];
+      const rest = ALL_KEYS.filter((k) => !activeKeys.includes(k));
+      // Semua endpoint mulai bersamaan (dedupe inflight); loading hanya
+      // menunggu tab aktif, sisanya mengisi saat tiba.
+      await Promise.all([loadKeys(activeKeys), loadKeys(rest)]);
       if (active) setLoading(false);
-      void loadKeys(ALL_KEYS.filter((k) => !TAB_KEYS[tabRef.current].includes(k)));
     })();
     // Skip refresh saat tab di background; refetch begitu tab terlihat lagi.
     const interval = setInterval(() => { if (!document.hidden) void loadKeys(ALL_KEYS); }, REFRESH_MS);

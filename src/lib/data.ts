@@ -17,7 +17,10 @@ const backendApiUrl = process.env.BACKEND_API_URL?.replace(/\/+$/, "");
 async function fetchFromGoBackend<T>(path: string): Promise<T | null> {
   if (!backendApiUrl) return null;
   try {
-    const res = await fetch(`${backendApiUrl}${path}`, { cache: "no-store" });
+    const res = await fetch(`${backendApiUrl}${path}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {

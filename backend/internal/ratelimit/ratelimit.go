@@ -122,7 +122,7 @@ func parseForwardedFor(xff string) []netip.Addr {
 	out := make([]netip.Addr, 0, len(parts))
 	for _, part := range parts {
 		if ip, err := netip.ParseAddr(strings.TrimSpace(part)); err == nil {
-			out = append(out, ip)
+			out = append(out, ip.Unmap())
 		}
 	}
 	return out
@@ -134,6 +134,9 @@ func parsePeerIP(r *http.Request) (netip.Addr, bool) {
 		host = r.RemoteAddr
 	}
 	ip, err := netip.ParseAddr(host)
+	if err == nil {
+		ip = ip.Unmap()
+	}
 	return ip, err == nil
 }
 

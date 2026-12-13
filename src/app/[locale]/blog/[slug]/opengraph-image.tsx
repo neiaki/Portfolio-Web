@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { makeOgImage } from "@/lib/og-image";
 import { getPostBySlug, getAllPosts } from "@/lib/blog";
 
@@ -14,7 +15,9 @@ export const contentType = "image/png";
 export default async function BlogPostOgImage({ params }: Props) {
   const { slug } = await params;
   const post = getPostBySlug(slug);
-  const title = post?.title ?? "Blog";
-  const subtitle = post?.description ?? "nateeki.dev";
+  // Draft/tidak ada: jangan bocorkan judul+deskripsi lewat OG image.
+  if (!post?.published) notFound();
+  const title = post.title;
+  const subtitle = post.description;
   return makeOgImage(title, subtitle, "#cba6f7");
 }

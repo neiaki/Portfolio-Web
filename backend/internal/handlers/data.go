@@ -381,7 +381,7 @@ func (s *Server) getProjectsData(ctx context.Context) ([]byte, error) {
 func (s *Server) projects(w http.ResponseWriter, r *http.Request) {
 	body, err := s.getProjectsData(r.Context())
 	if err != nil {
-		writeBytes(w, http.StatusInternalServerError, []byte(`[]`), nil)
+		writeBytes(w, http.StatusInternalServerError, []byte(`[]`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(900))
@@ -401,7 +401,7 @@ func (s *Server) projectBySlug(w http.ResponseWriter, r *http.Request) {
 
 	body, err := s.githubProjectsCachedBytes(r.Context())
 	if err != nil {
-		writeBytes(w, http.StatusInternalServerError, []byte(`[]`), nil)
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
 		return
 	}
 	var projects []Project
@@ -422,7 +422,7 @@ func (s *Server) projectBySlug(w http.ResponseWriter, r *http.Request) {
 func (s *Server) githubProjects(w http.ResponseWriter, r *http.Request) {
 	body, err := s.githubProjectsCachedBytes(r.Context())
 	if err != nil {
-		writeBytes(w, http.StatusInternalServerError, []byte(`[]`), nil)
+		writeBytes(w, http.StatusInternalServerError, []byte(`[]`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(900))

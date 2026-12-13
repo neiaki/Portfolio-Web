@@ -12,30 +12,24 @@ const LINES = [
 ];
 
 function TerminalLine({ text, delay }: { text: string; delay: number }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(true), delay);
-    return () => clearTimeout(t);
-  }, [delay]);
-
   const isCmd  = text.startsWith("$");
   const isOk   = text.includes("✓");
   const isStep = text.startsWith("  →");
 
+  // Animasi CSS (bukan state JS): baris muncul sejak paint pertama,
+  // sebelum hidrasi — tidak ada lagi kartu loader kosong sesaat.
   return (
-    <m.p
-      initial={{ opacity: 0, x: -6 }}
-      animate={visible ? { opacity: 1, x: 0 } : {}}
-      transition={{ duration: 0.2 }}
-      className={`font-mono text-xs leading-relaxed ${
+    <p
+      className={`font-mono text-xs leading-relaxed animate-in fade-in-0 slide-in-from-left-1 duration-200 ${
         isCmd  ? "text-primary font-semibold" :
         isOk   ? "text-green-400" :
         isStep ? "text-muted-foreground" :
                  "text-foreground"
       }`}
+      style={{ animationDelay: `${delay}ms` }}
     >
       {text}
-    </m.p>
+    </p>
   );
 }
 

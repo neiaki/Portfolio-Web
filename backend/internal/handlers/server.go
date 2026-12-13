@@ -180,8 +180,9 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		var gz *gzip.Writer
 		if r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			gz = gzip.NewWriter(rec)
-			outWriter = &gzipResponseWriter{ResponseWriter: rec, gz: gz}
-			defer gz.Close()
+			gzw := &gzipResponseWriter{ResponseWriter: rec, gz: gz}
+			outWriter = gzw
+			defer gzw.Close()
 		}
 		// Recover sebagai jaring pengaman terakhir: panic di handler mana
 		// pun menjadi 500 JSON, bukan koneksi putus tanpa respons.
@@ -190,7 +191,7 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 				if recErr := recover(); recErr != nil {
 					log.Printf("PANIC %s %s: %v\n%s", r.Method, r.URL.Path, recErr, debug.Stack())
 					if !rec.wrote {
-						writeJSON(rec, http.StatusInternalServerError, map[string]bool{"error": true})
+						writeBytes(rec, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
 					}
 				}
 			}()
@@ -241,30 +242,77 @@ func (r *statusRecorder) WriteHeader(code int) {
 	r.ResponseWriter.WriteHeader(code)
 }
 
-// gzipResponseWriter membungkus recorder dengan kompresi gzip.
-// Header ditulis sekali; body JSON kecil tetap lebih murah dikirim
-// terkompresi (crypto 37KB → ±17KB terukur).
+// gzipResponseWriter menahan body kecil (<500B) sebagai plain — kompresi
+// payload mungil (spotify 38B) justru membengkakkannya. Keputusan diambil
+// setelah 500 byte pertama terkumpul atau stream ditutup.
 type gzipResponseWriter struct {
 	http.ResponseWriter
 	gz          *gzip.Writer
+	buf         []byte
+	status      int
+	decided     bool
+	gzipped     bool
 	wroteHeader bool
 }
 
-func (g *gzipResponseWriter) WriteHeader(code int) {
-	if !g.wroteHeader {
-		h := g.ResponseWriter.Header()
+func (g *gzipResponseWriter) decide() {
+	if g.decided {
+		return
+	}
+	g.decided = true
+	h := g.ResponseWriter.Header()
+	h.Add("Vary", "Accept-Encoding")
+	if len(g.buf) >= 500 {
+		g.gzipped = true
 		h.Set("Content-Encoding", "gzip")
 		h.Del("Content-Length")
-		g.wroteHeader = true
+	}
+	code := g.status
+	if code == 0 {
+		code = http.StatusOK
+	}
+	g.wroteHeader = true
+	g.ResponseWriter.WriteHeader(code)
+	if g.gzipped && len(g.buf) > 0 {
+		_, _ = g.gz.Write(g.buf)
+	} else if len(g.buf) > 0 {
+		_, _ = g.ResponseWriter.Write(g.buf)
+	}
+	g.buf = nil
+}
+
+func (g *gzipResponseWriter) WriteHeader(code int) {
+	if !g.decided {
+		g.status = code
+		return
 	}
 	g.ResponseWriter.WriteHeader(code)
 }
 
 func (g *gzipResponseWriter) Write(b []byte) (int, error) {
-	if !g.wroteHeader {
-		g.WriteHeader(http.StatusOK)
+	if !g.decided {
+		g.buf = append(g.buf, b...)
+		if len(g.buf) >= 500 {
+			g.decide()
+		}
+		return len(b), nil
 	}
-	return g.gz.Write(b)
+	if g.gzipped {
+		return g.gz.Write(b)
+	}
+	return g.ResponseWriter.Write(b)
+}
+
+// Close menyelesaikan stream: putuskan nasib buffer yang tertahan lalu
+// tutup writer gzip bila dipakai.
+func (g *gzipResponseWriter) Close() error {
+	if !g.decided {
+		g.decide()
+	}
+	if g.gzipped {
+		return g.gz.Close()
+	}
+	return nil
 }
 
 func (r *statusRecorder) Write(b []byte) (int, error) {

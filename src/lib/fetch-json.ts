@@ -8,7 +8,10 @@ export async function fetchJson<T>(
 ): Promise<T> {
   const timeoutMs = opts.timeoutMs ?? 15000;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(
+    () => controller.abort(new DOMException("fetch timeout", "TimeoutError")),
+    timeoutMs,
+  );
 
   const onExternalAbort = () => controller.abort();
   if (opts.signal) {

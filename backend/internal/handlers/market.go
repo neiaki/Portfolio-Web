@@ -95,8 +95,8 @@ func (s *Server) fetchQuote(ctx context.Context, symbol, fallbackName string, pr
 	}
 	result := chart.Chart.Result[0]
 	meta := result.Meta
-	if meta.RegularMarketPrice == 0 && meta.Symbol == "" {
-		return nil // meta kosong/malformed — buang seperti TS yang throw
+	if meta.RegularMarketPrice == 0 {
+		return nil // harga nol = meta kosong/malformed — buang seperti TS yang throw
 	}
 
 	closes := []float64{}
@@ -201,7 +201,7 @@ func withLogo(q Quote, logo string) Quote {
 func (s *Server) marketCached(w http.ResponseWriter, r *http.Request, key string, compute func(ctx context.Context) ([]byte, error)) {
 	body, err := s.cached(r.Context(), key, 120*time.Second, compute)
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]bool{"error": true})
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(120))
@@ -591,10 +591,21 @@ func toMover(c cgMarket) cryptoMover {
 }
 
 func (s *Server) marketCrypto(w http.ResponseWriter, r *http.Request) {
+	// Negative-cache singkat: saat CoinGecko down, jangan buat setiap
+	// pengunjung menunggu timeout upstream 15 dtk berulang-ulang.
+	if _, neg := s.cache.Get(r.Context(), "market:crypto:neg"); neg {
+		writeBytes(w, http.StatusServiceUnavailable, mustJSON(cryptoResponse{
+			Top: []cryptoTop{}, Trending: []cryptoTrending{},
+			Gainers: []cryptoMover{}, Losers: []cryptoMover{},
+			Global: nil, FearGreed: nil, Error: "unavailable",
+		}), noStore)
+		return
+	}
 	body, err := s.cached(r.Context(), "market:crypto", 60*time.Second, func(ctx context.Context) ([]byte, error) {
 		return s.computeCrypto(ctx)
 	})
 	if err != nil {
+		s.cache.SetMemory("market:crypto:neg", []byte("1"), 30*time.Second)
 		writeBytes(w, http.StatusServiceUnavailable, mustJSON(cryptoResponse{
 			Top: []cryptoTop{}, Trending: []cryptoTrending{},
 			Gainers: []cryptoMover{}, Losers: []cryptoMover{},

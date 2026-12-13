@@ -1,5 +1,8 @@
 -- ─────────────────────────────────────────────────────────────────
 -- Router usage (9Router) sync
+-- CATATAN (2026-12): DORMANT — tidak ada kode yang membaca/menulis tabel ini.
+-- Widget /api/router-usage membaca OpenRouter Analytics langsung; script
+-- sync-9router sudah dihapus. File ini dipertahankan sebagai arsip migrasi.
 --
 -- Ringkasan pemakaian token per hari dari 9Router, di-sync oleh
 -- scripts/sync-9router-usage.js (jalan lokal via cron/systemd timer).
