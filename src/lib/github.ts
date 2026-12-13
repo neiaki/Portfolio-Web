@@ -55,8 +55,8 @@ export async function fetchGithubProjects(): Promise<Project[]> {
       const ghUrl = `https://github.com/${OWNER}/${repo}`;
 
       const [repoRes, langsRes] = await Promise.all([
-        fetch(`https://api.github.com/repos/${OWNER}/${repo}`, { headers: ghHeaders }),
-        fetch(`https://api.github.com/repos/${OWNER}/${repo}/languages`, { headers: ghHeaders }),
+        fetch(`https://api.github.com/repos/${OWNER}/${repo}`, { headers: ghHeaders, signal: AbortSignal.timeout(10000) }),
+        fetch(`https://api.github.com/repos/${OWNER}/${repo}/languages`, { headers: ghHeaders, signal: AbortSignal.timeout(10000) }),
       ]);
 
       const data = repoRes.ok ? await repoRes.json() : {};

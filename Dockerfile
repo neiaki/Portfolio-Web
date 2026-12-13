@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Stage 1: deps (Bun, frozen lockfile — sama persis dengan CI) ----------
-FROM oven/bun:1.4.5-alpine AS deps
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS deps
 
 # sharp/unrs-resolver butuh build tool native saat install.
 RUN apk add --no-cache libc6-compat python3 make g++
@@ -11,7 +11,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
 # ---------- Stage 2: prod-deps (hanya dependency runtime) ----------
-FROM oven/bun:1.4.5-alpine AS prod-deps
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS prod-deps
 
 RUN apk add --no-cache libc6-compat python3 make g++
 
@@ -20,7 +20,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
 # ---------- Stage 3: builder (Node untuk next build) ----------
-FROM node:22-alpine AS builder
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS builder
 
 RUN apk add --no-cache libc6-compat python3 make g++
 
@@ -56,7 +56,7 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
 RUN npm run build
 
 # ---------- Stage 4: runner ----------
-FROM node:22-alpine AS runner
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runner
 
 WORKDIR /app
 

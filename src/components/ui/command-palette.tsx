@@ -48,14 +48,13 @@ export function CommandPalette() {
   // Defer fetch sampai palette pertama kali dibuka — hindari request di setiap mount halaman.
   useEffect(() => {
     if (!open || loaded.current) return;
-    loaded.current = true;
-    fetch("/api/github")
+    fetch("/api/github", { signal: AbortSignal.timeout(10000) })
       .then((r) => r.ok ? r.json() : [])
-      .then(setProjects)
+      .then((d) => { loaded.current = true; setProjects(d); })
       .catch(() => {});
-    fetch("/api/posts")
+    fetch("/api/posts", { signal: AbortSignal.timeout(10000) })
       .then((r) => r.ok ? r.json() : [])
-      .then((all: PostMeta[]) => setPosts(all.slice(0, 5)))
+      .then((all: PostMeta[]) => { loaded.current = true; setPosts(all.slice(0, 5)); })
       .catch(() => {});
   }, [open]);
 

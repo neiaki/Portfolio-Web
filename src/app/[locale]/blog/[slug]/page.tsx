@@ -39,6 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: post.description,
     alternates: alternates(locale, `/blog/${slug}`),
     openGraph: {
+      url: canonicalUrl(locale, `/blog/${slug}`),
+      locale: locale === "id" ? "id_ID" : "en_US",
       title: post.title,
       description: post.description,
       type: "article",

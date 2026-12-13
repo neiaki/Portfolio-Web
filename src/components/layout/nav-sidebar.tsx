@@ -167,7 +167,7 @@ export function NavSidebar() {
             title={isDark ? "Switch to Light (⌘⇧L)" : "Switch to Dark (⌘⇧L)"}
             onClick={() => toggleMode()}
             className={cn(
-              "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent",
+              "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent after:absolute after:-inset-x-1 after:-inset-y-1 after:content-['']",
               mounted && "transition-colors",
               isDark ? "bg-primary" : "bg-muted-foreground/30"
             )}

@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -390,5 +392,45 @@ func TestCertificatesJalurSupabase(t *testing.T) {
 	certs := decodeJSON[[]Certificate](t, rec)
 	if len(certs) != 1 || certs[0].Title != "Dari DB" {
 		t.Fatalf("certificates harus dari Supabase: %s", rec.Body.String())
+	}
+}
+
+// Drift guard: fallback statis Go HARUS sama dengan sumber TS-nya.
+// Bila salah satu sisi diedit tanpa sisi lain, test ini gagal di CI.
+func TestDriftGuardSertifikatVsTS(t *testing.T) {
+	raw, err := os.ReadFile("../../../src/data/certificates.ts")
+	if err != nil {
+		t.Fatalf("baca certificates.ts: %v", err)
+	}
+	matches := regexp.MustCompile(`title:\s*"([^"]+)"`).FindAllStringSubmatch(string(raw), -1)
+	if len(matches) != len(fallbackCertificates) {
+		t.Fatalf("jumlah judul TS (%d) != Go (%d)", len(matches), len(fallbackCertificates))
+	}
+	for i, m := range matches {
+		if m[1] != fallbackCertificates[i].Title {
+			t.Errorf("judul ke-%d drift: TS=%q Go=%q", i, m[1], fallbackCertificates[i].Title)
+		}
+	}
+}
+
+func TestDriftGuardRepoConfigVsTS(t *testing.T) {
+	raw, err := os.ReadFile("../../../src/lib/github.ts")
+	if err != nil {
+		t.Fatalf("baca github.ts: %v", err)
+	}
+	matches := regexp.MustCompile(`description:\s*"([^"]+)"`).FindAllStringSubmatch(string(raw), -1)
+	goDescs := []string{}
+	for _, c := range repoConfigs {
+		if c.description != "" {
+			goDescs = append(goDescs, c.description)
+		}
+	}
+	if len(matches) != len(goDescs) {
+		t.Fatalf("jumlah deskripsi TS (%d) != Go (%d)", len(matches), len(goDescs))
+	}
+	for i, m := range matches {
+		if m[1] != goDescs[i] {
+			t.Errorf("deskripsi repo ke-%d drift:\n TS=%q\n Go=%q", i, m[1], goDescs[i])
+		}
 	}
 }

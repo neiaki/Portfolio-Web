@@ -1,5 +1,6 @@
 "use client";
 
+import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useRef, useState } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
 import { BookOpenCheck, Flame, Sparkles } from "lucide-react";
@@ -51,11 +52,7 @@ export default function BrilliantProgress() {
   useEffect(() => {
     const controller = new AbortController();
 
-    fetch("/api/brilliant", { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Brilliant progress unavailable");
-        return response.json() as Promise<BrilliantData>;
-      })
+    fetchJson<BrilliantData>("/api/brilliant", { signal: controller.signal })
       .then(setData)
       .catch(() => {})
       .finally(() => setLoading(false));

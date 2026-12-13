@@ -18,10 +18,15 @@ export function HeroSection() {
   const roles: string[] = t.raw("roles") as string[];
 
   const [roleIdx, setRoleIdx] = useState(0);
-  const [displayed, setDisplayed] = useState("");
+  const [displayed, setDisplayed] = useState(() => roles[0] ?? "");
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    // Reduced-motion: tampilkan teks penuh, jangan loop mengetik/menghapus.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDisplayed(roles[0] ?? "");
+      return;
+    }
     const current = roles[roleIdx];
     let timeout: ReturnType<typeof setTimeout>;
     if (!deleting && displayed.length < current.length) {

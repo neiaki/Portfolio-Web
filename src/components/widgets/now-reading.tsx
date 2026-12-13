@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { fetchJson } from "@/lib/fetch-json";
 import { BookOpenText } from "lucide-react";
 
 type Book = {
@@ -18,9 +19,8 @@ export function NowReading() {
   const [coverError, setCoverError] = useState(false);
 
   useEffect(() => {
-    fetch("/api/now-reading")
-      .then((r) => r.json())
-      .then((d: Book | null) => { if (d?.title) setBook(d); })
+    fetchJson<Book | null>("/api/now-reading")
+      .then((d) => { if (d?.title) setBook(d); })
       .catch(() => {});
   }, []);
 

@@ -1,28 +1,21 @@
 import Image from "next/image";
 import { MainLayout } from "@/components/layout/main-layout";
 import type { Metadata } from "next";
-import { alternates, canonicalUrl } from "@/lib/seo";
+import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const isId = locale === "id";
-  return {
-    title: "Uses",
-    alternates: alternates(locale, "/uses"),
-    description: isId
+  return pageMetadata(
+    locale,
+    "/uses",
+    "Uses",
+    isId
       ? "Hardware dan software yang saya gunakan sehari-hari — setup lengkap saya."
       : "Hardware and software I use daily — my full setup.",
-    openGraph: {
-      url: canonicalUrl(locale, "/uses"),
-      title: "Uses — Febiyanto Rizki Qurbandi",
-      description: isId
-        ? "Hardware dan software yang saya gunakan sehari-hari."
-        : "Hardware and software I use daily — my full setup.",
-      images: [{ url: "/api/og?title=Uses&desc=Hardware+and+software+I+use+daily&tag=Setup", width: 1200, height: 630 }],
-    },
-  };
+  );
 }
 
 function A({ href, children }: { href: string; children: React.ReactNode }) {

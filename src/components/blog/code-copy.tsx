@@ -50,7 +50,7 @@ export function CodeCopyInit() {
       const btn = document.createElement("button");
       btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
       btn.className =
-        "flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-white/5 text-white/40 opacity-0 transition-all hover:border-white/30 hover:text-white/70 absolute top-2.5 right-2.5";
+        "flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-white/5 text-white/40 opacity-0 transition-opacity hover:border-white/30 hover:text-white/70 focus-visible:opacity-100 absolute top-2.5 right-2.5";
       btn.setAttribute("aria-label", "Copy code");
       btn.setAttribute("data-copy-btn", "");
 
