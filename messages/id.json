@@ -128,7 +128,8 @@
     "minRead": "menit baca",
     "publishedOn": "Diterbitkan pada",
     "tocLabel": "Daftar isi",
-    "copyCode": "Salin kode"
+    "copyCode": "Salin kode",
+    "relatedPosts": "Artikel Terkait"
   },
   "tools": {
     "description": "Kondisi market 7 hari terakhir — crypto, saham AS, dan saham Indonesia."
@@ -163,6 +164,8 @@
     "personalBests": "Rekor Pribadi",
     "wpmByMode": "WPM per Mode",
     "accConsistency": "Akurasi & Konsistensi",
+    "accuracy": "Akurasi",
+    "consistency": "Konsistensi",
     "bestWpm": "WPM Terbaik",
     "bestAccuracy": "Akurasi Terbaik",
     "testsCompleted": "Tes Selesai",
@@ -221,7 +224,10 @@
     "resumeAnimation": "Lanjutkan animasi",
     "linkCopied": "Tautan tersalin",
     "keyboardShortcuts": "Shortcut keyboard",
-    "scrollToTop": "Kembali ke atas"
+    "scrollToTop": "Kembali ke atas",
+    "share": "Bagikan:",
+    "copyLink": "Salin tautan",
+    "copied": "Tersalin!"
   },
   "donate": {
     "title": "Dukung Karya Saya",

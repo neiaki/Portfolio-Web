@@ -128,7 +128,8 @@
     "minRead": "min read",
     "publishedOn": "Published on",
     "tocLabel": "Table of contents",
-    "copyCode": "Copy code"
+    "copyCode": "Copy code",
+    "relatedPosts": "Related Posts"
   },
   "tools": {
     "description": "Market conditions over the last 7 days — crypto, US stocks, and Indonesian stocks."
@@ -163,6 +164,8 @@
     "personalBests": "Personal Bests",
     "wpmByMode": "WPM by Mode",
     "accConsistency": "Accuracy & Consistency",
+    "accuracy": "Accuracy",
+    "consistency": "Consistency",
     "bestWpm": "Best WPM",
     "bestAccuracy": "Best Accuracy",
     "testsCompleted": "Tests Completed",
@@ -221,7 +224,10 @@
     "resumeAnimation": "Resume animation",
     "linkCopied": "Link copied",
     "keyboardShortcuts": "Keyboard shortcuts",
-    "scrollToTop": "Scroll to top"
+    "scrollToTop": "Scroll to top",
+    "share": "Share:",
+    "copyLink": "Copy link",
+    "copied": "Copied!"
   },
   "donate": {
     "title": "Support My Work",

@@ -177,8 +177,8 @@ export function MonkeyTypeWidget() {
                           <XAxis dataKey="mode" tick={{ fontSize: 10, fill: C.muted }} />
                           <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: C.muted }} />
                           <Tooltip contentStyle={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, fontSize: 11, color: C.foreground }} labelStyle={{ color: C.foreground }} />
-                          <Bar dataKey="acc" name="Accuracy" fill={C.accBar} radius={[3, 3, 0, 0]} />
-                          <Bar dataKey="consistency" name="Consistency" fill={C.conBar} radius={[3, 3, 0, 0]} />
+                          <Bar dataKey="acc" name={t("accuracy")} fill={C.accBar} radius={[3, 3, 0, 0]} />
+                          <Bar dataKey="consistency" name={t("consistency")} fill={C.conBar} radius={[3, 3, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useRef, useState } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -58,6 +58,7 @@ function CourseProgress({ course }: { course: BrilliantCourse }) {
 
 export default function BrilliantProgress() {
   const t = useTranslations("widgets");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const [data, setData] = useState<BrilliantData | null>(null);
   const [loading, setLoading] = useState(true);
   const [animStarted, setAnimStarted] = useState(false);
@@ -124,17 +125,17 @@ export default function BrilliantProgress() {
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2.5 shadow-sm sm:p-3">
                 <Flame className="h-5 w-5 text-muted-foreground" />
-                <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{streak.toLocaleString()}</p>
+                <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{streak.toLocaleString(localeTag)}</p>
                 <p className="text-[11px] text-muted-foreground">{t("dayStreak")}</p>
               </div>
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2.5 shadow-sm sm:p-3">
                 <Sparkles className="h-5 w-5 text-primary" />
-                <p className="text-xl font-bold tabular-nums text-primary sm:text-2xl">{totalXp.toLocaleString()}</p>
+                <p className="text-xl font-bold tabular-nums text-primary sm:text-2xl">{totalXp.toLocaleString(localeTag)}</p>
                 <p className="text-[11px] text-muted-foreground">{t("totalXp")}</p>
               </div>
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2.5 shadow-sm sm:p-3">
                 <BookOpenCheck className="h-5 w-5 text-muted-foreground" />
-                <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{lessons.toLocaleString()}</p>
+                <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{lessons.toLocaleString(localeTag)}</p>
                 <p className="text-[11px] text-muted-foreground">{t("lessonsDone")}</p>
               </div>
             </div>

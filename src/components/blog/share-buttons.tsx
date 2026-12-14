@@ -24,7 +24,7 @@ export function ShareButtons({ title, url }: ShareButtonsProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-muted-foreground">Share:</span>
+      <span className="text-xs text-muted-foreground">{tCommon("share")}</span>
 
       <a
         href={twitterUrl}
@@ -43,7 +43,7 @@ export function ShareButtons({ title, url }: ShareButtonsProps) {
         className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
       >
         {copied ? <Check className="h-3 w-3" /> : <Link className="h-3 w-3" />}
-        {copied ? "Copied!" : "Copy link"}
+        {copied ? tCommon("copied") : tCommon("copyLink")}
       </button>
       <span aria-live="polite" className="sr-only">
         {copied ? tCommon("linkCopied") : ""}

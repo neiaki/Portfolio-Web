@@ -116,12 +116,14 @@ export default async function BlogPostPage({ params }: Props) {
     timeRequired: `PT${readTime}M`,
   };
 
+  // Breadcrumb mengikuti URL kanonis post (EN), bukan locale URL saat ini,
+  // supaya semua item konsisten dalam satu hierarki URL.
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: canonicalUrl(locale, "/") },
-      { "@type": "ListItem", position: 2, name: "Blog", item: canonicalUrl(locale, "/blog") },
+      { "@type": "ListItem", position: 1, name: "Home", item: canonicalUrl("en", "/") },
+      { "@type": "ListItem", position: 2, name: "Blog", item: canonicalUrl("en", "/blog") },
       { "@type": "ListItem", position: 3, name: post.title, item: postUrl },
     ],
   };
@@ -213,7 +215,7 @@ export default async function BlogPostPage({ params }: Props) {
           {/* Related posts */}
           {related.length > 0 && (
             <div className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold text-foreground">Related Posts</h2>
+              <h2 className="text-sm font-semibold text-foreground">{t("relatedPosts")}</h2>
               <div className="flex flex-col gap-2">
                 {related.map((p) => (
                   <Link

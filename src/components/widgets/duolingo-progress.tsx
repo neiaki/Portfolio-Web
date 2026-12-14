@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -21,12 +21,13 @@ interface DuolingoData {
 
 
 function CourseRow({ course, animStarted }: { course: Course; animStarted: boolean }) {
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const xp = useCountUp(course.xp, 1200, animStarted);
   return (
     <div className="rounded-lg border border-border bg-background px-3 py-2.5 flex items-center justify-between gap-2 shadow-sm">
       <span className="text-sm font-medium text-foreground truncate">{course.title}</span>
       <span className="shrink-0 text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5 tabular-nums">
-        {xp.toLocaleString()} XP
+        {xp.toLocaleString(localeTag)} XP
       </span>
     </div>
   );
@@ -34,6 +35,7 @@ function CourseRow({ course, animStarted }: { course: Course; animStarted: boole
 
 export function DuolingoProgress() {
   const t = useTranslations("widgets");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const [data, setData] = useState<DuolingoData | null>(null);
   const [loading, setLoading] = useState(true);
   const [animStarted, setAnimStarted] = useState(false);
@@ -96,12 +98,12 @@ export function DuolingoProgress() {
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="rounded-lg border border-border bg-background p-2.5 sm:p-3 flex flex-col gap-1 shadow-sm">
                 <Flame className="h-5 w-5 text-muted-foreground" />
-                <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{streak.toLocaleString()}</p>
+                <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{streak.toLocaleString(localeTag)}</p>
                 <p className="text-[11px] text-muted-foreground">{t("dayStreak")}</p>
               </div>
               <div className="rounded-lg border border-border bg-background p-2.5 sm:p-3 flex flex-col gap-1 shadow-sm">
                 <Trophy className="h-5 w-5 text-primary" />
-                <p className="text-xl sm:text-2xl font-bold text-primary tabular-nums">{totalXp.toLocaleString()}</p>
+                <p className="text-xl sm:text-2xl font-bold text-primary tabular-nums">{totalXp.toLocaleString(localeTag)}</p>
                 <p className="text-[11px] text-muted-foreground">{t("totalXp")}</p>
               </div>
               <div className="rounded-lg border border-border bg-background p-2.5 sm:p-3 flex flex-col gap-1 shadow-sm">

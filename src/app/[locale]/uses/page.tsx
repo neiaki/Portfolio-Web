@@ -60,7 +60,7 @@ export default async function UsesPage({ params }: Props) {
             <div className="relative overflow-hidden rounded-xl border border-border" style={{ aspectRatio: "16/9" }}>
               <Image
                 src="/images/desktop.png"
-                alt="My desktop — Arch Linux + Hyprland"
+                alt={id ? "Desktop saya — Arch Linux + Hyprland" : "My desktop — Arch Linux + Hyprland"}
                 fill
                 className="object-cover"
                 priority
