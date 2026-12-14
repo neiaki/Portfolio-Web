@@ -272,8 +272,8 @@ export function CodingProgress() {
             </div>
             <div className="flex h-6 items-center justify-between px-0.5">
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                {/* Label skala tetap terbaca SR di mobile walau visual disembunyikan. */}
-                <span className="sr-only">{t("ghLess")} – {t("ghMore")}</span>
+                {/* Label skala tetap terbaca SR di mobile walau visual disembunyikan; di desktop label visual sm:inline sudah masuk accessibility tree, jadi span ini disembunyikan agar tidak terbaca ganda. */}
+                <span className="sr-only sm:hidden">{t("ghLess")} – {t("ghMore")}</span>
                 <span className="hidden sm:inline">{t("ghLess")}</span>
                 {legendColors.map((color, i) => (
                   <svg key={i} width="11" height="11">
