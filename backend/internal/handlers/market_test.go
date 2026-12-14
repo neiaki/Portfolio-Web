@@ -70,6 +70,24 @@ func TestFetchQuoteHargaNegatifDitolak(t *testing.T) {
 	}
 }
 
+// Closes non-positif dibuang dari spark (harga negatif tidak masuk seri).
+func TestFetchQuoteClosesNegatifDibuang(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"chart":{"result":[{"meta":{"regularMarketPrice":121,"currency":"USD","symbol":"AAPL"},"indicators":{"quote":[{"close":[-5,100,110,121]}]}}],"error":null}}`))
+	}))
+	defer mock.Close()
+	srv := newTestServer(t, config.Config{})
+	srv.yahooBase = mock.URL
+	q := srv.fetchQuote(context.Background(), "AAPL", "Apple", false)
+	if q == nil {
+		t.Fatal("quote valid tidak boleh nil")
+	}
+	// closes efektif [100,110,121] + price di akhir → spark [100 110 121 121]
+	if len(q.Spark) == 0 || q.Spark[0] != 100 {
+		t.Errorf("closes -5 harus dibuang dari spark: %v", q.Spark)
+	}
+}
+
 func TestMarketUSEndpointLogo(t *testing.T) {
 	mock := yahooMock(t)
 	defer mock.Close()

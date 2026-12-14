@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ExternalLink, X, Calendar, Hash, Building2 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { Certificate } from "@/types/database";
@@ -45,7 +45,8 @@ function IssuerLogo({ src, issuer }: { src: string | null; issuer: string }) {
 
 function CertificateDetail({ certificate }: { certificate: Certificate }) {
   const tCommon = useTranslations("common");
-  const date = new Date(certificate.issued_date).toLocaleDateString("en-US", {
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
+  const date = new Date(certificate.issued_date).toLocaleDateString(localeTag, {
     month: "long",
     day: "numeric",
     year: "numeric",
@@ -101,7 +102,8 @@ function CertificateDetail({ certificate }: { certificate: Certificate }) {
 }
 
 export function CertificateCard({ certificate }: { certificate: Certificate }) {
-  const date = new Date(certificate.issued_date).toLocaleDateString("en-US", {
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
+  const date = new Date(certificate.issued_date).toLocaleDateString(localeTag, {
     month: "short",
     year: "numeric",
   });

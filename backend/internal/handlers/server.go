@@ -169,12 +169,18 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 			if r.URL.RawQuery != "" {
 				target += "?" + r.URL.RawQuery
 			}
+			// 308 adalah permanen dan secara default heuristically
+			// cacheable — samakan dengan default no-store mux: redirect
+			// ini jalur middleware awal (sebelum statusRecorder), jadi
+			// header harus dipasang manual di sini.
+			h.Set("Cache-Control", "no-store")
 			http.Redirect(w, r, target, http.StatusPermanentRedirect)
 			return
 		}
 
 		s.applyCORS(w, r)
 		if r.Method == http.MethodOptions && s.corsOriginAllowed(r.Header.Get("Origin")) {
+			h.Set("Cache-Control", "no-store")
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
@@ -499,7 +505,9 @@ func (s *Server) cached(ctx context.Context, key string, ttl time.Duration, fn f
 // gagal, jadi handler langsung menyajikan fallback-nya tanpa membayar
 // timeout upstream lagi di setiap request selama jendela ini.
 func (s *Server) negHit(ctx context.Context, key string) bool {
-	_, ok := s.cache.Get(ctx, key+":neg")
+	// Memory-only: penanda neg hanya ditulis via SetMemory (markNeg), tidak
+	// pernah ke DB persisten — Get biasa akan query api_cache tiap miss.
+	_, ok := s.cache.GetMemory(key + ":neg")
 	return ok
 }
 

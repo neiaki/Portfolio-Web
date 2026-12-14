@@ -4,13 +4,73 @@ import dynamic from "next/dynamic";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import BrilliantProgress from "@/components/widgets/brilliant-progress";
 
-function SectionSkeleton({ rows = 4 }: { rows?: number }) {
+function TitleBar() {
+  return <div className="h-7 w-52 rounded-lg bg-muted" />;
+}
+
+// Skeleton mengikuti struktur & tinggi konten FINAL widget masing-masing
+// (grid statistik, panel, kalender MonkeyType) — skeleton generik beberapa
+// baris membuat layout melompat ratusan px saat data tiba (CLS).
+function CodingSkeleton() {
   return (
-    <div className="flex flex-col gap-3 animate-pulse">
-      <div className="h-6 w-40 rounded-lg bg-muted" />
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="h-16 rounded-xl bg-muted" />
-      ))}
+    <div className="flex flex-col gap-4 animate-pulse">
+      <TitleBar />
+      <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-16 rounded-lg bg-muted" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="h-44 rounded-lg bg-muted" />
+          <div className="h-44 rounded-lg bg-muted" />
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="h-16 rounded-lg bg-muted" />
+          ))}
+        </div>
+        <div className="h-44 rounded-lg bg-muted" />
+      </div>
+    </div>
+  );
+}
+
+function DuolingoSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 animate-pulse">
+      <TitleBar />
+      <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-24 rounded-lg bg-muted" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-20 rounded-lg bg-muted" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MonkeySkeleton() {
+  return (
+    <div className="flex flex-col gap-4 animate-pulse">
+      <TitleBar />
+      <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="h-24 rounded-lg bg-muted" />
+          ))}
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="h-[188px] rounded-lg bg-muted" />
+          <div className="h-[188px] rounded-lg bg-muted" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -21,11 +81,14 @@ const SkillsSection = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex flex-col gap-4 animate-pulse">
-        <div className="h-6 w-52 rounded-lg bg-muted" />
+        <div className="flex items-center justify-between gap-2">
+          <div className="h-6 w-52 rounded-lg bg-muted" />
+          <div className="h-9 w-28 rounded-full bg-muted" />
+        </div>
         <div className="flex flex-col gap-2">
-          <div className="h-9 rounded-full bg-muted" />
-          <div className="h-9 rounded-full bg-muted" />
-          <div className="h-9 rounded-full bg-muted" />
+          <div className="h-[30px] rounded-full bg-muted" />
+          <div className="h-[30px] rounded-full bg-muted" />
+          <div className="h-[30px] rounded-full bg-muted" />
         </div>
       </div>
     ),
@@ -34,17 +97,17 @@ const SkillsSection = dynamic(
 
 const CodingProgress = dynamic(
   () => import("@/components/widgets/coding-progress").then((m) => m.CodingProgress),
-  { ssr: false, loading: () => <SectionSkeleton rows={6} /> }
+  { ssr: false, loading: () => <CodingSkeleton /> }
 );
 
 const DuolingoProgress = dynamic(
   () => import("@/components/widgets/duolingo-progress").then((m) => m.DuolingoProgress),
-  { ssr: false, loading: () => <SectionSkeleton rows={3} /> }
+  { ssr: false, loading: () => <DuolingoSkeleton /> }
 );
 
 const MonkeyTypeWidget = dynamic(
   () => import("@/components/widgets/monkeytype-widget").then((m) => m.MonkeyTypeWidget),
-  { ssr: false, loading: () => <SectionSkeleton rows={5} /> }
+  { ssr: false, loading: () => <MonkeySkeleton /> }
 );
 
 export function LazySkillsSection() {

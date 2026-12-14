@@ -38,7 +38,7 @@ export function AboutSection() {
           rel="noopener noreferrer"
           className="group relative inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-5 py-2 text-sm font-medium transition-transform hover:scale-[1.02] [--bg-size:300%] shadow-[inset_0_-8px_10px_#8fdfff1f] hover:shadow-[inset_0_-5px_10px_#8fdfff3f]"
         >
-          <span className="animate-gradient bg-gradient-to-r from-[#ffaa40] via-[#9c40ff] to-[#ffaa40] bg-[length:var(--bg-size)_100%] bg-clip-text text-transparent">
+          <span className="animate-gradient bg-gradient-to-r from-amber-700 via-purple-700 to-amber-700 dark:from-[#ffaa40] dark:via-[#9c40ff] dark:to-[#ffaa40] bg-[length:var(--bg-size)_100%] bg-clip-text text-transparent">
             {t("viewPortfolioPDF")}
           </span>
           <FileText className="h-3.5 w-3.5 text-white/70 transition-transform duration-300 group-hover:translate-x-0.5" />

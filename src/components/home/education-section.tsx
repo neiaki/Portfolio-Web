@@ -12,6 +12,7 @@ const EDUCATION = [
     endDate: null,
     gpa: "3.55",
     description: "Accredited B program at UNPAM Viktor Campus, Tangerang Selatan. Focused on software engineering, algorithms, and system development.",
+    descriptionId: "Program terakreditasi B di Kampus UNPAM Viktor, Tangerang Selatan. Fokus pada rekayasa perangkat lunak, algoritma, dan pengembangan sistem.",
     logo: "/images/education/unpam.png",
   },
   {
@@ -20,6 +21,7 @@ const EDUCATION = [
     startDate: "2018-07",
     endDate: "2021-06",
     description: "Accredited A state high school in Bintaro Sector 9, Ciputat. Focused on economics, sociology, geography, and history.",
+    descriptionId: "Sekolah menengah negeri terakreditasi A di Bintaro Sektor 9, Ciputat. Fokus pada ekonomi, sosiologi, geografi, dan sejarah.",
     logo: "/images/education/sman10-tangsel.png",
   },
 ];
@@ -33,7 +35,8 @@ function formatDate(date: string, locale = "en-US") {
 
 export function EducationSection() {
   const t = useTranslations("home");
-  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
+  const locale = useLocale();
+  const localeTag = locale === "id" ? "id-ID" : "en-US";
 
   return (
     <section className="flex flex-col gap-4">
@@ -67,14 +70,14 @@ export function EducationSection() {
                   {formatDate(edu.startDate, localeTag)} — {edu.endDate ? formatDate(edu.endDate, localeTag) : t("presentLabel")}
                 </span>
                 {"gpa" in edu && edu.gpa && (
-                  <span className="text-[10px] font-medium text-primary/80 bg-primary/10 rounded px-1.5 py-0.5">
+                  <span className="text-[10px] font-medium text-primary bg-primary/10 rounded px-1.5 py-0.5">
                     GPA {edu.gpa}
                   </span>
                 )}
               </div>
               {edu.description && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {edu.description}
+                  {locale === "id" ? edu.descriptionId : edu.description}
                 </p>
               )}
             </div>

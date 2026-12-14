@@ -25,8 +25,11 @@ function CourseProgress({ course }: { course: BrilliantCourse }) {
   // tidak pernah berjalan karena mount langsung dengan width final.
   const [grown, setGrown] = useState(false);
   useEffect(() => {
-    const raf = requestAnimationFrame(() => setGrown(true));
-    return () => cancelAnimationFrame(raf);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setGrown(true));
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
   }, []);
 
   return (
@@ -109,10 +112,10 @@ export default function BrilliantProgress() {
                 mendekati konten final — 2 skeleton membuat container
                 menyusut/membesar jauh saat data tiba. */}
             <div className="grid gap-2 sm:grid-cols-2">
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full border border-border" />
+              <Skeleton className="h-14 w-full border border-border" />
+              <Skeleton className="h-14 w-full border border-border" />
+              <Skeleton className="h-14 w-full border border-border" />
             </div>
           </>
         ) : data ? (

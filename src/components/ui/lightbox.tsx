@@ -21,15 +21,16 @@ export function Lightbox({ images, alt }: LightboxProps) {
 
   // Tutup dengan fade-out 150ms dulu (sebelumnya unmount seketika = cut
   // kasar; pola entry-only tertinggal dari Dialog/LoadingScreen repo ini).
+  const closingRef = useRef(false);
   const requestClose = useCallback(() => {
-    setClosing((c) => {
-      if (c) return c;
-      closeTimer.current = window.setTimeout(() => {
-        setOpen(false);
-        setClosing(false);
-      }, 150);
-      return true;
-    });
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    closeTimer.current = window.setTimeout(() => {
+      setOpen(false);
+      setClosing(false);
+      closingRef.current = false;
+    }, 150);
   }, []);
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);

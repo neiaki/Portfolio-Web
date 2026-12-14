@@ -230,3 +230,50 @@ func TestNegCacheDevtoHitCount(t *testing.T) {
 		t.Errorf("upstream harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
 	}
 }
+
+// Panic handler sungguhan menembus middleware (recover + gzip), bukan
+// hanya panggilan Discard manual: setelah commit gzip, stream harus tetap
+// valid secara transport walau status sudah 200.
+func TestPanicHandlerLewatMiddlewareGzip(t *testing.T) {
+	srv := newTestServer(t, config.Config{})
+	h := srv.middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+		_, _ = w.Write(make([]byte, 600))
+		panic("simulasi panic handler")
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/api/spotify", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req) // recover harus menelan panic
+
+	if rec.Code != 200 {
+		t.Errorf("header sudah ter-commit sebelum panic: status harus 200, dapat %d", rec.Code)
+	}
+	gz, err := gzip.NewReader(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatalf("body bukan gzip valid: %v", err)
+	}
+	plain, err := io.ReadAll(gz)
+	if err != nil {
+		t.Fatalf("stream gzip terpotong: %v", err)
+	}
+	if len(plain) != 600 {
+		t.Errorf("isi ter-decode harus 600B, dapat %dB", len(plain))
+	}
+}
+
+// Panic SEBELUM 500B pertama: buffer dibuang recover, respons 500 bersih.
+func TestPanicHandlerKecilLewatMiddleware500Bersih(t *testing.T) {
+	srv := newTestServer(t, config.Config{})
+	h := srv.middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("parsial-kecil"))
+		panic("simulasi panic handler")
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/api/spotify", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 500 || rec.Body.String() != `{"error":true}` {
+		t.Errorf("harus 500 JSON bersih, dapat %d %q", rec.Code, rec.Body.String())
+	}
+}

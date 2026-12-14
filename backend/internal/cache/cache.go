@@ -91,6 +91,16 @@ func (c *Cache) Get(ctx context.Context, key string) ([]byte, bool) {
 	return copyBytes(data), true
 }
 
+// GetMemory membaca HANYA in-memory cache (tanpa query DB persisten).
+// Untuk penanda neg-cache yang memang hanya pernah ditulis via SetMemory —
+// memakai Get biasa akan membayar satu query api_cache ekstra per request
+// pada setiap memory-miss, padahal penanda itu tidak akan pernah ada di DB.
+func (c *Cache) GetMemory(key string) ([]byte, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.memoryEntryLocked(key)
+}
+
 // SetMemory menyimpan ke in-memory saja (dipakai juga setelah hit dari DB).
 func (c *Cache) SetMemory(key string, data []byte, ttl time.Duration) {
 	c.mu.Lock()

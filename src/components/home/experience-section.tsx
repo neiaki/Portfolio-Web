@@ -12,6 +12,7 @@ interface Experience {
   startDate: string;
   endDate: string | null;
   highlights: string[];
+  highlightsEn: string[];
 }
 
 const EXPERIENCES: Experience[] = [
@@ -27,6 +28,12 @@ const EXPERIENCES: Experience[] = [
       "Mengimplementasikan CI/CD pipeline dan code review workflow",
       "Berkolaborasi lintas tim untuk delivery fitur dalam sprint 2 mingguan",
     ],
+    highlightsEn: [
+      "Building and maintaining internal web applications with Next.js, TypeScript, and PostgreSQL",
+      "Led the migration from a legacy CMS to a modern headless architecture",
+      "Implemented CI/CD pipelines and code-review workflows",
+      "Collaborated cross-functionally to deliver features in two-week sprints",
+    ],
   },
   {
     company: "Freelance",
@@ -40,6 +47,12 @@ const EXPERIENCES: Experience[] = [
       "Desain dan implementasi sistem autentikasi dan manajemen database",
       "Pengelolaan proyek end-to-end dari requirement gathering sampai deployment",
     ],
+    highlightsEn: [
+      "Delivered 10+ client projects: company profiles, e-commerce, REST APIs, and mobile apps",
+      "Core stack: React, Node.js, Flutter, and Supabase",
+      "Designed and implemented authentication systems and database management",
+      "Managed projects end-to-end, from requirements gathering to deployment",
+    ],
   },
   {
     company: "PT. Solusi Kreatif Indonesia",
@@ -51,6 +64,11 @@ const EXPERIENCES: Experience[] = [
       "Mengembangkan UI component dan landing page untuk produk SaaS",
       "Kolaborasi dengan tim desain untuk implementasi Figma design ke React + Tailwind CSS",
       "Menulis unit test dan memastikan aksesibilitas (a11y) komponen",
+    ],
+    highlightsEn: [
+      "Built UI components and landing pages for SaaS products",
+      "Collaborated with the design team to implement Figma designs in React + Tailwind CSS",
+      "Wrote unit tests and ensured component accessibility (a11y)",
     ],
   },
 ];
@@ -87,7 +105,8 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
   const t = useTranslations("home");
   // Tanggal mengikuti locale halaman (sebelumnya selalu en-US: singkatan
   // bulan Inggris tampil di /id).
-  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
+  const locale = useLocale();
+  const localeTag = locale === "id" ? "id-ID" : "en-US";
   const isCurrent = !exp.endDate;
 
   return (
@@ -159,7 +178,7 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
             transition={{ duration: 0.2 }}
             className="flex flex-col gap-1.5 mt-1"
           >
-            {exp.highlights.map((h, i) => (
+            {(locale === "id" ? exp.highlights : exp.highlightsEn).map((h, i) => (
               <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
                 <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/60" />
                 {h}

@@ -596,7 +596,7 @@ func toMover(c cgMarket) cryptoMover {
 func (s *Server) marketCrypto(w http.ResponseWriter, r *http.Request) {
 	// Negative-cache singkat: saat CoinGecko down, jangan buat setiap
 	// pengunjung menunggu timeout upstream 15 dtk berulang-ulang.
-	if _, neg := s.cache.Get(r.Context(), "market:crypto:neg"); neg {
+	if s.negHit(r.Context(), "market:crypto") {
 		writeBytes(w, http.StatusServiceUnavailable, mustJSON(cryptoResponse{
 			Top: []cryptoTop{}, Trending: []cryptoTrending{},
 			Gainers: []cryptoMover{}, Losers: []cryptoMover{},

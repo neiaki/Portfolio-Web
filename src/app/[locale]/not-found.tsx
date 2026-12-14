@@ -10,10 +10,16 @@ export async function generateMetadata(): Promise<Metadata> {
   const locale = h.get("x-next-intl-locale") === "id" ? "id" : "en";
   return {
     title: { absolute: locale === "id" ? "Halaman Tidak Ditemukan" : "Page Not Found" },
+    description:
+      locale === "id"
+        ? "Sepertinya halaman yang kamu tuju tidak tersedia — URL mungkin salah ketik atau halaman sudah dipindahkan."
+        : "The page you're looking for isn't available — the URL might be mistyped or the page has been moved.",
     robots: { index: false, follow: false },
   };
 }
 
-export default function NotFound() {
-  return <NotFoundLocale />;
+export default async function NotFound() {
+  const h = await headers();
+  const initialLocale = h.get("x-next-intl-locale") === "id" ? "id" : "en";
+  return <NotFoundLocale initialLocale={initialLocale} />;
 }

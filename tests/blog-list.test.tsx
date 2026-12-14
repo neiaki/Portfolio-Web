@@ -4,6 +4,7 @@ import { BlogList } from "@/components/blog/blog-list";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
 }));
 
 const article = {
@@ -29,6 +30,22 @@ describe("BlogList", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "retry" }));
+
+    expect(await screen.findByText("Post Title")).toBeInTheDocument();
+  });
+
+  it("timeout di level komponen menampilkan alert (bukan daftar kosong), lalu pulih", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException("fetch timeout", "TimeoutError"))
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => [article] });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<BlogList source="devto" />);
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "retry" }));
 

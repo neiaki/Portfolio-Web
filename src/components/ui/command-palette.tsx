@@ -58,7 +58,12 @@ export function CommandPalette() {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
         })
-        .then((d) => { loaded.current.gh = true; setProjects(d); })
+        .then((d) => {
+          // Validasi bentuk SEBELUM menandai loaded: respons non-array
+          // (mis. {error}) tidak boleh mengunci palette tanpa retry.
+          if (!Array.isArray(d)) throw new Error("bentuk respons github tidak valid");
+          loaded.current.gh = true; setProjects(d);
+        })
         .catch(() => {})
         .finally(() => { inflight.current.gh = false; });
     }
@@ -69,7 +74,10 @@ export function CommandPalette() {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
         })
-        .then((all: PostMeta[]) => { loaded.current.posts = true; setPosts(all.slice(0, 5)); })
+        .then((all: PostMeta[]) => {
+          if (!Array.isArray(all)) throw new Error("bentuk respons posts tidak valid");
+          loaded.current.posts = true; setPosts(all.slice(0, 5));
+        })
         .catch(() => {})
         .finally(() => { inflight.current.posts = false; });
     }

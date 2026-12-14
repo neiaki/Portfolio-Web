@@ -30,8 +30,11 @@ export function NowReading() {
   const [grown, setGrown] = useState(false);
   useEffect(() => {
     if (!book) return;
-    const raf = requestAnimationFrame(() => setGrown(true));
-    return () => cancelAnimationFrame(raf);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setGrown(true));
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
   }, [book]);
 
   if (!book) return null;

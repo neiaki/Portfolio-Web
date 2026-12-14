@@ -40,9 +40,9 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+      <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
         {t("tocLabel")}
-      </p>
+      </h2>
       {headings.map(({ id, text, level }) => (
         <a
           key={id}

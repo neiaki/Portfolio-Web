@@ -709,14 +709,14 @@
 /* 100s (sebelumnya 50s): satu set baris berisi ±45 chip (±5.300px),
    50s berarti ±110px/detik — terlalu cepat untuk dibaca/diklik.
    100s ≈ ±55px/detik, tetap hidup tapi nyaman. */
+/* will-change TIDAK permanen di sini: layer komposit hanya dialokasikan
+   saat baris terlihat, diatur inline oleh komponen (willChange inView). */
 .animate-marquee {
   animation: marquee 100s linear infinite;
-  will-change: transform;
 }
 
 .animate-marquee-reverse {
   animation: marquee 100s linear infinite reverse;
-  will-change: transform;
 }
 
 /* Jeda saat baris di-hover/di-fokus agar chip bisa dibaca & diklik.

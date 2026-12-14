@@ -75,7 +75,7 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
           </Link>
         </h2>
 
-        <p className="text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3 leading-relaxed flex-1">
+        <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed flex-1">
           {locale === "en" && project.description_en ? project.description_en : project.description}
         </p>
 

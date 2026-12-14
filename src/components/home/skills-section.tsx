@@ -356,7 +356,7 @@ function MarqueeRow({
   const tMarquee = useTranslations("common");
   const cls = reverse ? "animate-marquee-reverse" : "animate-marquee";
   const rowRef = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
   const [touchPaused, setTouchPaused] = useState(false);
 
   // Pause animasi saat baris di luar viewport (hemat komposit/CPU) dan
@@ -415,7 +415,7 @@ function MarqueeRow({
         aria-pressed={userPaused}
         aria-label={userPaused ? tMarquee("resumeAnimation") : tMarquee("pauseAnimation")}
         onClick={() => setUserPaused((p) => !p)}
-        className="absolute right-2 top-1/2 z-10 inline-flex h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70"
+        className={`absolute right-2 top-1/2 z-10 inline-flex h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-muted-foreground shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70 ${userPaused ? "opacity-100" : "opacity-0"}`}
       >
         {userPaused ? "▶" : "❚❚"}
       </button>

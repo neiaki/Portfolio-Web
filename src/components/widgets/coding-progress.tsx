@@ -199,7 +199,7 @@ export function CodingProgress() {
         )}
 
         {ghStats && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 animate-in fade-in duration-200">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { labelKey: "ghTotal",    value: ghTotal.toLocaleString(), suffix: undefined },
               { labelKey: "ghThisWeek", value: String(ghThisWeek),       suffix: undefined },

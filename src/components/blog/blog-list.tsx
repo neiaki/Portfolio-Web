@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { ArrowUpRight, Clock, Calendar } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,8 +18,8 @@ interface Article {
   tags: string[];
 }
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("en-US", {
+function formatDate(date: string, locale = "en-US") {
+  return new Date(date).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -28,6 +28,7 @@ function formatDate(date: string) {
 
 function ArticleCard({ article }: { article: Article }) {
   const t = useTranslations("blog");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
 
   return (
     <a
@@ -77,7 +78,7 @@ function ArticleCard({ article }: { article: Article }) {
           {article.title}
         </h3>
 
-        <p className="text-sm text-muted-foreground line-clamp-2 leading-relaxed flex-1">
+        <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed flex-1">
           {article.description}
         </p>
 
@@ -86,7 +87,7 @@ function ArticleCard({ article }: { article: Article }) {
           <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="h-3 w-3" />
-              {formatDate(article.published_at)}
+              {formatDate(article.published_at, localeTag)}
             </span>
             {article.reading_time && (
               <span className="flex items-center gap-1">

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"ekiportfolio/backend/internal/config"
@@ -238,6 +239,7 @@ func TestWeatherWhitespaceDanRangeDitolak(t *testing.T) {
 	for name, body := range map[string]string{
 		"desc hanya whitespace":  `{"current_condition":[{"temp_C":"29","FeelsLikeC":"32","humidity":"78","weatherDesc":[{"value":"   "}],"weatherIconUrl":[{"value":"https://icon/x.png"}]}]}`,
 		"humidity di luar 0-100": `{"current_condition":[{"temp_C":"29","FeelsLikeC":"32","humidity":"120","weatherDesc":[{"value":"Panas"}],"weatherIconUrl":[{"value":"https://icon/x.png"}]}]}`,
+		"humidity NaN":           `{"current_condition":[{"temp_C":"29","FeelsLikeC":"32","humidity":"NaN","weatherDesc":[{"value":"Panas"}],"weatherIconUrl":[{"value":"https://icon/x.png"}]}]}`,
 	} {
 		mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte(body))
@@ -249,6 +251,25 @@ func TestWeatherWhitespaceDanRangeDitolak(t *testing.T) {
 		if rec.Code != 503 {
 			t.Errorf("%s: harus 503, dapat %d %s", name, rec.Code, rec.Body.String())
 		}
+	}
+}
+
+// Icon hanya whitespace: BUKAN error request — icon dibuang menjadi null
+// (seperti icon absen), kondisi lain tetap 200.
+func TestWeatherIconWhitespaceJadiNull(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"current_condition":[{"temp_C":"29","FeelsLikeC":"32","humidity":"78","weatherDesc":[{"value":"Panas"}],"weatherIconUrl":[{"value":"   "}]}]}`))
+	}))
+	defer mock.Close()
+	srv := newTestServer(t, config.Config{})
+	srv.weatherBase = mock.URL
+	rec := do(t, srv, http.MethodGet, "/api/weather", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("icon whitespace tidak boleh menolak request, dapat %d %s", rec.Code, rec.Body.String())
+	}
+	got := decodeJSON[map[string]any](t, rec)
+	if v, ok := got["icon"]; !ok || v != nil {
+		t.Errorf("icon whitespace harus menjadi null, dapat %v (ok=%v)", v, ok)
 	}
 }
 
@@ -422,5 +443,35 @@ func TestGzipThresholdKecilTetapIdentity(t *testing.T) {
 	}
 	if vary := rec.Header().Get("Vary"); vary != "Accept-Encoding" {
 		t.Errorf("Vary harus persis Accept-Encoding, dapat %q", vary)
+	}
+}
+
+// Fallback Medium (mock) + neg-cache: upstream 500 → request kedua tidak
+// menembak upstream lagi selama jendela neg 30 dtk.
+func TestMediumFallbackDanNegCache(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(500)
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{MediumUsername: "nateeki"})
+	srv.mediumBase = mock.URL + "/feed/@%s"
+
+	rec := do(t, srv, http.MethodGet, "/api/medium", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("fallback medium harus 200, dapat %d", rec.Code)
+	}
+	arts := decodeJSON[[]mediumArticle](t, rec)
+	if len(arts) == 0 {
+		t.Errorf("fallback medium mock tidak boleh kosong: %s", rec.Body.String())
+	}
+	rec = do(t, srv, http.MethodGet, "/api/medium", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("request kedua (neg-cache) harus 200 fallback, dapat %d", rec.Code)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Errorf("upstream medium harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
 	}
 }

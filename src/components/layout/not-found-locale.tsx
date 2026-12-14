@@ -57,9 +57,11 @@ function TerminalLine({ text, delay }: { text: string; delay: number }) {
   );
 }
 
-export function NotFoundLocale() {
+export function NotFoundLocale({ initialLocale }: { initialLocale?: "en" | "id" }) {
   const params = useParams();
-  const locale = ((params?.locale as string) === "id" ? "id" : "en") as "en" | "id";
+  // initialLocale dari server wrapper (header) agar SSR /id langsung
+  // berbahasa Indonesia — useParams baru terisi pasca-hidrasi di boundary ini.
+  const locale = (((params?.locale as string) ?? initialLocale) === "id" ? "id" : "en") as "en" | "id";
   const t = i18n[locale];
   const [cursor, setCursor] = useState(true);
 

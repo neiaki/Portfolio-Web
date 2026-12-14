@@ -452,12 +452,15 @@ export function MarketDashboard({ locale }: { locale: string }) {
   // Ganti tab: bila datanya belum pernah dimuat, muat sekarang dengan loading.
   useEffect(() => {
     const keys = TAB_KEYS[tab];
-    if (keys.every((k) => settledRef.current.has(k))) {
+    // Muat HANYA endpoint yang belum settle: re-entry ke tab yang termuat
+    // sebagian tidak menembak ulang endpoint yang datanya sudah ada.
+    const missing = keys.filter((k) => !settledRef.current.has(k));
+    if (missing.length === 0) {
       setLoading(false);
       return;
     }
     setLoading(true);
-    void loadKeys(keys).then(() => {
+    void loadKeys(missing).then(() => {
       // Tab mungkin sudah berganti lagi sebelum load ini selesai.
       if (tabRef.current === tab) setLoading(false);
     });
@@ -491,7 +494,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
         <TabCard active={tab === "etf"} onClick={() => selectTab("etf")} icon={PieChart}
           title="ETF" desc={t("Halal & global ETFs", "ETF halal & global")} />
         <TabCard active={tab === "currency"} onClick={() => selectTab("currency")} icon={DollarSign}
-          title={t("Currency & Other", "Mata Uang & Lainnya")} desc={t("Forex & commodities", "Forex & komoditas")} />
+          title={t("Currency", "Mata Uang")} desc={t("Forex & commodities", "Forex & komoditas")} />
       </div>
 
       {tab === "crypto" && (

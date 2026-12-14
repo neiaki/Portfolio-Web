@@ -18,6 +18,7 @@ export function ScrollToTop() {
   return (
     <>
       <button
+        tabIndex={visible ? 0 : -1}
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         aria-label={t("scrollToTop")}
         className={cn(
