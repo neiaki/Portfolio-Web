@@ -26,7 +26,7 @@ export function RouterUsageWidget() {
 
   if (!usage || !usage.configured) return null;
 
-  const cost = usage.cost.toLocaleString("en-US", {
+  const cost = usage.cost.toLocaleString(localeTag, {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 2,
@@ -46,7 +46,7 @@ export function RouterUsageWidget() {
         {t("routerUsageTitle")}
         <span className="ml-auto flex items-center gap-1 text-[11px] font-normal text-muted-foreground">
           <RefreshCcw className="h-3 w-3" />
-          {usage.days}d
+          {t("routerUsageDays", { days: usage.days })}
         </span>
       </div>
 
@@ -63,7 +63,7 @@ export function RouterUsageWidget() {
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {usage.requests.toLocaleString()}
+            {usage.requests.toLocaleString(localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsageRequests")}</span>
         </div>

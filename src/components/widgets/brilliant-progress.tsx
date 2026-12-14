@@ -102,7 +102,7 @@ export default function BrilliantProgress() {
         <span className="flex h-5 w-5 items-center justify-center rounded bg-primary/15 text-primary">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
-        <h2 className="text-xl font-bold text-foreground">Brilliant Progress</h2>
+        <h2 className="text-xl font-bold text-foreground">{t("brilliantTitle")}</h2>
       </div>
 
       <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
@@ -125,17 +125,17 @@ export default function BrilliantProgress() {
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2.5 shadow-sm sm:p-3">
                 <Flame className="h-5 w-5 text-muted-foreground" />
                 <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{streak.toLocaleString()}</p>
-                <p className="text-[11px] text-muted-foreground">Day Streak</p>
+                <p className="text-[11px] text-muted-foreground">{t("dayStreak")}</p>
               </div>
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2.5 shadow-sm sm:p-3">
                 <Sparkles className="h-5 w-5 text-primary" />
                 <p className="text-xl font-bold tabular-nums text-primary sm:text-2xl">{totalXp.toLocaleString()}</p>
-                <p className="text-[11px] text-muted-foreground">Total XP</p>
+                <p className="text-[11px] text-muted-foreground">{t("totalXp")}</p>
               </div>
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2.5 shadow-sm sm:p-3">
                 <BookOpenCheck className="h-5 w-5 text-muted-foreground" />
                 <p className="text-xl font-bold tabular-nums text-foreground sm:text-2xl">{lessons.toLocaleString()}</p>
-                <p className="text-[11px] text-muted-foreground">Lessons Done</p>
+                <p className="text-[11px] text-muted-foreground">{t("lessonsDone")}</p>
               </div>
             </div>
 

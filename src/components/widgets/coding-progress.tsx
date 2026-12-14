@@ -201,18 +201,19 @@ export function CodingProgress() {
               <div className="h-36 sm:h-40 rounded-lg bg-muted animate-pulse" />
               <div className="h-36 sm:h-40 rounded-lg bg-muted animate-pulse" />
             </div>
-            {/* Placeholder GH hanya sebelum data GH tiba — setelah ghStats
-                ada, grid real ter-render di bawah dan placeholder harus
-                hilang (mencegah duplikasi 136px). Slot kalender dijamin
-                kontainer real min-h di bawah, tanpa placeholder tambahan. */}
-            {!ghStats && (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="h-[71px] sm:h-[74px] rounded-lg bg-muted animate-pulse" />
-                ))}
-              </div>
-            )}
           </>
+        )}
+
+        {/* Placeholder GH sebagai sibling di luar ternary WakaTime: tetap
+            tampil baik saat WakaTime tiba lebih dulu dari data GH (tanpa
+            placeholder ini section turun sesaat sebesar grid GH), dan
+            hilang bersamaan dengan tampilnya grid real di bawah. */}
+        {!ghStats && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div key={i} className="h-[71px] sm:h-[74px] rounded-lg bg-muted animate-pulse" />
+            ))}
+          </div>
         )}
 
         {ghStats && (

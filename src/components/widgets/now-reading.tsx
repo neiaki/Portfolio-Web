@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { fetchJson } from "@/lib/fetch-json";
 import { BookOpenText } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Book = {
   title: string;
@@ -13,6 +14,7 @@ type Book = {
 };
 
 export function NowReading() {
+  const t = useTranslations("widgets");
   const [book, setBook] = useState<Book | null>(null);
   // Bila cover gagal dimuat (mis. diblokir CSP/network), tampilkan
   // placeholder ikon — jangan ikon gambar rusak + teks alt yang terpotong.
@@ -45,7 +47,7 @@ export function NowReading() {
     <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <BookOpenText className="h-4 w-4 text-primary" />
-        Now Reading
+        {t("nowReadingTitle")}
       </div>
 
       <div className="flex gap-3">

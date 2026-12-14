@@ -190,7 +190,7 @@ export default async function BlogPostPage({ params }: Props) {
           <hr className="border-border" />
 
           {/* MDX Content */}
-          <article className="prose prose-sm max-w-none dark:prose-invert
+          <article lang="en" className="prose prose-sm max-w-none dark:prose-invert
             prose-headings:font-semibold prose-headings:text-foreground
             prose-p:text-muted-foreground prose-p:leading-relaxed
             prose-a:text-primary prose-a:no-underline hover:prose-a:underline

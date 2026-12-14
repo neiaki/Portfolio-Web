@@ -71,7 +71,7 @@ export function DuolingoProgress() {
       <div className="flex items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="https://cdn.simpleicons.org/duolingo/58cc02" className="h-5 w-5" alt="Duolingo" loading="lazy" decoding="async" />
-        <h2 className="text-xl font-bold text-foreground">Duolingo Progress</h2>
+        <h2 className="text-xl font-bold text-foreground">{t("duolingoTitle")}</h2>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
@@ -97,17 +97,17 @@ export function DuolingoProgress() {
               <div className="rounded-lg border border-border bg-background p-2.5 sm:p-3 flex flex-col gap-1 shadow-sm">
                 <Flame className="h-5 w-5 text-muted-foreground" />
                 <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{streak.toLocaleString()}</p>
-                <p className="text-[11px] text-muted-foreground">Day Streak</p>
+                <p className="text-[11px] text-muted-foreground">{t("dayStreak")}</p>
               </div>
               <div className="rounded-lg border border-border bg-background p-2.5 sm:p-3 flex flex-col gap-1 shadow-sm">
                 <Trophy className="h-5 w-5 text-primary" />
                 <p className="text-xl sm:text-2xl font-bold text-primary tabular-nums">{totalXp.toLocaleString()}</p>
-                <p className="text-[11px] text-muted-foreground">Total XP</p>
+                <p className="text-[11px] text-muted-foreground">{t("totalXp")}</p>
               </div>
               <div className="rounded-lg border border-border bg-background p-2.5 sm:p-3 flex flex-col gap-1 shadow-sm">
                 <BookOpen className="h-5 w-5 text-muted-foreground" />
                 <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{courseCount}</p>
-                <p className="text-[11px] text-muted-foreground">Active Courses</p>
+                <p className="text-[11px] text-muted-foreground">{t("activeCourses")}</p>
               </div>
             </div>
 

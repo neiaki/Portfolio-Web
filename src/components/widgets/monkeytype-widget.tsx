@@ -114,10 +114,10 @@ export function MonkeyTypeWidget() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Keyboard className="h-4 w-4 text-primary" />
-          <h2 className="text-xl font-bold text-foreground">MonkeyType Performance</h2>
+          <h2 className="text-xl font-bold text-foreground">{t("monkeyTitle")}</h2>
         </div>
         <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
-          <TrendingUp className="h-3 w-3" /> Personal Bests
+          <TrendingUp className="h-3 w-3" /> {t("personalBests")}
         </span>
       </div>
 
@@ -133,12 +133,12 @@ export function MonkeyTypeWidget() {
         ) : data ? (
           <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <StatCard icon={Zap}      numericValue={data.bestWpm}         suffix=""  label="Best WPM"          sub={`Avg: ${data.avgWpm} WPM`}              color="text-primary"          started={animStarted} />
-              <StatCard icon={Target}   numericValue={data.bestAcc}          suffix="%" label="Best Accuracy"     sub={`Consistency: ${data.bestConsistency}%`} color="text-primary"          started={animStarted} />
-              <StatCard icon={Keyboard} numericValue={data.completedTests}   suffix=""  label="Tests Completed"  sub={`${data.startedTests.toLocaleString()} started`} color="text-foreground" started={animStarted} />
-              <StatCard icon={Clock}    staticValue={data.timeTyping}                   label="Time Typing"                                                       color="text-foreground"       started={animStarted} />
-              <StatCard icon={Zap}      numericValue={data.bestRaw}          suffix=""  label="Best Raw WPM"     sub="Uncorrected speed"                        color="text-foreground"       started={animStarted} />
-              <StatCard icon={Award}    numericValue={data.bestConsistency}  suffix="%" label="Best Consistency" sub="Typing stability"                          color="text-primary"          started={animStarted} decimals={1} />
+              <StatCard icon={Zap}      numericValue={data.bestWpm}         suffix=""  label={t("bestWpm")}          sub={t("avgWpm", { avg: data.avgWpm })}              color="text-primary"          started={animStarted} />
+              <StatCard icon={Target}   numericValue={data.bestAcc}          suffix="%" label={t("bestAccuracy")}     sub={t("consistencyLabel", { value: data.bestConsistency })} color="text-primary"          started={animStarted} />
+              <StatCard icon={Keyboard} numericValue={data.completedTests}   suffix=""  label={t("testsCompleted")}  sub={t("startedCount", { count: data.startedTests.toLocaleString() })} color="text-foreground" started={animStarted} />
+              <StatCard icon={Clock}    staticValue={data.timeTyping}                   label={t("timeTyping")}                                                       color="text-foreground"       started={animStarted} />
+              <StatCard icon={Zap}      numericValue={data.bestRaw}          suffix=""  label={t("bestRaw")}     sub={t("uncorrectedSpeed")}                        color="text-foreground"       started={animStarted} />
+              <StatCard icon={Award}    numericValue={data.bestConsistency}  suffix="%" label={t("bestConsistency")} sub={t("typingStability")}                          color="text-primary"          started={animStarted} decimals={1} />
             </div>
 
             {data.pbByMode.length > 0 && (
@@ -146,7 +146,7 @@ export function MonkeyTypeWidget() {
                 <div className="rounded-lg border border-border bg-background p-3 shadow-sm min-w-0">
                   <div className="flex items-center gap-2 mb-3">
                     <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
-                    <p className="text-[11px] font-semibold text-foreground">WPM by Mode</p>
+                    <p className="text-[11px] font-semibold text-foreground">{t("wpmByMode")}</p>
                   </div>
                   <div className="overflow-x-auto">
                     <div style={{ minWidth: 200 }}>
@@ -166,7 +166,7 @@ export function MonkeyTypeWidget() {
                 <div className="rounded-lg border border-border bg-background p-3 shadow-sm min-w-0">
                   <div className="flex items-center gap-2 mb-3">
                     <Target className="h-3.5 w-3.5 text-muted-foreground" />
-                    <p className="text-[11px] font-semibold text-foreground">Accuracy & Consistency</p>
+                    <p className="text-[11px] font-semibold text-foreground">{t("accConsistency")}</p>
                   </div>
                   <div className="overflow-x-auto">
                     <div style={{ minWidth: 200 }}>
