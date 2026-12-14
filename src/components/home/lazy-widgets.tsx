@@ -67,8 +67,8 @@ function MonkeySkeleton() {
           ))}
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="h-[188px] rounded-lg border border-border bg-muted" />
-          <div className="h-[188px] rounded-lg border border-border bg-muted" />
+          <div className="h-[194px] rounded-lg border border-border bg-muted" />
+          <div className="h-[194px] rounded-lg border border-border bg-muted" />
         </div>
       </div>
     </div>

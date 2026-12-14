@@ -49,8 +49,9 @@ function StatCard({
   started?: boolean;
   decimals?: number;
 }) {
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const animated = useCountUp(numericValue ?? 0, 1200, !!started && numericValue !== undefined, decimals);
-  const display = staticValue ?? `${decimals > 0 ? animated.toFixed(decimals) : animated}${suffix}`;
+  const display = staticValue ?? `${animated.toLocaleString(localeTag, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}`;
 
   return (
     <div className="rounded-lg border border-border bg-background p-3 flex gap-3 items-start shadow-sm">
@@ -127,8 +128,8 @@ export function MonkeyTypeWidget() {
           <>
             <SkeletonStatGrid cols={3} count={6} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Skeleton className="h-[188px] w-full border border-border" />
-              <Skeleton className="h-[188px] w-full border border-border" />
+              <Skeleton className="h-[194px] w-full border border-border" />
+              <Skeleton className="h-[194px] w-full border border-border" />
             </div>
           </>
         ) : data ? (

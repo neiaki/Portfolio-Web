@@ -232,9 +232,9 @@ export function CodingProgress() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { labelKey: "ghTotal",    value: ghTotal.toLocaleString(localeTag), suffix: undefined },
-              { labelKey: "ghThisWeek", value: String(ghThisWeek),       suffix: undefined },
+              { labelKey: "ghThisWeek", value: ghThisWeek.toLocaleString(localeTag), suffix: undefined },
               { labelKey: "ghBestDay",  value: ghBestDay.toLocaleString(localeTag),        suffix: undefined },
-              { labelKey: "ghAverage",  value: String(ghAvg),            suffix: t("ghPerDay") },
+              { labelKey: "ghAverage",  value: ghAvg.toLocaleString(localeTag),            suffix: t("ghPerDay") },
             ].map(({ labelKey, value, suffix }) => (
               <div key={labelKey} className="rounded-lg border border-border bg-background p-2.5 sm:p-3 shadow-sm">
                 <p className="text-[11px] text-muted-foreground mb-1">{t(labelKey as Parameters<typeof t>[0])}</p>
