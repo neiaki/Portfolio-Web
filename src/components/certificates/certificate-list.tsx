@@ -33,7 +33,7 @@ export function CertificateList({ certificates }: { certificates: Certificate[] 
             {t("prevPage")}
           </button>
 
-          <span className="rounded-lg border border-border px-4 py-2 text-sm text-foreground">
+          <span className="whitespace-nowrap rounded-lg border border-border px-4 py-2 text-sm text-foreground">
             {t("pageOf", { page, total })}
           </span>
 

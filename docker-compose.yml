@@ -96,6 +96,9 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        # Stamp provenance di log startup; isi SHA commit deploy bila ada.
+        VCS_REVISION: "${VCS_REVISION:-}"
     expose:
       - "8080"
     environment:

@@ -37,7 +37,12 @@ function TerminalLine({ text, delay }: { text: string; delay: number }) {
 // Blocking script di <head> menambah class "was-booted" ke <html> ketika
 // sessionStorage.__booted sudah di-set → CSS [data-loader]{display:none} langsung
 // menyembunyikannya sebelum browser paint, tanpa menunggu React hydrate.
-export function LoadingScreen() {
+export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
+  // TIDAK boleh useTranslations di sini: komponen ini dirender root layout
+  // di LUAR NextIntlClientProvider (provider ada di [locale]/layout) —
+  // hook akan throw di SSR dan meruntuhkan semua halaman. Locale diteruskan
+  // sebagai prop dari root layout yang membacanya dari header.
+  const loadingLabel = locale === "id" ? "Memuat" : "Loading";
   const [active, setActive]   = useState(true); // true = terminal ada di SSR HTML
   const [progress, setProgress] = useState(0);
   const [done, setDone]         = useState(false);
@@ -126,7 +131,7 @@ export function LoadingScreen() {
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progress}
-                    aria-label="Loading"
+                    aria-label={loadingLabel}
                     className="h-1 w-full rounded-full bg-muted overflow-hidden"
                   >
                     <m.div

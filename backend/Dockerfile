@@ -13,7 +13,8 @@ COPY backend/ ./
 
 # CGO_ENABLED=0 → binary statis penuh, tidak butuh glibc di runtime.
 # -trimpath + -s -w → ukuran lebih kecil & tidak membocorkan path build.
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/server
+ARG VCS_REVISION=""
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.vcsRevision=${VCS_REVISION}" -o /out/api ./cmd/server
 
 # ---------- Stage 2: runner ----------
 FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc

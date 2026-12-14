@@ -104,7 +104,7 @@ export default async function RootLayout({
         >
           {locale === "id" ? "Lewati ke konten" : "Skip to content"}
         </a>
-        <LoadingScreen />
+        <LoadingScreen locale={locale} />
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -110,7 +110,9 @@
     "search": "Search projects...",
     "viewDemo": "Website",
     "viewSource": "Source",
-    "noResults": "No projects found."
+    "noResults": "No projects found.",
+    "techStack": "Tech Stack",
+    "screenshots": "Screenshots"
   },
   "blog": {
     "title": "Blog",
@@ -144,13 +146,18 @@
     "brilliantUnavailable": "Brilliant progress is not configured yet.",
     "nowPlaying": "Now Playing",
     "recentlyPlayed": "Recently Played",
-    "notListening": "Not listening"
+    "notListening": "Not listening",
+    "loading": "Loading…",
+    "notPlaying": "Not playing",
+    "progress": "progress"
   },
   "certificates": {
     "prevPage": "Previous",
     "nextPage": "Next",
     "pageOf": "Page {page} of {total}",
-    "verificationUnavailable": "Verification link not available for this certificate."
+    "verificationUnavailable": "Verification link not available for this certificate.",
+    "viewCertificate": "View certificate: {title}",
+    "viewDetails": "View details: {title}"
   },
   "common": {
     "error": "Something went wrong.",

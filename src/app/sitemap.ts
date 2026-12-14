@@ -31,12 +31,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Blog posts
+  // Blog posts — konten hanya Bahasa Inggris, hreflang id tidak dipasangkan.
   for (const post of getAllPosts()) {
     const path = `/blog/${post.slug}`;
     entries.push({
       url: canonicalUrl("en", path),
-      alternates: { languages: languagesFor(path) },
+      alternates: {
+        languages: {
+          en: canonicalUrl("en", path),
+          "x-default": canonicalUrl("en", path),
+        },
+      },
       lastModified: new Date(post.date),
       changeFrequency: "monthly",
       priority: 0.6,

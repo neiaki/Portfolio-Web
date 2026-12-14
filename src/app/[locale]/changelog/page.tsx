@@ -29,10 +29,10 @@ interface Release {
 }
 
 const TYPE_STYLE: Record<ChangeType, string> = {
-  feat:    "bg-green-500/10 text-green-400 border-green-500/20",
-  fix:     "bg-red-500/10 text-red-400 border-red-500/20",
-  improve: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  remove:  "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  feat:    "bg-green-500/10 text-green-800 dark:text-green-400 border-green-500/20",
+  fix:     "bg-red-500/10 text-red-800 dark:text-red-400 border-red-500/20",
+  improve: "bg-blue-500/10 text-blue-800 dark:text-blue-400 border-blue-500/20",
+  remove:  "bg-orange-500/10 text-orange-800 dark:text-orange-400 border-orange-500/20",
 };
 
 const TYPE_LABEL: Record<ChangeType, string> = {
@@ -211,7 +211,7 @@ export default async function ChangelogPage({ params }: Props) {
                     </span>
                   )}
                   {release.label && (
-                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary border border-primary/20">
+                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary border border-primary/20 [filter:brightness(0.82)] dark:[filter:none]">
                       {release.label === "Latest" && locale === "id" ? "Terbaru" : release.label}
                     </span>
                   )}

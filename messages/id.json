@@ -110,7 +110,9 @@
     "search": "Cari proyek...",
     "viewDemo": "Website",
     "viewSource": "Sumber",
-    "noResults": "Tidak ada proyek ditemukan."
+    "noResults": "Tidak ada proyek ditemukan.",
+    "techStack": "Teknologi",
+    "screenshots": "Tangkapan Layar"
   },
   "blog": {
     "title": "Blog",
@@ -144,13 +146,18 @@
     "brilliantUnavailable": "Progres Brilliant belum dikonfigurasi.",
     "nowPlaying": "Sedang Diputar",
     "recentlyPlayed": "Terakhir Diputar",
-    "notListening": "Tidak sedang mendengarkan"
+    "notListening": "Tidak sedang mendengarkan",
+    "loading": "Memuat…",
+    "notPlaying": "Tidak ada yang diputar",
+    "progress": "progres"
   },
   "certificates": {
     "prevPage": "Sebelumnya",
     "nextPage": "Berikutnya",
     "pageOf": "Halaman {page} dari {total}",
-    "verificationUnavailable": "Tautan verifikasi tidak tersedia untuk sertifikat ini."
+    "verificationUnavailable": "Tautan verifikasi tidak tersedia untuk sertifikat ini.",
+    "viewCertificate": "Lihat sertifikat: {title}",
+    "viewDetails": "Lihat detail: {title}"
   },
   "common": {
     "error": "Terjadi kesalahan.",

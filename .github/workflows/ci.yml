@@ -23,7 +23,7 @@ jobs:
 
       - name: Build image backend & validasi compose
         run: |
-          docker build -f backend/Dockerfile -t ekiportfolio-api:ci .
+          docker build --build-arg VCS_REVISION="${{ github.sha }}" -f backend/Dockerfile -t ekiportfolio-api:ci .
           NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy FMP_API_KEY=dummy WEB3FORMS_ACCESS_KEY=dummy docker compose config -q
 
       - name: Smoke-run image backend (Docker)
@@ -72,7 +72,7 @@ jobs:
         run: |
           cleanup() { docker rm -f eki-web-ci api >/dev/null 2>&1 || true; docker network rm eki-ci >/dev/null 2>&1 || true; }
           trap cleanup EXIT
-          docker build -f backend/Dockerfile -t ekiportfolio-api:ci .
+          docker build --build-arg VCS_REVISION="${{ github.sha }}" -f backend/Dockerfile -t ekiportfolio-api:ci .
           docker network create eki-ci
           docker run -d --name api --network eki-ci ekiportfolio-api:ci
           docker run -d --name eki-web-ci --network eki-ci -p 13000:3000 ekiportfolio-web:ci

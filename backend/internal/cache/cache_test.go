@@ -10,13 +10,13 @@ import (
 )
 
 type fakePersistent struct {
-	gets int
-	sets int
+	gets atomic.Int32
+	sets atomic.Int32
 	data []byte
 }
 
 func (f *fakePersistent) CacheGet(_ context.Context, _ string) ([]byte, time.Time, bool, error) {
-	f.gets++
+	f.gets.Add(1)
 	if f.data == nil {
 		return nil, time.Time{}, false, nil
 	}
@@ -24,7 +24,7 @@ func (f *fakePersistent) CacheGet(_ context.Context, _ string) ([]byte, time.Tim
 }
 
 func (f *fakePersistent) CacheSet(_ context.Context, _ string, data []byte, _ time.Time) error {
-	f.sets++
+	f.sets.Add(1)
 	f.data = data
 	return nil
 }
@@ -80,11 +80,11 @@ func TestKedaluwarsaDanLapisanPersisten(t *testing.T) {
 	if !ok || string(got) != `{"dari":"db"}` {
 		t.Fatalf("harus hit dari persisten, dapat %s ok=%v", got, ok)
 	}
-	getsAfterDB := fake.gets
+	getsAfterDB := fake.gets.Load()
 	if _, ok := c.Get(context.Background(), "kunci"); !ok {
 		t.Fatal("harus hit memory setelah hangat")
 	}
-	if fake.gets != getsAfterDB {
+	if fake.gets.Load() != getsAfterDB {
 		t.Error("bacaan kedua tidak boleh ke DB lagi")
 	}
 }
@@ -160,7 +160,7 @@ func TestGetMemoryTidakQueryPersisten(t *testing.T) {
 	if _, ok := c.GetMemory("neg:tidak-ada"); ok {
 		t.Fatal("key absen harus miss")
 	}
-	if f.gets != 0 {
-		t.Errorf("GetMemory memanggil CacheGet %d kali — harus 0 (memory-only)", f.gets)
+	if f.gets.Load() != 0 {
+		t.Errorf("GetMemory memanggil CacheGet %d kali — harus 0 (memory-only)", f.gets.Load())
 	}
 }

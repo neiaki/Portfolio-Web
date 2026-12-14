@@ -29,6 +29,10 @@ import (
 	"ekiportfolio/backend/internal/supabase"
 )
 
+// vcsRevision diisi saat build via -ldflags "-X main.vcsRevision=<sha>"
+// (Docker/CI). Build lokal dari checkout git otomatis terisi dari VCS Go.
+var vcsRevision string
+
 func main() {
 	log.SetFlags(log.LstdFlags)
 
@@ -70,7 +74,11 @@ func main() {
 	defer stop()
 
 	go func() {
-		log.Printf("backend Go mendengarkan di %s (content=%s, supabase=%v)", cfg.Addr(), cfg.ContentDir, supa.Configured())
+		rev := vcsRevision
+		if rev == "" {
+			rev = "dev"
+		}
+		log.Printf("backend Go mendengarkan di %s (content=%s, supabase=%v, rev=%s)", cfg.Addr(), cfg.ContentDir, supa.Configured(), rev)
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server berhenti: %v", err)
 		}

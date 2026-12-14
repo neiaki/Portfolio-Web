@@ -5,7 +5,7 @@ import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
 import { Flame, Trophy, BookOpen } from "lucide-react";
-import { SkeletonStatGrid, Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Course {
   title: string;
@@ -77,9 +77,15 @@ export function DuolingoProgress() {
       <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
         {loading ? (
           <>
-            <SkeletonStatGrid cols={3} count={3} />
+            {/* Statistik final selalu 3 kolom (termasuk mobile) — jangan pakai
+                SkeletonStatGrid yang 2 kolom di mobile. */}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-24 w-full" />
+              ))}
+            </div>
             <div className="flex flex-col gap-2">
-              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-[42px] w-full" />
             </div>
           </>
         ) : data ? (

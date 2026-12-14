@@ -58,6 +58,8 @@ Tidak ada variable baru yang wajib diisi di Coolify UI:
   `depends_on: service_healthy` ke `api`, jadi web ikut tidak start. Dalam
   keadaan darurat itu, hentikan sementara service `api` (atau longgarkan
   `depends_on` di `docker-compose.yml`) sebelum redeploy rollback.
+- `VCS_REVISION` (opsional, build-arg `api`): isi dengan commit SHA yang
+  dideploy — tercatat di log startup Go (`rev=...`) sebagai provenance image.
 - Panduan lengkap: `backend/README.md`.
 - `TRUSTED_PROXY_CIDRS` (opsional, default compose `172.16.0.0/12`): CIDR proxy
   yang header `X-Forwarded-For`-nya dihormati rate-limit — dipakai Go (`api`)

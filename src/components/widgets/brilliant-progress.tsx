@@ -21,6 +21,7 @@ interface BrilliantData {
 
 
 function CourseProgress({ course }: { course: BrilliantCourse }) {
+  const t = useTranslations("widgets");
   // Animasi tumbuh nyata dari 0% — tanpa state ini transition-[width]
   // tidak pernah berjalan karena mount langsung dengan width final.
   const [grown, setGrown] = useState(false);
@@ -40,7 +41,7 @@ function CourseProgress({ course }: { course: BrilliantCourse }) {
       </div>
       <div
         role="progressbar"
-        aria-label={`${course.title} progress`}
+        aria-label={`${course.title} ${t("progress")}`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={course.progress}

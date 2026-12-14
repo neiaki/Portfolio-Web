@@ -197,6 +197,47 @@ func TestCryptoTransformDanExcludeStablecoin(t *testing.T) {
 	}
 }
 
+// Divergensi #9 (README): global CoinGecko parsial (satu field hilang)
+// membalas 200 dengan global:null dan bagian lain utuh — versi TS 503 total.
+func TestCryptoGlobalParsialGlobalNull(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(r.URL.Path, "/coins/markets"):
+			_, _ = w.Write([]byte(`[
+				{"id":"bitcoin","symbol":"btc","name":"Bitcoin","image":"img-b","current_price":100,"market_cap":1000,"market_cap_rank":1,"price_change_percentage_24h_in_currency":10,"price_change_percentage_7d_in_currency":20,"sparkline_in_7d":{"price":[90,100]}},
+				{"id":"ethereum","symbol":"eth","name":"Ethereum","image":"img-e","current_price":50,"market_cap":500,"market_cap_rank":2,"price_change_percentage_24h_in_currency":-5,"price_change_percentage_7d_in_currency":null,"sparkline_in_7d":null}
+			]`))
+		case strings.Contains(r.URL.Path, "/search/trending"):
+			_, _ = w.Write([]byte(`{"coins":[]}`))
+		case strings.Contains(r.URL.Path, "/global"):
+			// total_volume hilang → global parsial.
+			_, _ = w.Write([]byte(`{"data":{"total_market_cap":{"usd":2000},"market_cap_percentage":{"btc":54,"eth":12},"market_cap_change_percentage_24h_usd":2.5,"active_cryptocurrencies":9000}}`))
+		case strings.Contains(r.URL.Path, "/fng"):
+			_, _ = w.Write([]byte(`{"data":[{"value":"25","value_classification":"Fear"}]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.coinGeckoBase = mock.URL
+	srv.fngBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/market/crypto", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("global parsial harus tetap 200 (bukan 503), dapat %d %s", rec.Code, rec.Body.String())
+	}
+	got := decodeJSON[cryptoResponse](t, rec)
+	if got.Global != nil {
+		t.Errorf("global parsial harus null (all-or-nothing), dapat %+v", got.Global)
+	}
+	if len(got.Top) != 2 {
+		t.Errorf("bagian lain harus utuh: top=%d", len(got.Top))
+	}
+}
+
 func TestCryptoMarketsGagal503ShapeTestap(t *testing.T) {
 	mock := cryptoMock(t, 500)
 	defer mock.Close()

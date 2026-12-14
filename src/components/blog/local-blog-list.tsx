@@ -1,7 +1,7 @@
 "use client";
 
 import { fetchJson } from "@/lib/fetch-json";
-import { useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Calendar, Clock } from "lucide-react";
@@ -28,13 +28,18 @@ function PostSkeleton() {
 
 interface LocalBlogListProps {
   locale: string;
+  /** Post hasil render server (SSR) — tampil sebelum fetch client selesai. */
+  initialPosts?: PostMeta[];
 }
 
-export function LocalBlogList({ locale }: LocalBlogListProps) {
+export function LocalBlogList({ locale, initialPosts }: LocalBlogListProps) {
   const t = useTranslations("blog");
   const tCommon = useTranslations("common");
-  const [posts, setPosts] = useState<PostMeta[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState<PostMeta[]>(initialPosts ?? []);
+  const [loading, setLoading] = useState(!initialPosts?.length);
+  // Cermin posts untuk handler catch: kegagalan refetch tidak boleh
+  // menyembunyikan data SSR yang sudah tampil.
+  const postsRef = useRef<PostMeta[]>(initialPosts ?? []);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -45,9 +50,13 @@ export function LocalBlogList({ locale }: LocalBlogListProps) {
     setLoading(true);
     const controller = new AbortController();
     fetchJson<PostMeta[]>("/api/posts", { signal: controller.signal })
-      .then((d) => setPosts(Array.isArray(d) ? d : []))
+      .then((d) => {
+        const next = Array.isArray(d) ? d : [];
+        postsRef.current = next;
+        setPosts(next);
+      })
       .catch((e) => {
-        if ((e as Error)?.name !== "AbortError") setFailed(true);
+        if ((e as Error)?.name !== "AbortError" && postsRef.current.length === 0) setFailed(true);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);

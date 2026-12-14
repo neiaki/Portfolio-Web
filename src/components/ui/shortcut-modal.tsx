@@ -92,7 +92,7 @@ export function ShortcutModal() {
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Keyboard shortcuts"
+        aria-label={tCommon("keyboardShortcuts")}
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-lg rounded-2xl border border-border bg-card shadow-2xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-200"
       >

@@ -191,11 +191,23 @@ export function CodingProgress() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-16 rounded-lg bg-muted animate-pulse" />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="h-16 rounded-lg bg-muted animate-pulse" />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="h-44 rounded-lg bg-muted animate-pulse" />
+              <div className="h-44 rounded-lg bg-muted animate-pulse" />
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-16 rounded-lg bg-muted animate-pulse" />
+              ))}
+            </div>
+            <div className="h-[85px] sm:h-36 rounded-lg bg-muted animate-pulse" />
+          </>
         )}
 
         {ghStats && (
@@ -221,7 +233,7 @@ export function CodingProgress() {
 
         {mounted ? (
           <div ref={calendarRef} className="flex flex-col gap-2">
-            <div className="overflow-x-auto [&>div]:w-full [&_svg]:w-full [&_svg]:h-auto">
+            <div className="min-h-[85px] sm:min-h-36 overflow-x-auto [&>div]:w-full [&_svg]:w-full [&_svg]:h-auto">
               <GitHubCalendar
                 username="NeiaKI"
                 year="last"

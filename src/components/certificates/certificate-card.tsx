@@ -103,6 +103,7 @@ function CertificateDetail({ certificate }: { certificate: Certificate }) {
 }
 
 export function CertificateCard({ certificate }: { certificate: Certificate }) {
+  const tCert = useTranslations("certificates");
   const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const date = new Date(certificate.issued_date).toLocaleDateString(localeTag, {
     month: "short",
@@ -116,9 +117,9 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
       <IssuerLogo src={certificate.thumbnail_url} issuer={certificate.issuer} />
 
       <div className="flex flex-1 flex-col gap-0.5 min-w-0">
-        <p className="font-semibold text-sm text-foreground leading-snug line-clamp-2">
+        <h3 className="font-semibold text-sm text-foreground leading-snug line-clamp-2">
           {certificate.title}
-        </p>
+        </h3>
         <p className="text-xs text-muted-foreground">{certificate.issuer}</p>
         <div className="flex items-center gap-2 flex-wrap mt-0.5">
           <span className="text-xs text-muted-foreground">{date}</span>
@@ -140,7 +141,7 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
         href={certificate.certificate_url!}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`View certificate: ${certificate.title}`}
+        aria-label={tCert("viewCertificate", { title: certificate.title })}
       >
         {inner}
       </a>
@@ -150,7 +151,7 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
   return (
     <Dialog.Root>
       <Dialog.Trigger asChild>
-        <button type="button" className="w-full text-left" aria-label={`View details: ${certificate.title}`}>
+        <button type="button" className="w-full text-left" aria-label={tCert("viewDetails", { title: certificate.title })}>
           {inner}
         </button>
       </Dialog.Trigger>

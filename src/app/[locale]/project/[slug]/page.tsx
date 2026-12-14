@@ -119,7 +119,7 @@ export default async function ProjectDetailPage({ params }: Props) {
 
         {/* Tech stack */}
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Tech Stack</h2>
+          <h2 className="text-sm font-semibold text-foreground">{t("techStack")}</h2>
           <div className="flex flex-wrap gap-2">
             {project.tech_stack.map((tech) => (
               <Badge key={tech} variant="outline" className="text-xs">
@@ -132,7 +132,7 @@ export default async function ProjectDetailPage({ params }: Props) {
         {/* Screenshots */}
         {project.screenshots.length > 0 && (
           <div className="flex flex-col gap-3">
-            <h2 className="text-sm font-semibold text-foreground">Screenshots</h2>
+            <h2 className="text-sm font-semibold text-foreground">{t("screenshots")}</h2>
             <Lightbox images={project.screenshots} alt={project.title} />
           </div>
         )}

@@ -82,7 +82,8 @@ const SkillsSection = dynamic(
     loading: () => (
       <div className="flex flex-col gap-4 animate-pulse">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="h-6 w-52 rounded-lg bg-muted" />
+          {/* Blok judul mobile wrap ±96px di final; desktop sebaris h-6. */}
+          <div className="h-24 w-52 rounded-lg bg-muted sm:h-6" />
           <div className="h-9 w-28 rounded-full bg-muted" />
         </div>
         <div className="flex flex-col gap-2">

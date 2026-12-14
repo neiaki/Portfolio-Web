@@ -382,16 +382,20 @@ export function MarketDashboard({ locale }: { locale: string }) {
   const ALL_KEYS = ["crypto", "us", "id", "forex", "commod", "etf", "global", "rates"];
 
   const applyResult = (key: string, v: unknown): boolean => {
-    if (v == null) return false;
+    if (typeof v !== "object" || v === null) return false;
+    const r = v as Record<string, unknown>;
+    const arr = (k: string) => Array.isArray(r[k]);
+    // Validasi bentuk minimal per endpoint: respons 200 berbentuk {} tidak
+    // boleh menandai key settle semu (retry re-entry tetap mungkin).
     switch (key) {
-      case "crypto": setCrypto(v as CryptoResp); return true;
-      case "us": setUs(v as UsResp); return true;
-      case "id": setId(v as IdResp); return true;
-      case "forex": setForex(v as ForexResp); return true;
-      case "commod": setCommod(v as CommodResp); return true;
-      case "etf": setEtf(v as EtfResp); return true;
-      case "global": setGlobal(v as GlobalResp); return true;
-      case "rates": setRates(v as RatesResp); return true;
+      case "crypto": if (!arr("top")) return false; setCrypto(v as CryptoResp); return true;
+      case "us": if (!arr("indices") && !arr("stocks")) return false; setUs(v as UsResp); return true;
+      case "id": if (!arr("indices") && !arr("stocks")) return false; setId(v as IdResp); return true;
+      case "forex": if (!arr("pairs")) return false; setForex(v as ForexResp); return true;
+      case "commod": if (!arr("items")) return false; setCommod(v as CommodResp); return true;
+      case "etf": if (!arr("top")) return false; setEtf(v as EtfResp); return true;
+      case "global": if (!arr("asia")) return false; setGlobal(v as GlobalResp); return true;
+      case "rates": if (!arr("treasury")) return false; setRates(v as RatesResp); return true;
       default: return false;
     }
   };
@@ -490,7 +494,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500/60" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
         </span>
-        {loading
+        {loading && settledKeys.size === 0
           ? t("Loading market data…", "Memuat data market…")
           : updatedAt
             ? `${t("Auto-refresh every 60s · updated", "Auto-refresh tiap 60d · diperbarui")} ${updatedAt.toLocaleTimeString(locale === "id" ? "id-ID" : "en-US")}`

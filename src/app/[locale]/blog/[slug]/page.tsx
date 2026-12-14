@@ -37,10 +37,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.title,
     description: post.description,
-    alternates: alternates(locale, `/blog/${slug}`),
+    // Post hanya tersedia dalam Bahasa Inggris: canonical selalu URL EN
+    // dan hreflang id SENGAJA tidak dipasangkan (konten tidak terlokalisasi).
+    alternates: {
+      canonical: canonicalUrl("en", `/blog/${slug}`),
+      languages: {
+        en: canonicalUrl("en", `/blog/${slug}`),
+        "x-default": canonicalUrl("en", `/blog/${slug}`),
+      },
+    },
     openGraph: {
-      url: canonicalUrl(locale, `/blog/${slug}`),
-      locale: locale === "id" ? "id_ID" : "en_US",
+      url: canonicalUrl("en", `/blog/${slug}`),
+      locale: "en_US",
       title: post.title,
       description: post.description,
       type: "article",
@@ -78,7 +86,7 @@ export default async function BlogPostPage({ params }: Props) {
     .slice(0, 3);
 
   const baseUrl = SITE_URL;
-  const postUrl = canonicalUrl(locale, `/blog/${slug}`);
+  const postUrl = canonicalUrl("en", `/blog/${slug}`);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -98,7 +106,7 @@ export default async function BlogPostPage({ params }: Props) {
     },
     url: postUrl,
     keywords: post.tags.join(", "),
-    inLanguage: locale === "id" ? "id-ID" : "en-US",
+    inLanguage: "en",
     timeRequired: `PT${readTime}M`,
   };
 
