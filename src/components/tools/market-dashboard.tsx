@@ -393,7 +393,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       case "id": if (!arr("indices") && !arr("stocks")) return false; setId(v as IdResp); return true;
       case "forex": if (!arr("pairs")) return false; setForex(v as ForexResp); return true;
       case "commod": if (!arr("items")) return false; setCommod(v as CommodResp); return true;
-      case "etf": if (!arr("top")) return false; setEtf(v as EtfResp); return true;
+      case "etf": if (!arr("top") && !arr("categories")) return false; setEtf(v as EtfResp); return true;
       case "global": if (!arr("asia") && !arr("europe")) return false; setGlobal(v as GlobalResp); return true;
       case "rates": if (!arr("treasury") && !(typeof r.vix === "object" && r.vix !== null && typeof (r.vix as Record<string, unknown>).price === "number")) return false; setRates(v as RatesResp); return true;
       default: return false;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -68,6 +68,7 @@ function StatCard({
 
 export function MonkeyTypeWidget() {
   const t = useTranslations("widgets");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const [data, setData] = useState<MonkeyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [animStarted, setAnimStarted] = useState(false);
@@ -135,7 +136,7 @@ export function MonkeyTypeWidget() {
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <StatCard icon={Zap}      numericValue={data.bestWpm}         suffix=""  label={t("bestWpm")}          sub={t("avgWpm", { avg: data.avgWpm })}              color="text-primary"          started={animStarted} />
               <StatCard icon={Target}   numericValue={data.bestAcc}          suffix="%" label={t("bestAccuracy")}     sub={t("consistencyLabel", { value: data.bestConsistency })} color="text-primary"          started={animStarted} />
-              <StatCard icon={Keyboard} numericValue={data.completedTests}   suffix=""  label={t("testsCompleted")}  sub={t("startedCount", { count: data.startedTests.toLocaleString() })} color="text-foreground" started={animStarted} />
+              <StatCard icon={Keyboard} numericValue={data.completedTests}   suffix=""  label={t("testsCompleted")}  sub={t("startedCount", { count: data.startedTests.toLocaleString(localeTag) })} color="text-foreground" started={animStarted} />
               <StatCard icon={Clock}    staticValue={data.timeTyping}                   label={t("timeTyping")}                                                       color="text-foreground"       started={animStarted} />
               <StatCard icon={Zap}      numericValue={data.bestRaw}          suffix=""  label={t("bestRaw")}     sub={t("uncorrectedSpeed")}                        color="text-foreground"       started={animStarted} />
               <StatCard icon={Award}    numericValue={data.bestConsistency}  suffix="%" label={t("bestConsistency")} sub={t("typingStability")}                          color="text-primary"          started={animStarted} decimals={1} />

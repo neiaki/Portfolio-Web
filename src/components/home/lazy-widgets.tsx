@@ -18,19 +18,19 @@ function CodingSkeleton() {
       <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-16 rounded-lg bg-muted" />
+            <div key={i} className="h-16 rounded-lg border border-border bg-muted" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <div className="h-36 sm:h-40 rounded-lg bg-muted" />
-          <div className="h-36 sm:h-40 rounded-lg bg-muted" />
+          <div className="h-36 sm:h-40 rounded-lg border border-border bg-muted" />
+          <div className="h-36 sm:h-40 rounded-lg border border-border bg-muted" />
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-[71px] sm:h-[74px] rounded-lg bg-muted" />
+            <div key={i} className="h-[71px] sm:h-[74px] rounded-lg border border-border bg-muted" />
           ))}
         </div>
-        <div className="h-[117px] sm:h-[176px] rounded-lg bg-muted" />
+        <div className="h-[117px] sm:h-[176px] rounded-lg border border-border bg-muted" />
       </div>
     </div>
   );
@@ -43,13 +43,13 @@ function DuolingoSkeleton() {
       <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-24 rounded-lg bg-muted" />
+            <div key={i} className="h-24 rounded-lg border border-border bg-muted" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-          <div className="h-[42px] rounded-lg bg-muted" />
-          <div className="hidden h-[42px] rounded-lg bg-muted sm:block" />
-          <div className="hidden h-[42px] rounded-lg bg-muted sm:block" />
+          <div className="h-[42px] rounded-lg border border-border bg-muted" />
+          <div className="hidden h-[42px] rounded-lg border border-border bg-muted sm:block" />
+          <div className="hidden h-[42px] rounded-lg border border-border bg-muted sm:block" />
         </div>
       </div>
     </div>
@@ -63,12 +63,12 @@ function MonkeySkeleton() {
       <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-24 rounded-lg bg-muted" />
+            <div key={i} className="h-24 rounded-lg border border-border bg-muted" />
           ))}
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="h-[188px] rounded-lg bg-muted" />
-          <div className="h-[188px] rounded-lg bg-muted" />
+          <div className="h-[188px] rounded-lg border border-border bg-muted" />
+          <div className="h-[188px] rounded-lg border border-border bg-muted" />
         </div>
       </div>
     </div>

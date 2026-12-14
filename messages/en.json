@@ -107,7 +107,6 @@
   "project": {
     "title": "Projects",
     "subtitle": "Things I've built",
-    "search": "Search projects...",
     "viewDemo": "Website",
     "viewSource": "Source",
     "noResults": "No projects found.",
@@ -129,8 +128,6 @@
     "copyCode": "Copy code"
   },
   "tools": {
-    "title": "Tools",
-    "subtitle": "Useful utilities",
     "description": "Market conditions over the last 7 days — crypto, US stocks, and Indonesian stocks."
   },
   "widgets": {

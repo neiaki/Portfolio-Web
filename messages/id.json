@@ -107,7 +107,6 @@
   "project": {
     "title": "Proyek",
     "subtitle": "Hal-hal yang telah saya bangun",
-    "search": "Cari proyek...",
     "viewDemo": "Website",
     "viewSource": "Sumber",
     "noResults": "Tidak ada proyek ditemukan.",
@@ -129,8 +128,6 @@
     "copyCode": "Salin kode"
   },
   "tools": {
-    "title": "Tools",
-    "subtitle": "Utilitas berguna",
     "description": "Kondisi market 7 hari terakhir — crypto, saham AS, dan saham Indonesia."
   },
   "widgets": {

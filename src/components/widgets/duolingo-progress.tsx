@@ -85,9 +85,9 @@ export function DuolingoProgress() {
               ))}
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-              <Skeleton className="h-[42px] w-full" />
-              <Skeleton className="hidden h-[42px] w-full sm:block" />
-              <Skeleton className="hidden h-[42px] w-full sm:block" />
+              <Skeleton className="h-[42px] w-full border border-border" />
+              <Skeleton className="hidden h-[42px] w-full border border-border sm:block" />
+              <Skeleton className="hidden h-[42px] w-full border border-border sm:block" />
             </div>
           </>
         ) : data ? (

@@ -3,7 +3,7 @@
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useCallback, useRef, cloneElement } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { GitHubCalendar, type Activity } from "react-github-calendar";
 import { useTheme } from "@/lib/theme";
 import { Code2 } from "lucide-react";
@@ -57,17 +57,26 @@ function ProgressRow({ name, percent, animStarted }: { name: string; percent: nu
 
 export function CodingProgress() {
   const t = useTranslations("home");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const { mode } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [waka, setWaka] = useState<WakaStats | null>(null);
   const [wakaFailed, setWakaFailed] = useState(false);
   const [ghStats, setGhStats] = useState<GHStats | null>(null);
+  // Bila kalender GH gagal total, placeholder berhenti berdenyut setelah
+  // 15 dtk (state terminal jujur: blok kalender legenda-saja di bawahnya).
+  const [ghTimedOut, setGhTimedOut] = useState(false);
   const [animStarted, setAnimStarted] = useState(false);
   const captured = useRef(false);
   const calendarRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setGhTimedOut(true), 15_000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -194,12 +203,12 @@ export function CodingProgress() {
           <>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-16 rounded-lg bg-muted animate-pulse" />
+                <div key={i} className="h-16 rounded-lg border border-border bg-muted animate-pulse" />
               ))}
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="h-36 sm:h-40 rounded-lg bg-muted animate-pulse" />
-              <div className="h-36 sm:h-40 rounded-lg bg-muted animate-pulse" />
+              <div className="h-36 sm:h-40 rounded-lg border border-border bg-muted animate-pulse" />
+              <div className="h-36 sm:h-40 rounded-lg border border-border bg-muted animate-pulse" />
             </div>
           </>
         )}
@@ -208,10 +217,10 @@ export function CodingProgress() {
             tampil baik saat WakaTime tiba lebih dulu dari data GH (tanpa
             placeholder ini section turun sesaat sebesar grid GH), dan
             hilang bersamaan dengan tampilnya grid real di bawah. */}
-        {!ghStats && (
+        {!ghStats && !ghTimedOut && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-[71px] sm:h-[74px] rounded-lg bg-muted animate-pulse" />
+              <div key={i} className="h-[71px] sm:h-[74px] rounded-lg border border-border bg-muted animate-pulse" />
             ))}
           </div>
         )}
@@ -260,26 +269,26 @@ export function CodingProgress() {
             </div>
             <div className="flex h-6 items-center justify-between px-0.5">
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                <span>{t("ghLess")}</span>
+                <span className="hidden sm:inline">{t("ghLess")}</span>
                 {legendColors.map((color, i) => (
                   <svg key={i} width="11" height="11">
                     <rect width="11" height="11" rx="6" fill={color} />
                   </svg>
                 ))}
-                <span>{t("ghMore")}</span>
+                <span className="hidden sm:inline">{t("ghMore")}</span>
               </div>
               <span className={`rounded-md text-[11px] font-medium whitespace-nowrap transition-colors ${
                 hoverLabel
                   ? "bg-foreground px-2 py-0.5 text-background"
                   : "text-muted-foreground"
               }`}>
-                {hoverLabel ?? (ghStats ? t("ghContributionsYear", { count: ghStats.total.toLocaleString() }) : "")}
+                {hoverLabel ?? (ghStats ? t("ghContributionsYear", { count: ghStats.total.toLocaleString(localeTag) }) : "")}
               </span>
             </div>
           </div>
         ) : (
           // Tinggi placeholder mendekati kalender final (±85px mobile / ±141px desktop).
-          <div className="h-[117px] sm:h-[176px] rounded-lg bg-muted animate-pulse" />
+          <div className="h-[117px] sm:h-[176px] rounded-lg border border-border bg-muted animate-pulse" />
         )}
       </div>
     </section>
