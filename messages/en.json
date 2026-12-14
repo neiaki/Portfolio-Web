@@ -134,7 +134,11 @@
     "routerUsageCost": "cost (30d)",
     "routerUsageRequests": "requests",
     "routerUsagePrompt": "prompt tokens",
-    "routerUsageUpdated": "Synced"
+    "routerUsageUpdated": "Synced",
+    "weatherUnavailable": "Weather unavailable",
+    "duolingoUnavailable": "Duolingo data unavailable.",
+    "monkeytypeUnavailable": "MonkeyType data unavailable.",
+    "brilliantUnavailable": "Brilliant progress is not configured yet."
   },
   "common": {
     "error": "Something went wrong.",

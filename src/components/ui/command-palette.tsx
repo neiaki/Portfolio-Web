@@ -201,7 +201,7 @@ export function CommandPalette() {
           <Command.Separator className="my-1 h-px bg-border" />
 
           {/* Themes */}
-          <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+          <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80">
             {t("themes")}
           </p>
           {(["dark", "light"] as const).map((themeMode, index) => (
@@ -209,7 +209,7 @@ export function CommandPalette() {
               {index > 0 && <Command.Separator className="mx-3 my-2 h-px bg-border/70" />}
               <Command.Group
                 heading={themeMode === "dark" ? t("darkThemes") : t("lightThemes")}
-                className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground/60"
+                className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground/80"
               >
                 {THEMES.filter((th) => th.mode === themeMode).map((th) => (
                   <Command.Item

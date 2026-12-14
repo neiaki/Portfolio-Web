@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -66,6 +67,7 @@ function StatCard({
 }
 
 export function MonkeyTypeWidget() {
+  const t = useTranslations("widgets");
   const [data, setData] = useState<MonkeyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [animStarted, setAnimStarted] = useState(false);
@@ -185,7 +187,7 @@ export function MonkeyTypeWidget() {
             )}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">MonkeyType data unavailable.</p>
+          <p className="text-sm text-muted-foreground">{t("monkeytypeUnavailable")}</p>
         )}
       </div>
     </section>

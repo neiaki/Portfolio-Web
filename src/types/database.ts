@@ -9,6 +9,7 @@ export interface Database {
           slug: string;
           title: string;
           description: string;
+          description_en: string | null;
           long_description: string | null;
           thumbnail_url: string | null;
           screenshots: string[];

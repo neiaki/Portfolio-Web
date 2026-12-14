@@ -496,3 +496,25 @@ func TestDriftGuardRepoIdentitasVsTS(t *testing.T) {
 		}
 	}
 }
+
+func TestDriftGuardRepoDescriptionEnVsTS(t *testing.T) {
+	raw, err := os.ReadFile("../../../src/lib/github.ts")
+	if err != nil {
+		t.Fatalf("baca github.ts: %v", err)
+	}
+	matches := regexp.MustCompile(`descriptionEn:\s*"([^"]+)"`).FindAllStringSubmatch(string(raw), -1)
+	goDescs := []string{}
+	for _, c := range repoConfigs {
+		if c.descriptionEN != "" {
+			goDescs = append(goDescs, c.descriptionEN)
+		}
+	}
+	if len(matches) != len(goDescs) {
+		t.Fatalf("jumlah descriptionEn TS (%d) != Go (%d)", len(matches), len(goDescs))
+	}
+	for i, m := range matches {
+		if m[1] != goDescs[i] {
+			t.Errorf("descriptionEn repo ke-%d drift:\n TS=%q\n Go=%q", i, m[1], goDescs[i])
+		}
+	}
+}

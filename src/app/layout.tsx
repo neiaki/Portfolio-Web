@@ -17,6 +17,8 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
   display: "swap",
+  // Mono hanya untuk logo/terminal/kode kecil — jangan preload di semua halaman.
+  preload: false,
 });
 
 export const metadata: Metadata = {

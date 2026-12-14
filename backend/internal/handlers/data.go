@@ -89,6 +89,7 @@ type Project struct {
 	Slug            string   `json:"slug"`
 	Title           string   `json:"title"`
 	Description     string   `json:"description"`
+	DescriptionEN   *string  `json:"description_en"`
 	LongDescription string   `json:"long_description"`
 	ThumbnailURL    *string  `json:"thumbnail_url"`
 	Screenshots     []string `json:"screenshots"`
@@ -102,32 +103,36 @@ type Project struct {
 const githubOwner = "NeiaKI"
 
 type repoConfig struct {
-	name        string
-	title       string // kosong = turunkan dari nama repo
-	description string
-	websiteURL  string
-	thumbnail   string
+	name          string
+	title         string // kosong = turunkan dari nama repo
+	description   string
+	descriptionEN string
+	websiteURL    string
+	thumbnail     string
 }
 
 // Urutan sama dengan REPO_CONFIG di lib/github.ts.
 var repoConfigs = []repoConfig{
 	{
-		name:        "SISTEM-INFORMASI-MANAJEMEN",
-		title:       "AcadTrack",
-		description: "Platform manajemen tugas & proyek kuliah untuk mahasiswa dan dosen — submit, review, dan pantau progres kelas dalam satu dashboard.",
-		thumbnail:   "/images/projects/sistem-informasi-manajemen.png",
+		name:          "SISTEM-INFORMASI-MANAJEMEN",
+		title:         "AcadTrack",
+		description:   "Platform manajemen tugas & proyek kuliah untuk mahasiswa dan dosen — submit, review, dan pantau progres kelas dalam satu dashboard.",
+		descriptionEN: "Task & project management platform for university students and lecturers — submit, review, and track class progress in one dashboard.",
+		thumbnail:     "/images/projects/sistem-informasi-manajemen.png",
 	},
 	{
-		name:        "inventaris-lab",
-		description: "Sistem Informasi Inventaris Laboratorium Komputer — SMK Bintang Nusantara.",
-		websiteURL:  "https://inventaris-lab-two.vercel.app/",
-		thumbnail:   "/images/projects/inventaris-lab.png",
+		name:          "inventaris-lab",
+		description:   "Sistem Informasi Inventaris Laboratorium Komputer — SMK Bintang Nusantara.",
+		descriptionEN: "Computer Laboratory Inventory Information System — SMK Bintang Nusantara.",
+		websiteURL:    "https://inventaris-lab-two.vercel.app/",
+		thumbnail:     "/images/projects/inventaris-lab.png",
 	},
 	{
-		name:        "portofolio-3d-asset",
-		description: "Koleksi aset 3D stylized-realistic untuk game, cinematic, dan visual storytelling — model interaktif berbasis web menggunakan Three.js.",
-		websiteURL:  "https://portofolio-3d-asset.vercel.app/",
-		thumbnail:   "/images/projects/portofolio-3d-asset.png",
+		name:          "portofolio-3d-asset",
+		description:   "Koleksi aset 3D stylized-realistic untuk game, cinematic, dan visual storytelling — model interaktif berbasis web menggunakan Three.js.",
+		descriptionEN: "Collection of stylized-realistic 3D assets for games, cinematics, and visual storytelling — interactive web-based models using Three.js.",
+		websiteURL:    "https://portofolio-3d-asset.vercel.app/",
+		thumbnail:     "/images/projects/portofolio-3d-asset.png",
 	},
 }
 
@@ -322,6 +327,7 @@ func (s *Server) fetchOneGithubProject(ctx context.Context, cfg repoConfig) (Pro
 		Slug:            slugifyRepo(cfg.name),
 		Title:           title,
 		Description:     description,
+		DescriptionEN:   strPtrOrNil(cfg.descriptionEN),
 		LongDescription: description,
 		ThumbnailURL:    &thumb,
 		Screenshots:     []string{},
@@ -445,6 +451,13 @@ type Certificate struct {
 }
 
 func strPtr(s string) *string { return &s }
+
+func strPtrOrNil(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
 
 var fallbackCertificates = []Certificate{
 	{ID: "1", Title: "AWS Amplify Getting Started", Issuer: "Amazon Web Services", ThumbnailURL: strPtr("/icons/aws.svg"), IssuedDate: "2025-12-01"},

@@ -2,6 +2,7 @@
 
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Cloud, Droplets, MapPin, Thermometer } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -13,6 +14,7 @@ interface WeatherData {
 }
 
 export function WeatherWidget() {
+  const t = useTranslations("widgets");
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -60,7 +62,7 @@ export function WeatherWidget() {
           </div>
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">Weather unavailable</p>
+        <p className="text-xs text-muted-foreground">{t("weatherUnavailable")}</p>
       )}
     </div>
   );

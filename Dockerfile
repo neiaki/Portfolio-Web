@@ -10,16 +10,7 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-# ---------- Stage 2: prod-deps (hanya dependency runtime) ----------
-FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS prod-deps
-
-RUN apk add --no-cache libc6-compat python3 make g++
-
-WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
-
-# ---------- Stage 3: builder (Node untuk next build) ----------
+# ---------- Stage 2: builder (Node untuk next build) ----------
 FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS builder
 
 RUN apk add --no-cache libc6-compat python3 make g++
@@ -55,7 +46,7 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
 # prebuild (bump SW version) otomatis jalan sebelum `next build` via npm script.
 RUN npm run build
 
-# ---------- Stage 4: runner ----------
+# ---------- Stage 3: runner ----------
 FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runner
 
 WORKDIR /app
@@ -68,18 +59,17 @@ ENV HOSTNAME=0.0.0.0
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 
-# Hanya copy hasil build + file runtime yang dibutuhkan `next start`.
-COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
+# Output standalone: server.js + node_modules hasil tracing Next.js.
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+# content/ dibaca dari filesystem saat runtime (blog MDX, now-reading.json) —
+# tidak ikut ter-trace sehingga disalin eksplisit.
 COPY --from=builder --chown=nextjs:nodejs /app/content ./content
-COPY --from=builder --chown=nextjs:nodejs /app/next.config.ts ./next.config.ts
-COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
-COPY --from=prod-deps --chown=nextjs:nodejs /app/node_modules ./node_modules
 
 USER nextjs
 
 EXPOSE 3000
 
-# Langsung ke binary next (bukan lewat npm) agar SIGTERM dari orchestrator
-# sampai ke server tanpa perantara shell/npm.
-CMD ["./node_modules/.bin/next", "start"]
+# Node langsung menjalankan server standalone (SIGTERM sampai tanpa npm).
+CMD ["node", "server.js"]

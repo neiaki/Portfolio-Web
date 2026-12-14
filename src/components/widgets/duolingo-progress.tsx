@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -32,6 +33,7 @@ function CourseRow({ course, animStarted }: { course: Course; animStarted: boole
 }
 
 export function DuolingoProgress() {
+  const t = useTranslations("widgets");
   const [data, setData] = useState<DuolingoData | null>(null);
   const [loading, setLoading] = useState(true);
   const [animStarted, setAnimStarted] = useState(false);
@@ -109,7 +111,7 @@ export function DuolingoProgress() {
             </div>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Duolingo data unavailable.</p>
+          <p className="text-sm text-muted-foreground">{t("duolingoUnavailable")}</p>
         )}
       </div>
     </section>

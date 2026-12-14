@@ -128,7 +128,7 @@ export function SpotifyWidget() {
 
         {/* Status label + progress */}
         <div className="flex items-center gap-2 mt-0.5">
-          <span className={cn("text-[10px] font-medium", data?.isPlaying ? "text-green-500" : "text-muted-foreground/60")}>
+          <span className={cn("text-[10px] font-medium", data?.isPlaying ? "text-green-500" : "text-muted-foreground/80")}>
             {data?.isPlaying ? "Now Playing" : data?.title ? "Recently Played" : "Not listening"}
           </span>
         </div>
@@ -142,7 +142,7 @@ export function SpotifyWidget() {
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <div className="flex justify-between text-[9px] text-muted-foreground/60 tabular-nums">
+            <div className="flex justify-between text-[9px] text-muted-foreground/80 tabular-nums">
               <span>{fmt(elapsed)}</span>
               <span>{fmt(total)}</span>
             </div>

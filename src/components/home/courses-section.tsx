@@ -102,7 +102,7 @@ function CourseItem({ course }: { course: Course }) {
               <ExternalLink className="h-3 w-3" />
             </a>
           ) : (
-            <span className="text-[10px] text-muted-foreground/60 italic">
+            <span className="text-[10px] text-muted-foreground/80 italic">
               {t("certificateUnavailable")}
             </span>
           )}

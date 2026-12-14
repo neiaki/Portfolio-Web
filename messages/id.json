@@ -134,7 +134,11 @@
     "routerUsageCost": "biaya (30h)",
     "routerUsageRequests": "request",
     "routerUsagePrompt": "token prompt",
-    "routerUsageUpdated": "Tersinkron"
+    "routerUsageUpdated": "Tersinkron",
+    "weatherUnavailable": "Cuaca tidak tersedia",
+    "duolingoUnavailable": "Data Duolingo tidak tersedia.",
+    "monkeytypeUnavailable": "Data MonkeyType tidak tersedia.",
+    "brilliantUnavailable": "Progres Brilliant belum dikonfigurasi."
   },
   "common": {
     "error": "Terjadi kesalahan.",

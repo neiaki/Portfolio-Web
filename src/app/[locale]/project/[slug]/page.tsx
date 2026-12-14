@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const project = await getProjectBySlug(slug);
   if (!project) return { title: "Not Found" };
-  return pageMetadata(locale, `/project/${slug}`, project.title, project.description);
+  return pageMetadata(locale, `/project/${slug}`, project.title, locale === "en" && project.description_en ? project.description_en : project.description);
 }
 
 export default async function ProjectDetailPage({ params }: Props) {
@@ -113,7 +113,7 @@ export default async function ProjectDetailPage({ params }: Props) {
             </div>
           </div>
           <p className="text-muted-foreground leading-relaxed">
-            {project.long_description ?? project.description}
+            {locale === "en" && project.description_en ? project.description_en : (project.long_description ?? project.description)}
           </p>
         </div>
 

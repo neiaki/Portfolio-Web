@@ -51,6 +51,9 @@ const backendPaths = [
 ];
 
 const nextConfig: NextConfig = {
+  // Output mandiri (server.js + node_modules hasil tracing) — image Docker
+  // jauh lebih kecil dan hanya menyalin yang benar-benar dibutuhkan runtime.
+  output: "standalone",
   poweredByHeader: false,
   experimental: {
     optimizePackageImports: ["lucide-react", "react-icons", "recharts"],

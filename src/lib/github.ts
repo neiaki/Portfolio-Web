@@ -6,6 +6,7 @@ const OWNER = "NeiaKI";
 
 type RepoConfig = {
   description?: string;
+  descriptionEn?: string;
   website_url?: string;
   thumbnail_url?: string;
   title?: string;
@@ -16,17 +17,23 @@ export const REPO_CONFIG: Record<string, RepoConfig> = {
     title: "AcadTrack",
     description:
       "Platform manajemen tugas & proyek kuliah untuk mahasiswa dan dosen — submit, review, dan pantau progres kelas dalam satu dashboard.",
+    descriptionEn:
+      "Task & project management platform for university students and lecturers — submit, review, and track class progress in one dashboard.",
     thumbnail_url: "/images/projects/sistem-informasi-manajemen.png",
   },
   "inventaris-lab": {
     description:
       "Sistem Informasi Inventaris Laboratorium Komputer — SMK Bintang Nusantara.",
+    descriptionEn:
+      "Computer Laboratory Inventory Information System — SMK Bintang Nusantara.",
     website_url: "https://inventaris-lab-two.vercel.app/",
     thumbnail_url: "/images/projects/inventaris-lab.png",
   },
   "portofolio-3d-asset": {
     description:
       "Koleksi aset 3D stylized-realistic untuk game, cinematic, dan visual storytelling — model interaktif berbasis web menggunakan Three.js.",
+    descriptionEn:
+      "Collection of stylized-realistic 3D assets for games, cinematics, and visual storytelling — interactive web-based models using Three.js.",
     website_url: "https://portofolio-3d-asset.vercel.app/",
     thumbnail_url: "/images/projects/portofolio-3d-asset.png",
   },
@@ -76,6 +83,7 @@ export async function fetchGithubProjects(): Promise<Project[]> {
             .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
             .join(" "),
         description: config.description ?? data.description ?? repo,
+        description_en: config.descriptionEn ?? null,
         long_description: config.description ?? data.description ?? repo,
         thumbnail_url: getThumbnail(repo, { ...config, website_url: websiteUrl }),
         screenshots: [] as string[],

@@ -172,7 +172,7 @@ function Row({
     <div className="flex items-center gap-3 px-4 py-2.5">
       {rank != null && (
         <span
-          className={`flex shrink-0 flex-col items-center leading-tight text-muted-foreground/60 ${
+          className={`flex shrink-0 flex-col items-center leading-tight text-muted-foreground/80 ${
             subRank != null ? "w-8" : "w-4"
           }`}
         >

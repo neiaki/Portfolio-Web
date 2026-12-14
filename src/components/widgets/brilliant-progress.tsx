@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useRef, useState } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
@@ -44,6 +45,7 @@ function CourseProgress({ course }: { course: BrilliantCourse }) {
 }
 
 export default function BrilliantProgress() {
+  const t = useTranslations("widgets");
   const [data, setData] = useState<BrilliantData | null>(null);
   const [loading, setLoading] = useState(true);
   const [animStarted, setAnimStarted] = useState(false);
@@ -129,7 +131,7 @@ export default function BrilliantProgress() {
             )}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Brilliant progress belum dikonfigurasi.</p>
+          <p className="text-sm text-muted-foreground">{t("brilliantUnavailable")}</p>
         )}
       </div>
     </section>
