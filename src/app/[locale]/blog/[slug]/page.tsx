@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
@@ -73,10 +73,11 @@ export default async function BlogPostPage({ params }: Props) {
 
   if (!post || !post.published) notFound();
 
-  // Post hanya berbahasa Inggris: versi /id dialihkan permanen ke URL EN
-  // kanonis (menghindari duplikat dwibahasa dengan lang="id" di atas
-  // konten EN).
-  if (locale === "id") permanentRedirect(`/blog/${slug}`);
+  // Post hanya berbahasa Inggris. JANGAN permanentRedirect /id -> /en di
+  // sini: cookie NEXT_LOCALE=id membuat middleware me-redirect balik ke
+  // /id/... sehingga terjadi loop ERR_TOO_MANY_REDIRECTS. Menyajikan
+  // konten EN di URL /id (dengan canonical EN di metadata) adalah jalur
+  // yang benar — duplikasi dikendalikan canonical, bukan redirect.
 
   const Content = await compileMDX(post.content);
   const headings = extractHeadings(post.content);
