@@ -278,7 +278,7 @@ export function CodingProgress() {
           </div>
         ) : (
           // Tinggi placeholder mendekati kalender final (±85px mobile / ±141px desktop).
-          <div className="h-[85px] sm:h-36 rounded-lg bg-muted animate-pulse" />
+          <div className="h-[117px] sm:h-[176px] rounded-lg bg-muted animate-pulse" />
         )}
       </div>
     </section>

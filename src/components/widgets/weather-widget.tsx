@@ -29,7 +29,7 @@ export function WeatherWidget() {
     <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
       <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <Cloud className="h-4 w-4 text-primary" />
-        Weather
+        {t("weatherTitle")}
       </div>
 
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -53,7 +53,7 @@ export function WeatherWidget() {
           <div className="flex items-center gap-4 mt-1 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <Thermometer className="h-3 w-3" />
-              Feels {weather.feels_like_c}°C
+              {t("feelsLike", { temp: weather.feels_like_c })}
             </span>
             <span className="flex items-center gap-1">
               <Droplets className="h-3 w-3" />

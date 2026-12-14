@@ -149,7 +149,9 @@
     "notListening": "Not listening",
     "loading": "Loading…",
     "notPlaying": "Not playing",
-    "progress": "progress"
+    "progress": "progress",
+    "weatherTitle": "Weather",
+    "feelsLike": "Feels {temp}°C"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

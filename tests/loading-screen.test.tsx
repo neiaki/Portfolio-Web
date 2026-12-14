@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 
@@ -10,6 +11,12 @@ describe("LoadingScreen (di luar NextIntlClientProvider)", () => {
   it("render tanpa provider dengan label Inggris secara default", () => {
     render(<LoadingScreen />);
     expect(screen.getByLabelText("Loading")).toBeInTheDocument();
+  });
+
+  it("SSR renderToString juga aman tanpa provider (jalur root layout)", () => {
+    const html = renderToString(<LoadingScreen locale="id" />);
+    expect(html).toContain('aria-label="Memuat"');
+    expect(html).toContain("memuat modul");
   });
 
   it("label Indonesia saat locale=id, baris terminal ikut lokal", () => {

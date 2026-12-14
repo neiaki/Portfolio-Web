@@ -131,11 +131,17 @@ func TestSpotifyKunciTrackSaatJudulKosong(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, k := range []string{"title", "artist", "album", "albumArt", "songUrl"} {
-		v, ok := m[k]
-		if !ok {
+		if _, ok := m[k]; !ok {
 			t.Errorf("kunci %q hilang dari cabang track: %s", k, body)
 		}
-		_ = v
+	}
+	// Nilai: title/artist kosong mempertahankan "" (bukan hilang/null),
+	// albumArt null eksplisit saat kosong — persis cabang TS.
+	if m["title"] != "" || m["artist"] != "" {
+		t.Errorf("title/artist kosong harus dipertahankan sebagai string kosong: %s", body)
+	}
+	if v, ok := m["albumArt"]; !ok || v != nil {
+		t.Errorf("albumArt harus hadir sebagai null eksplisit, dapat %v (ok=%v)", v, ok)
 	}
 }
 

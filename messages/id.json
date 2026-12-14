@@ -135,8 +135,8 @@
   },
   "widgets": {
     "routerUsageTitle": "Penggunaan OpenRouter",
-    "routerUsageTokens": "token (30h)",
-    "routerUsageCost": "biaya (30h)",
+    "routerUsageTokens": "token (30 hari)",
+    "routerUsageCost": "biaya (30 hari)",
     "routerUsageRequests": "request",
     "routerUsagePrompt": "token prompt",
     "routerUsageUpdated": "Tersinkron",
@@ -149,7 +149,9 @@
     "notListening": "Tidak sedang mendengarkan",
     "loading": "Memuat…",
     "notPlaying": "Tidak ada yang diputar",
-    "progress": "progres"
+    "progress": "progres",
+    "weatherTitle": "Cuaca",
+    "feelsLike": "Terasa {temp}°C"
   },
   "shortcuts": {
     "title": "Shortcut Keyboard",
@@ -175,7 +177,7 @@
     "postsTab": "Tab Tulisan",
     "devtoTab": "Tab Dev.to",
     "mediumTab": "Tab Medium",
-    "prevNextScreenshot": "Screenshot sebelumnya / berikutnya"
+    "prevNextScreenshot": "Tangkapan layar sebelumnya / berikutnya"
   },
   "certificates": {
     "prevPage": "Sebelumnya",

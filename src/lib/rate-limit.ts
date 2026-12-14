@@ -72,7 +72,10 @@ function parseIp(s: string): NormIp | null {
   if (halves.length > 2) return null;
   const parseGroups = (part: string): number[] | null => {
     if (part === "") return [];
-    const groups = part.split(":").map((g) => parseInt(g, 16));
+    // Grup wajib heksadesimal murni 1-4 digit: bentuk dotted di posisi
+    // non-tail ("1.2.3.4::5") ditolak — parseInt parsial akan meloloskannya
+    // sebagai grup 1 (divergensi dari Go netip).
+    const groups = part.split(":").map((g) => (/^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : NaN));
     if (groups.some((g) => Number.isNaN(g) || g < 0 || g > 0xffff)) return null;
     return groups;
   };

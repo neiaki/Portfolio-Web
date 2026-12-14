@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { RefreshCcw } from "lucide-react";
 import type { RouterUsage } from "@/app/api/router-usage/route";
 import { fetchJson } from "@/lib/fetch-json";
@@ -15,6 +15,7 @@ function formatTokens(n: number): string {
 
 export function RouterUsageWidget() {
   const t = useTranslations("widgets");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const [usage, setUsage] = useState<RouterUsage | null>(null);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export function RouterUsageWidget() {
       {usage.updatedAt && (
         <p className="text-[10px] text-muted-foreground">
           {t("routerUsageUpdated")}{" "}
-          {new Date(usage.updatedAt).toLocaleDateString("en-US", {
+          {new Date(usage.updatedAt).toLocaleDateString(localeTag, {
             month: "short",
             day: "numeric",
           })}

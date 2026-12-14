@@ -8,6 +8,8 @@ vi.mock("next-intl", () => ({
       nowPlaying: "Now Playing",
       recentlyPlayed: "Recently Played",
       notListening: "Not listening",
+      loading: "Loading…",
+      notPlaying: "Not playing",
     })[key] ?? key,
 }));
 
@@ -63,6 +65,7 @@ describe("SpotifyWidget", () => {
     );
     render(<SpotifyWidget />);
     expect(await screen.findByText("Not listening")).toBeInTheDocument();
+    expect(screen.getByText("Not playing")).toBeInTheDocument();
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
   });
 });

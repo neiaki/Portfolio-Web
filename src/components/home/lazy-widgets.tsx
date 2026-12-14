@@ -30,7 +30,7 @@ function CodingSkeleton() {
             <div key={i} className="h-[71px] sm:h-[74px] rounded-lg bg-muted" />
           ))}
         </div>
-        <div className="h-[85px] sm:h-36 rounded-lg bg-muted" />
+        <div className="h-[117px] sm:h-[176px] rounded-lg bg-muted" />
       </div>
     </div>
   );
@@ -47,9 +47,9 @@ function DuolingoSkeleton() {
           ))}
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-[42px] rounded-lg bg-muted" />
-          ))}
+          <div className="h-[42px] rounded-lg bg-muted" />
+          <div className="hidden h-[42px] rounded-lg bg-muted sm:block" />
+          <div className="hidden h-[42px] rounded-lg bg-muted sm:block" />
         </div>
       </div>
     </div>
