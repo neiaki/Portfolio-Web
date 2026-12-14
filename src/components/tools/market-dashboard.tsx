@@ -486,13 +486,14 @@ export function MarketDashboard({ locale }: { locale: string }) {
   const t = (en: string, idText: string) => (locale === "id" ? idText : en);
   const sevenDay = t("7-day change", "perubahan 7 hari");
   const unavailable = <p className="px-4 py-6 text-center text-xs text-muted-foreground">{t("Unavailable", "Tidak tersedia")}</p>;
+  const marketDown = !updatedAt && !loading;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
         <span className="relative flex h-2 w-2">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500/60" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
+          <span className={`absolute inline-flex h-full w-full rounded-full ${marketDown ? "bg-muted-foreground/40" : "animate-ping bg-green-500/60"}`} />
+          <span className={`relative inline-flex h-2 w-2 rounded-full ${marketDown ? "bg-muted-foreground/40" : "bg-green-500"}`} />
         </span>
         {!updatedAt
           ? loading
@@ -735,7 +736,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
             {rates?.treasury?.map((q) => (
               <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtPct(q.price)} change7d={q.change7d} spark={q.spark} />
             ))}
-            {rates?.vix && (
+            {rates?.vix && typeof rates.vix.price === "number" && (
               <Row img={rates.vix.logo} symbol="VIX" name={rates.vix.name} price={fmtNum(rates.vix.price)} change7d={rates.vix.change7d} spark={rates.vix.spark} />
             )}
           </>

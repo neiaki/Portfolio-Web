@@ -66,6 +66,7 @@ export function CodingProgress() {
   // Bila kalender GH gagal total, placeholder berhenti berdenyut setelah
   // 15 dtk (state terminal jujur: blok kalender legenda-saja di bawahnya).
   const [ghTimedOut, setGhTimedOut] = useState(false);
+  const [ghFading, setGhFading] = useState(false);
   const [animStarted, setAnimStarted] = useState(false);
   const captured = useRef(false);
   const calendarRef = useRef<HTMLDivElement>(null);
@@ -74,9 +75,11 @@ export function CodingProgress() {
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
+    if (ghStats) return;
+    const fadeTimer = setTimeout(() => setGhFading(true), 14_800);
     const timer = setTimeout(() => setGhTimedOut(true), 15_000);
-    return () => clearTimeout(timer);
-  }, []);
+    return () => { clearTimeout(fadeTimer); clearTimeout(timer); };
+  }, [ghStats]);
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -218,7 +221,7 @@ export function CodingProgress() {
             placeholder ini section turun sesaat sebesar grid GH), dan
             hilang bersamaan dengan tampilnya grid real di bawah. */}
         {!ghStats && !ghTimedOut && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-2 sm:grid-cols-4 transition-opacity duration-200 ${ghFading ? "opacity-0" : "opacity-100"}`}>
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="h-[71px] sm:h-[74px] rounded-lg border border-border bg-muted animate-pulse" />
             ))}
@@ -228,9 +231,9 @@ export function CodingProgress() {
         {ghStats && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
-              { labelKey: "ghTotal",    value: ghTotal.toLocaleString(), suffix: undefined },
+              { labelKey: "ghTotal",    value: ghTotal.toLocaleString(localeTag), suffix: undefined },
               { labelKey: "ghThisWeek", value: String(ghThisWeek),       suffix: undefined },
-              { labelKey: "ghBestDay",  value: String(ghBestDay),        suffix: undefined },
+              { labelKey: "ghBestDay",  value: ghBestDay.toLocaleString(localeTag),        suffix: undefined },
               { labelKey: "ghAverage",  value: String(ghAvg),            suffix: t("ghPerDay") },
             ].map(({ labelKey, value, suffix }) => (
               <div key={labelKey} className="rounded-lg border border-border bg-background p-2.5 sm:p-3 shadow-sm">
@@ -269,6 +272,8 @@ export function CodingProgress() {
             </div>
             <div className="flex h-6 items-center justify-between px-0.5">
               <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                {/* Label skala tetap terbaca SR di mobile walau visual disembunyikan. */}
+                <span className="sr-only">{t("ghLess")} – {t("ghMore")}</span>
                 <span className="hidden sm:inline">{t("ghLess")}</span>
                 {legendColors.map((color, i) => (
                   <svg key={i} width="11" height="11">

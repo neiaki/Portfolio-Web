@@ -102,7 +102,10 @@
     "ghNoContributions": "Tidak ada kontribusi pada {date}",
     "ghContributionsOn": "{count} {plural} pada {date}",
     "brandColors": "Warna brand",
-    "wakaUnavailable": "Data WakaTime sementara tidak tersedia."
+    "wakaUnavailable": "Data WakaTime sementara tidak tersedia.",
+    "skillsCount": "{count} skill di {cats} kategori",
+    "showAll": "Tampilkan semua",
+    "showLess": "Tampilkan lebih sedikit"
   },
   "project": {
     "title": "Proyek",

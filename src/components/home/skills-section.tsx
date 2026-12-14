@@ -471,7 +471,7 @@ export function SkillsSection() {
         <div className="flex items-baseline gap-2 flex-wrap">
           <h2 className="text-lg font-semibold text-foreground">{t("skillsTitle")}</h2>
           <span className="text-xs text-muted-foreground">
-            ({UNIQUE.length} skills across {CATEGORIES.length} categories)
+            ({t("skillsCount", { count: UNIQUE.length, cats: CATEGORIES.length })})
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -493,7 +493,7 @@ export function SkillsSection() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            {expanded ? "Show less" : "Show all"}
+            {expanded ? t("showLess") : t("showAll")}
           </button>
         </div>
       </div>

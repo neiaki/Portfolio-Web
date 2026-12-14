@@ -127,8 +127,8 @@ export function MonkeyTypeWidget() {
           <>
             <SkeletonStatGrid cols={3} count={6} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Skeleton className="h-[188px] w-full" />
-              <Skeleton className="h-[188px] w-full" />
+              <Skeleton className="h-[188px] w-full border border-border" />
+              <Skeleton className="h-[188px] w-full border border-border" />
             </div>
           </>
         ) : data ? (
