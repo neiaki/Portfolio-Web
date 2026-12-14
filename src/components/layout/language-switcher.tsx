@@ -17,7 +17,7 @@ export function LanguageSwitcher() {
   return (
     <button
       onClick={toggle}
-      aria-label={t("language")}
+      aria-label={t("switchLanguage")}
       className="flex h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
     >
       <span className={locale === "en" ? "text-foreground font-semibold" : ""}>EN</span>

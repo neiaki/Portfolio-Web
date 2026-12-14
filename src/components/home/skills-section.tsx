@@ -372,14 +372,21 @@ function MarqueeRow({
     return () => io.disconnect();
   }, []);
 
-  // Hanya set inline saat pause paksa (offscreen/sentuhan) — saat running
-  // biarkan stylesheet menang, termasuk rule pause-on-hover.
+  // Inline style hanya mengatur willChange (layer komposit hanya saat
+  // baris terlihat — kelas CSS tetap permanen sebagai default paint
+  // pertama) dan pause paksa (offscreen/sentuhan/user). Saat running,
+  // animationPlayState TIDAK di-set inline agar rule pause-on-hover
+  // stylesheet tetap menang.
   const [userPaused, setUserPaused] = useState(false);
   const touchTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(touchTimerRef.current), []);
-  const trackStyle =
-    !inView || touchPaused || userPaused ? ({ animationPlayState: "paused" } as const) : undefined;
+  const trackStyle = {
+    willChange: inView ? "transform" : "auto",
+    ...(!inView || touchPaused || userPaused
+      ? { animationPlayState: "paused" as const }
+      : {}),
+  };
 
   return (
     <div
@@ -408,7 +415,7 @@ function MarqueeRow({
         aria-pressed={userPaused}
         aria-label={userPaused ? tMarquee("resumeAnimation") : tMarquee("pauseAnimation")}
         onClick={() => setUserPaused((p) => !p)}
-        className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-card/90 px-2 py-1 text-[10px] font-medium text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+        className="absolute right-2 top-1/2 z-10 inline-flex h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-muted-foreground opacity-0 shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70"
       >
         {userPaused ? "▶" : "❚❚"}
       </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { m } from "framer-motion";
 import { MapPin, Calendar, Clock, ChevronDown, ChevronUp } from "lucide-react";
 
@@ -85,6 +85,9 @@ function getDuration(
 function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
   const [open, setOpen] = useState(false);
   const t = useTranslations("home");
+  // Tanggal mengikuti locale halaman (sebelumnya selalu en-US: singkatan
+  // bulan Inggris tampil di /id).
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const isCurrent = !exp.endDate;
 
   return (
@@ -124,7 +127,7 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
           <span className="mx-1 opacity-40">|</span>
           <Calendar className="h-3 w-3 shrink-0" />
           <span>
-            {formatDate(exp.startDate)} — {exp.endDate ? formatDate(exp.endDate) : t("presentLabel")}
+            {formatDate(exp.startDate, localeTag)} — {exp.endDate ? formatDate(exp.endDate, localeTag) : t("presentLabel")}
           </span>
         </div>
 

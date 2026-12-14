@@ -20,7 +20,7 @@ export default async function PrivacyPage({ params }: Props) {
       <article className="prose-sm flex max-w-2xl flex-col gap-5 text-sm leading-relaxed text-muted-foreground">
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold text-foreground">{id ? "Kebijakan Privasi" : "Privacy Policy"}</h1>
-          <p className="text-xs text-muted-foreground/70">
+          <p className="text-xs text-muted-foreground">
             {id ? "Terakhir diperbarui" : "Last updated"}: {UPDATED}
           </p>
         </header>

@@ -89,7 +89,7 @@ export function NavSidebar() {
         {NAV_GROUPS.map((group, idx) => (
           <div key={idx} className="flex flex-col gap-1.5">
             {group.sectionLabel && (
-              <p className="px-3 pt-1 pb-0.5 text-[11px] font-medium text-muted-foreground/80 uppercase tracking-widest">
+              <p className="px-3 pt-1 pb-0.5 text-[11px] font-medium text-muted-foreground uppercase tracking-widest">
                 {group.sectionLabel}
               </p>
             )}
@@ -108,9 +108,9 @@ export function NavSidebar() {
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="flex-1">{t(labelKey as Parameters<typeof t>[0])}</span>
                 {isActive(href) ? (
-                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/80" />
+                  <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
                 ) : (
-                  <kbd className="rounded border border-border bg-muted px-1 py-0.5 text-[10px] font-medium text-muted-foreground/50">
+                  <kbd className="rounded border border-border bg-muted px-1 py-0.5 text-[10px] font-medium text-muted-foreground">
                     ⌘{shortcut}
                   </kbd>
                 )}
@@ -134,7 +134,7 @@ export function NavSidebar() {
         >
           <LineChart className="h-4 w-4 shrink-0" />
           <span className="flex-1">{t("tools")}</span>
-          {isActive("/tools") && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/80" />}
+          {isActive("/tools") && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
         </Link>
 
         <button
@@ -151,7 +151,7 @@ export function NavSidebar() {
       {/* Theming — pinned to bottom */}
       <div className="mt-2 flex flex-col gap-1">
         <Separator className="mb-2" />
-        <p className="px-3 pb-0.5 text-[11px] font-medium text-muted-foreground/80 uppercase tracking-widest">
+        <p className="px-3 pb-0.5 text-[11px] font-medium text-muted-foreground uppercase tracking-widest">
           {t("theming")}
         </p>
         <div className="flex items-center justify-between rounded-lg px-3 py-2">

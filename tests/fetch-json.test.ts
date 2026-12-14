@@ -28,6 +28,47 @@ describe("fetchJson", () => {
     });
   });
 
+  it("abort eksternal terklasifikasi AbortError, bukan TimeoutError", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              reject((init.signal as AbortSignal).reason ?? new Error("aborted"));
+            });
+          }),
+      ),
+    );
+    const external = new AbortController();
+    const promise = fetchJson("/api/slow", { signal: external.signal, timeoutMs: 60_000 });
+    external.abort();
+    await expect(promise).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("sinyal eksternal yang sudah aborted sebelum fetch tetap AbortError", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            if (init?.signal?.aborted) {
+              reject((init.signal as AbortSignal).reason ?? new Error("aborted"));
+              return;
+            }
+            init?.signal?.addEventListener("abort", () => {
+              reject((init.signal as AbortSignal).reason ?? new Error("aborted"));
+            });
+          }),
+      ),
+    );
+    const external = new AbortController();
+    external.abort();
+    await expect(fetchJson("/api/x", { signal: external.signal })).rejects.toMatchObject({
+      name: "AbortError",
+    });
+  });
+
   it("mengembalikan JSON pada respons sukses", async () => {
     vi.stubGlobal(
       "fetch",

@@ -75,7 +75,7 @@ export function RouterUsageWidget() {
       </div>
 
       {usage.updatedAt && (
-        <p className="text-[10px] text-muted-foreground/70">
+        <p className="text-[10px] text-muted-foreground">
           {t("routerUsageUpdated")}{" "}
           {new Date(usage.updatedAt).toLocaleDateString("en-US", {
             month: "short",

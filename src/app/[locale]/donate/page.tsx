@@ -26,7 +26,7 @@ const PLATFORMS = (trakteer: string | null, kofi: string | null) => [
   {
     key: "trakteer",
     name: "Trakteer",
-    descKey: "saweriaDesc" as const,
+    descKey: "trakteerDesc" as const,
     url: trakteer,
     logo: "/icons/trakteer.svg",
     color: "bg-card border-border hover:border-red-500/30",

@@ -2,10 +2,16 @@ package handlers
 
 import (
 	"bytes"
+	"compress/gzip"
+	"context"
 	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"ekiportfolio/backend/internal/blog"
@@ -92,3 +98,135 @@ published: false
 ---
 Draft.
 `
+
+// ---------------------------------------------------------------------
+// wrap-up wave-6: gzip panic paths, default no-store mux, neg-cache
+// ---------------------------------------------------------------------
+
+func brokenGzipWriter(rec *httptest.ResponseRecorder) (*statusRecorder, *gzipResponseWriter) {
+	sr := &statusRecorder{ResponseWriter: rec, status: 200}
+	return sr, &gzipResponseWriter{ResponseWriter: sr, gz: gzip.NewWriter(sr)}
+}
+
+// Panic SETELAH gzip ter-decide (≥500B terkirim): transport harus tetap
+// valid — Discard menutup gzip dengan trailer, bukan memotong stream.
+func TestGzipPanicSetelahDecideStreamTetapValid(t *testing.T) {
+	rec := httptest.NewRecorder()
+	_, gzw := brokenGzipWriter(rec)
+	gzw.WriteHeader(200)
+	if _, err := gzw.Write(bytes.Repeat([]byte("a"), 600)); err != nil {
+		t.Fatal(err)
+	}
+	gzw.Discard() // jalur recover middleware
+	if err := gzw.Close(); err != nil {
+		t.Errorf("Close setelah Discard harus no-op, dapat %v", err)
+	}
+	gz, err := gzip.NewReader(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatalf("body bukan gzip valid: %v", err)
+	}
+	plain, err := io.ReadAll(gz)
+	if err != nil {
+		t.Fatalf("stream gzip terpotong (unexpected EOF): %v", err)
+	}
+	if len(plain) != 600 {
+		t.Errorf("isi ter-decode harus 600B, dapat %dB", len(plain))
+	}
+}
+
+// Panic SEBELUM decide (<500B masih di buffer): Discard membuang buffer
+// sehingga recover dapat menulis 500 JSON yang bersih.
+func TestGzipPanicSebelumDecide500Bersih(t *testing.T) {
+	rec := httptest.NewRecorder()
+	sr, gzw := brokenGzipWriter(rec)
+	gzw.WriteHeader(200)
+	_, _ = gzw.Write([]byte("buffer-panic"))
+	gzw.Discard()
+	writeBytes(sr, 500, []byte(`{"error":true}`), noStore)
+	_ = gzw.Close() // deferred Close middleware tidak boleh me-flush sisa
+	if rec.Code != 500 {
+		t.Errorf("harus 500, dapat %d", rec.Code)
+	}
+	if got := rec.Body.String(); got != `{"error":true}` {
+		t.Errorf("body harus persis 500 JSON tanpa sisa buffer, dapat %q", got)
+	}
+	if ce := rec.Header().Get("Content-Encoding"); ce != "" {
+		t.Errorf("tidak boleh gzip, dapat %q", ce)
+	}
+}
+
+// 404/405 default mux Go tidak memasang Cache-Control sendiri — middleware
+// harus memberi no-store agar tidak heuristically cacheable.
+func TestMuxDefault404Dan405NoStore(t *testing.T) {
+	srv := newTestServer(t, config.Config{})
+	rec := do(t, srv, http.MethodGet, "/api/tidak-ada-xyz", nil, nil)
+	if rec.Code != 404 {
+		t.Fatalf("harus 404, dapat %d", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("404 mux harus no-store, dapat %q", cc)
+	}
+	rec = do(t, srv, http.MethodPost, "/api/spotify", nil, nil)
+	if rec.Code != 405 {
+		t.Fatalf("harus 405, dapat %d", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("405 mux harus no-store, dapat %q", cc)
+	}
+}
+
+// writeJSON default: /healthz tanpa header eksplisit harus no-store.
+func TestHealthzNoStore(t *testing.T) {
+	srv := newTestServer(t, config.Config{})
+	rec := do(t, srv, http.MethodGet, "/healthz", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("healthz harus 200, dapat %d", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("healthz harus no-store, dapat %q", cc)
+	}
+}
+
+// Error follower-cancel (ctx.Err() bare dari cache.Fetch) tidak boleh
+// menandai neg-cache; error upstream yang membungkus timeout boleh.
+func TestMarkNegPisahkanFollowerCancelDariUpstream(t *testing.T) {
+	srv := newTestServer(t, config.Config{})
+	srv.markNeg("x:cancel", context.Canceled)
+	if srv.negHit(context.Background(), "x:cancel") {
+		t.Error("follower Canceled tidak boleh menandai neg-cache")
+	}
+	srv.markNeg("x:deadline", context.DeadlineExceeded)
+	if srv.negHit(context.Background(), "x:deadline") {
+		t.Error("follower DeadlineExceeded tidak boleh menandai neg-cache")
+	}
+	srv.markNeg("x:upstream", fmt.Errorf("GET http://up: context deadline exceeded"))
+	if !srv.negHit(context.Background(), "x:upstream") {
+		t.Error("error upstream harus menandai neg-cache")
+	}
+}
+
+// Neg-cache widget: request kedua saat upstream mati tidak menembak
+// upstream lagi (hit-count tetap 1), langsung menyajikan fallback.
+func TestNegCacheDevtoHitCount(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(500)
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{DevToUsername: "neiaaki"})
+	srv.devToBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/devto", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("fallback devto harus 200, dapat %d", rec.Code)
+	}
+	rec = do(t, srv, http.MethodGet, "/api/devto", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("request kedua (neg-cache) harus 200 fallback, dapat %d", rec.Code)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Errorf("upstream harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
+	}
+}

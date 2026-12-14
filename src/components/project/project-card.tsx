@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { Globe, Code2 } from "lucide-react";
 import type { Project } from "@/types/database";
@@ -41,13 +41,10 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
 
   return (
     <div className="group card-glow flex h-full flex-col rounded-2xl border border-border/40 bg-card overflow-hidden relative">
-      {/* Thumbnail */}
-      <a
-        href={project.source_url ?? "#"}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block"
-      >
+      {/* Thumbnail → halaman detail internal (bukan repo eksternal):
+          kartu adalah satu-satunya jalur discovery menuju /project/[slug]
+          selain sitemap — link internal membuat struktur situs utuh. */}
+      <Link href={`/project/${project.slug}`} className="block">
         <div className="relative aspect-video bg-muted/50 overflow-hidden">
           {project.thumbnail_url ? (
             <Image
@@ -63,18 +60,20 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
             </div>
           )}
         </div>
-      </a>
+      </Link>
 
       {/* Content */}
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <a
-          href={project.source_url ?? "#"}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1"
-        >
-          {project.title}
-        </a>
+        {/* Judul kartu adalah heading halaman list (h2) dan tautan internal
+            ke detail — sebelumnya <a> eksternal polos tanpa heading. */}
+        <h2>
+          <Link
+            href={`/project/${project.slug}`}
+            className="font-semibold text-foreground hover:text-primary transition-colors line-clamp-1"
+          >
+            {project.title}
+          </Link>
+        </h2>
 
         <p className="text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3 leading-relaxed flex-1">
           {locale === "en" && project.description_en ? project.description_en : project.description}

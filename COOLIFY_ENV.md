@@ -54,13 +54,17 @@ Tidak ada variable baru yang wajib diisi di Coolify UI:
 - Rollback ke backend TypeScript lama: set `BACKEND_API_URL` menjadi **string
   kosong** di UI Coolify, lalu **rebuild + redeploy** service `web` (rewrite
   dibake saat build — restart saja tidak cukup). Tanpa perubahan kode.
+  ⚠️ Skenario rollback paling umum adalah `api` yang crash — dan `web` punya
+  `depends_on: service_healthy` ke `api`, jadi web ikut tidak start. Dalam
+  keadaan darurat itu, hentikan sementara service `api` (atau longgarkan
+  `depends_on` di `docker-compose.yml`) sebelum redeploy rollback.
 - Panduan lengkap: `backend/README.md`.
 - `TRUSTED_PROXY_CIDRS` (opsional, default compose `172.16.0.0/12`): CIDR proxy
   yang header `X-Forwarded-For`-nya dihormati rate-limit Go. Kosongkan hanya
   bila request publik langsung menyentuh service `api`.
 - **Kebutuhan VPS minimum:** build mengeksekusi `next build` di mesin yang sama —
   siapkan **RAM 2 GB bebas (disarankan 4 GB) + swap 2 GB**, disk ±5 GB bebas
-  (image web ±950MB + cache build). Limit runtime di compose: web 1G, api 256M
+  (image web ±210MB standalone + cache build). Limit runtime di compose: web 1G, api 256M
   (belum termasuk Coolify/Traefik di host yang sama).
 
 ## Catatan

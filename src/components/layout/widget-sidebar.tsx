@@ -27,7 +27,10 @@ export function WidgetSidebar() {
   return (
     <aside aria-label={tWidgets("widgets")} className="flex h-full w-full flex-col gap-3 p-4 overflow-y-auto scrollbar-hide">
       {!show && (
-        <div aria-hidden="true" className="flex flex-col gap-3">
+        // data-widget-skeletons: disembunyikan oleh <noscript> di layout.tsx
+        // — tanpa JS skeleton tidak akan pernah ter-flip ke widget dan
+        // terlihat seperti loading rusak abadi; kolom kosong lebih jujur.
+        <div data-widget-skeletons="" aria-hidden="true" className="flex flex-col gap-3">
           <Skeleton className="h-28 w-full rounded-xl" />
           <Skeleton className="h-28 w-full rounded-xl" />
           <Skeleton className="h-20 w-full rounded-xl" />

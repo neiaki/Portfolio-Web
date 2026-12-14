@@ -91,7 +91,7 @@ const RELEASES: Release[] = [
       { type: "feat",    text: "Experience section redesign — vertical timeline, pulsing dot, duration badge, collapsible highlights" },
       { type: "feat",    text: "Skills section redesign — 3-row marquee dengan brand icons + expandable category grid" },
       { type: "feat",    text: "WakaTime tracking di bash, zsh, dan Obsidian" },
-      { type: "feat",    text: "WakaTime language breakdown widget di sidebar kanan" },
+      { type: "feat",    text: "WakaTime language breakdown widget di sidebar kanan (saat itu; kini di halaman utama)" },
       { type: "feat",    text: "Blog view counter per post (Supabase optional, hidden jika tidak dikonfigurasi)" },
       { type: "feat",    text: "Custom favicon — SVG monogram 'N' dengan warna Catppuccin" },
       { type: "feat",    text: "PWA icons (icon-192 + icon-512) untuk installable web app" },
@@ -158,7 +158,7 @@ const RELEASES: Release[] = [
     version: "2026.02",
     date: "Feb 2026",
     changes: [
-      { type: "feat",    text: "Widget sidebar: Weather, Spotify, Duolingo, WakaTime, MonkeyType" },
+      { type: "feat",    text: "Widget sidebar: Weather, Spotify, Duolingo, WakaTime, MonkeyType (Duolingo, WakaTime, MonkeyType kemudian pindah ke halaman utama)" },
       { type: "feat",    text: "GitHub projects API integration" },
       { type: "feat",    text: "3-column layout (nav | content | widgets)" },
       { type: "improve", text: "Tailwind v4 CSS-first config + OKLCH color system" },

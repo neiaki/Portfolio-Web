@@ -21,6 +21,14 @@ interface BrilliantData {
 
 
 function CourseProgress({ course }: { course: BrilliantCourse }) {
+  // Animasi tumbuh nyata dari 0% — tanpa state ini transition-[width]
+  // tidak pernah berjalan karena mount langsung dengan width final.
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setGrown(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-background px-3 py-2.5 shadow-sm">
       <div className="flex items-center justify-between gap-3 text-xs">
@@ -37,7 +45,7 @@ function CourseProgress({ course }: { course: BrilliantCourse }) {
       >
         <div
           className="h-full rounded-full bg-primary transition-[width] duration-700"
-          style={{ width: `${course.progress}%` }}
+          style={{ width: grown ? `${course.progress}%` : "0%" }}
         />
       </div>
     </div>
@@ -85,7 +93,7 @@ export default function BrilliantProgress() {
   const lessons = useCountUp(data?.lessonsCompleted ?? 0, 1200, animStarted && !!data);
 
   return (
-    <section ref={sectionRef} className="flex flex-col gap-4 animate-in fade-in duration-200">
+    <section ref={sectionRef} className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <span className="flex h-5 w-5 items-center justify-center rounded bg-primary/15 text-primary">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -97,13 +105,18 @@ export default function BrilliantProgress() {
         {loading ? (
           <>
             <SkeletonStatGrid cols={3} count={3} />
+            {/* 4 skeleton kursus (≈2 baris desktop) agar tinggi container
+                mendekati konten final — 2 skeleton membuat container
+                menyusut/membesar jauh saat data tiba. */}
             <div className="grid gap-2 sm:grid-cols-2">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
               <Skeleton className="h-14 w-full" />
               <Skeleton className="h-14 w-full" />
             </div>
           </>
         ) : data ? (
-          <>
+          <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="flex flex-col gap-1 rounded-lg border border-border bg-background p-2.5 shadow-sm sm:p-3">
                 <Flame className="h-5 w-5 text-muted-foreground" />
@@ -129,9 +142,9 @@ export default function BrilliantProgress() {
                 ))}
               </div>
             )}
-          </>
+          </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{t("brilliantUnavailable")}</p>
+          <p className="text-sm text-muted-foreground animate-in fade-in duration-200">{t("brilliantUnavailable")}</p>
         )}
       </div>
     </section>

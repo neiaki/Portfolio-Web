@@ -67,7 +67,7 @@ export function DuolingoProgress() {
   const courseCount = useCountUp(data?.courses.length ?? 0, 1200, animStarted && !!data);
 
   return (
-    <section ref={sectionRef} className="flex flex-col gap-4 animate-in fade-in duration-200">
+    <section ref={sectionRef} className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="https://cdn.simpleicons.org/duolingo/58cc02" className="h-5 w-5" alt="Duolingo" loading="lazy" decoding="async" />
@@ -83,7 +83,7 @@ export function DuolingoProgress() {
             </div>
           </>
         ) : data ? (
-          <>
+          <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             {/* Stat cards */}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               <div className="rounded-lg border border-border bg-background p-2.5 sm:p-3 flex flex-col gap-1 shadow-sm">
@@ -109,9 +109,9 @@ export function DuolingoProgress() {
                 <CourseRow key={course.lang} course={course} animStarted={animStarted} />
               ))}
             </div>
-          </>
+          </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{t("duolingoUnavailable")}</p>
+          <p className="text-sm text-muted-foreground animate-in fade-in duration-200">{t("duolingoUnavailable")}</p>
         )}
       </div>
     </section>

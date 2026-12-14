@@ -110,7 +110,7 @@ export function MonkeyTypeWidget() {
   }, []);
 
   return (
-    <section ref={sectionRef} className="flex flex-col gap-4 animate-in fade-in duration-200">
+    <section ref={sectionRef} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Keyboard className="h-4 w-4 text-primary" />
@@ -131,7 +131,7 @@ export function MonkeyTypeWidget() {
             </div>
           </>
         ) : data ? (
-          <>
+          <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <StatCard icon={Zap}      numericValue={data.bestWpm}         suffix=""  label="Best WPM"          sub={`Avg: ${data.avgWpm} WPM`}              color="text-primary"          started={animStarted} />
               <StatCard icon={Target}   numericValue={data.bestAcc}          suffix="%" label="Best Accuracy"     sub={`Consistency: ${data.bestConsistency}%`} color="text-primary"          started={animStarted} />
@@ -185,9 +185,9 @@ export function MonkeyTypeWidget() {
                 </div>
               </div>
             )}
-          </>
+          </div>
         ) : (
-          <p className="text-sm text-muted-foreground">{t("monkeytypeUnavailable")}</p>
+          <p className="text-sm text-muted-foreground animate-in fade-in duration-200">{t("monkeytypeUnavailable")}</p>
         )}
       </div>
     </section>

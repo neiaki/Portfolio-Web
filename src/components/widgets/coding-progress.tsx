@@ -37,13 +37,16 @@ function StatCard({ label, children }: { label: string; children: React.ReactNod
 
 
 function ProgressRow({ name, percent, animStarted }: { name: string; percent: number; animStarted: boolean }) {
+  // Bar mengikuti angka rAF apa adanya — TANPA transition-[width]:
+  // transition 500ms yang di-re-target tiap frame membuat bar tertinggal
+  // di belakang angka % dan masih mengejar setelah angka berhenti.
   const animated = useCountUp(percent, 1200, animStarted);
   return (
     <div className="flex items-center gap-2">
       <span className="w-28 text-xs text-foreground truncate shrink-0">{name}</span>
       <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
         <div
-          className="h-full rounded-full bg-primary/70 transition-[width] duration-500"
+          className="h-full rounded-full bg-primary/70"
           style={{ width: `${animated}%` }}
         />
       </div>
@@ -148,7 +151,7 @@ export function CodingProgress() {
   }, [t]);
 
   return (
-    <section ref={sectionRef} className="flex flex-col gap-4 animate-in fade-in duration-200">
+    <section ref={sectionRef} className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <Code2 className="h-4 w-4 text-primary" />
         <h2 className="text-xl font-bold text-foreground">{t("codingProgressTitle")}</h2>
@@ -156,11 +159,11 @@ export function CodingProgress() {
 
       <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
         {wakaFailed && !waka ? (
-          <p role="status" className="py-8 text-center text-sm text-muted-foreground">
+          <p role="status" className="py-8 text-center text-sm text-muted-foreground animate-in fade-in duration-200">
             {t("wakaUnavailable")}
           </p>
         ) : waka ? (
-          <>
+          <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <StatCard label={t("wakaStart")}>{waka.start}</StatCard>
               <StatCard label={t("wakaEnd")}>{waka.end}</StatCard>
@@ -186,7 +189,7 @@ export function CodingProgress() {
                 ))}
               </div>
             </div>
-          </>
+          </div>
         ) : (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -196,7 +199,7 @@ export function CodingProgress() {
         )}
 
         {ghStats && (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 animate-in fade-in duration-200">
             {[
               { labelKey: "ghTotal",    value: ghTotal.toLocaleString(), suffix: undefined },
               { labelKey: "ghThisWeek", value: String(ghThisWeek),       suffix: undefined },

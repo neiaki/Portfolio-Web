@@ -78,6 +78,17 @@ export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCSP(nonce);
 
+  // Path data/metadata (.json/.txt/.xml/.webmanifest/.map — /feed.xml,
+  // /robots.txt, /sitemap.xml, /manifest.webmanifest, dan probe 404
+  // berekstensi itu) tetap dilindungi CSP, tapi TIDAK melewati intl
+  // middleware: route-route itu tinggal di luar [locale] dan rewrite
+  // locale hanya akan membuatnya 404.
+  if (/\.(?:xml|txt|json|webmanifest|map)$/.test(request.nextUrl.pathname)) {
+    const response = NextResponse.next();
+    response.headers.set("Content-Security-Policy", csp);
+    return response;
+  }
+
   // Jalankan intl middleware untuk handle locale redirect dan cookie
   const intlResponse = intlMiddleware(request);
 
@@ -109,7 +120,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Kecualikan HANYA ekstensi file statis di akhir path — sebelumnya titik
-  // di mana pun (mis. /blog/foo.mdx) membebaskan path dari CSP sama sekali.
-  matcher: ["/((?!api|_next|_vercel|.*\\.(?:js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm|xml|txt|map|json|webmanifest)$).*)"],
+  // Kecualikan HANYA ekstensi file statis biner di akhir path — sebelumnya
+  // titik di mana pun (mis. /blog/foo.mdx) membebaskan path dari CSP.
+  // xml/txt/json/webmanifest SENGAJA tidak dikecualikan lagi: path itu kini
+  // masuk proxy dan hanya menerima header CSP (tanpa intl) — lihat proxy().
+  matcher: ["/((?!api|_next|_vercel|.*\\.(?:js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)"],
 };

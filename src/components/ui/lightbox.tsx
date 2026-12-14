@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
@@ -13,20 +13,37 @@ interface LightboxProps {
 export function Lightbox({ images, alt }: LightboxProps) {
   const t = useTranslations("common");
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [idx, setIdx] = useState(0);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
   useFocusTrap(open, overlayRef);
+
+  // Tutup dengan fade-out 150ms dulu (sebelumnya unmount seketika = cut
+  // kasar; pola entry-only tertinggal dari Dialog/LoadingScreen repo ini).
+  const requestClose = useCallback(() => {
+    setClosing((c) => {
+      if (c) return c;
+      closeTimer.current = window.setTimeout(() => {
+        setOpen(false);
+        setClosing(false);
+      }, 150);
+      return true;
+    });
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") requestClose();
       if (e.key === "ArrowRight") setIdx((i) => (i + 1) % images.length);
       if (e.key === "ArrowLeft") setIdx((i) => (i - 1 + images.length) % images.length);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, images.length]);
+  }, [open, images.length, requestClose]);
 
   return (
     <>
@@ -60,12 +77,12 @@ export function Lightbox({ images, alt }: LightboxProps) {
           role="dialog"
           aria-modal="true"
           aria-label={alt}
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/90 backdrop-blur-sm animate-in fade-in-0 duration-150"
-          onClick={() => setOpen(false)}
+          className={`fixed inset-0 z-[9999] flex items-center justify-center bg-background/90 backdrop-blur-sm duration-150 ${closing ? "animate-out fade-out-0" : "animate-in fade-in-0"}`}
+          onClick={requestClose}
         >
           {/* Close */}
           <button
-            onClick={() => setOpen(false)}
+            onClick={requestClose}
             aria-label={t("close")}
             className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground hover:text-foreground transition-colors"
           >

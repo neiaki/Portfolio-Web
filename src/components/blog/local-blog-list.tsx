@@ -39,6 +39,10 @@ export function LocalBlogList({ locale }: LocalBlogListProps) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Reset di awal effect (konsisten blog-list): percobaan baru selalu
+    // mulai dari skeleton, bukan dari status gagal percobaan lalu.
+    setFailed(false);
+    setLoading(true);
     const controller = new AbortController();
     fetchJson<PostMeta[]>("/api/posts", { signal: controller.signal })
       .then((d) => setPosts(Array.isArray(d) ? d : []))

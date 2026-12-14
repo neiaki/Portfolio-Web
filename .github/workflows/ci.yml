@@ -26,6 +26,18 @@ jobs:
           docker build -f backend/Dockerfile -t ekiportfolio-api:ci .
           NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy FMP_API_KEY=dummy WEB3FORMS_ACCESS_KEY=dummy docker compose config -q
 
+      - name: Smoke-run image backend (Docker)
+        run: |
+          cleanup() { docker rm -f eki-api-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          docker run -d --name eki-api-ci -p 18080:8080 ekiportfolio-api:ci
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -sf --max-time 5 http://127.0.0.1:18080/healthz >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then echo "api tidak siap — log:"; docker logs eki-api-ci 2>&1 | tail -n 30; exit 1; fi
+
   verify:
     runs-on: ubuntu-latest
     steps:
@@ -52,7 +64,24 @@ jobs:
           BACKEND_API_URL: "http://api:8080"
 
       - name: Build image web (Docker)
-        run: docker build -t ekiportfolio-web:ci .
+        # Build-arg produksi WAJIB sama dengan jalur deploy: tanpa ini CI
+        # menguji image dengan rewrite mati (route TS yang melayani).
+        run: docker build --build-arg BACKEND_API_URL=http://api:8080 -t ekiportfolio-web:ci .
+
+      - name: Smoke-run image web+api (Docker)
+        run: |
+          cleanup() { docker rm -f eki-web-ci api >/dev/null 2>&1 || true; docker network rm eki-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          docker build -f backend/Dockerfile -t ekiportfolio-api:ci .
+          docker network create eki-ci
+          docker run -d --name api --network eki-ci ekiportfolio-api:ci
+          docker run -d --name eki-web-ci --network eki-ci -p 13000:3000 ekiportfolio-web:ci
+          ready=0
+          for i in $(seq 1 30); do
+            if curl -sf --max-time 10 http://127.0.0.1:13000/ >/dev/null && curl -sf --max-time 10 http://127.0.0.1:13000/api/posts >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          if [ "$ready" != "1" ]; then echo "web/api tidak siap — log web:"; docker logs eki-web-ci 2>&1 | tail -n 30; echo "log api:"; docker logs api 2>&1 | tail -n 30; exit 1; fi
 
   parity:
     runs-on: ubuntu-latest

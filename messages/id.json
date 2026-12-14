@@ -8,7 +8,8 @@
     "changelog": "Changelog",
     "search": "Cari…",
     "darkMode": "Mode Gelap",
-    "language": "Bahasa: Indonesia — ganti ke English",
+    "language": "Bahasa",
+    "switchLanguage": "Ganti ke English",
     "theming": "Tampilan",
     "donate": "Donasi",
     "uses": "Uses",
@@ -121,7 +122,9 @@
     "noPosts": "Tidak ada postingan.",
     "backToBlog": "Kembali ke Blog",
     "minRead": "menit baca",
-    "publishedOn": "Diterbitkan pada"
+    "publishedOn": "Diterbitkan pada",
+    "tocLabel": "Daftar isi",
+    "copyCode": "Salin kode"
   },
   "tools": {
     "title": "Tools",
@@ -150,13 +153,14 @@
     "pauseAnimation": "Jeda animasi",
     "resumeAnimation": "Lanjutkan animasi",
     "linkCopied": "Tautan tersalin",
-    "keyboardShortcuts": "Shortcut keyboard"
+    "keyboardShortcuts": "Shortcut keyboard",
+    "scrollToTop": "Kembali ke atas"
   },
   "donate": {
     "title": "Dukung Karya Saya",
     "subtitle": "Jika kamu menikmati karya saya, pertimbangkan untuk mentraktir saya kopi!",
     "donate": "Donasi",
-    "saweriaDesc": "Untuk supporter Indonesia — IDR via QRIS, GoPay, OVO, transfer bank",
+    "trakteerDesc": "Untuk supporter Indonesia — IDR via QRIS, GoPay, OVO, transfer bank",
     "kofiDesc": "Untuk supporter internasional — USD via kartu kredit atau PayPal",
     "whyTitle": "Apa yang didukung donasimu",
     "reason1": "Biaya hosting & domain",

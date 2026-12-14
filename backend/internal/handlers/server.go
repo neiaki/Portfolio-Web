@@ -154,7 +154,11 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 
 		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-		if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+		// HSTS hanya bila koneksi ini sendiri TLS. X-Forwarded-Proto dari
+		// header bisa dipalsukan pengunjung origin-langsung (Go hanya di
+		// jaringan internal Docker, TLS publik diterminasi proxy depan —
+		// HSTS untuk browser publik dipasang Next.js di tepi luar).
+		if r.TLS != nil {
 			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 		}
 
@@ -243,6 +247,14 @@ type statusRecorder struct {
 }
 
 func (r *statusRecorder) WriteHeader(code int) {
+	// Default no-store untuk respons yang tidak memasang Cache-Control
+	// sendiri (404/405 default mux Go, dsb.) — tanpa header, respons
+	// semacam itu heuristically cacheable oleh shared cache. Handler yang
+	// memang memasang header publik sudah menaruhnya di map sebelum
+	// WriteHeader, jadi tidak tertimpa.
+	if r.Header().Get("Cache-Control") == "" {
+		r.Header().Set("Cache-Control", "no-store")
+	}
 	r.status = code
 	r.wrote = true
 	r.ResponseWriter.WriteHeader(code)
@@ -260,12 +272,22 @@ type gzipResponseWriter struct {
 	gzipped     bool
 	wroteHeader bool
 	discarded   bool
+	closed      bool
 }
 
-// Discard membuang buffer yang belum ter-diside (dipakai jalur panic).
+// Discard membuang buffer yang belum ter-decide (dipakai jalur panic).
+// Bila keputusan gzip SUDAH ter-commit (mulai menulis ≥500B: header status
+// dan header gzip terlanjur terkirim ke client), status tidak bisa lagi
+// diubah menjadi 500 — Discard menutup stream gzip dengan benar (trailer
+// ditulis) sehingga client menerima body gzip yang VALID walau JSON-nya
+// terpotong, bukan "unexpected EOF" di level transport.
 func (g *gzipResponseWriter) Discard() {
 	g.discarded = true
 	g.buf = nil
+	if g.decided && g.gzipped && !g.closed {
+		g.closed = true
+		_ = g.gz.Close()
+	}
 }
 
 func (g *gzipResponseWriter) decide() {
@@ -326,6 +348,10 @@ func (g *gzipResponseWriter) Close() error {
 		g.decide()
 	}
 	if g.gzipped {
+		if g.closed {
+			return nil
+		}
+		g.closed = true
 		return g.gz.Close()
 	}
 	return nil
@@ -333,6 +359,11 @@ func (g *gzipResponseWriter) Close() error {
 
 func (r *statusRecorder) Write(b []byte) (int, error) {
 	if !r.wrote {
+		// Write pertama tanpa WriteHeader eksplisit = 200 implisit;
+		// beri default no-store yang sama sebelum header terkirim.
+		if r.Header().Get("Cache-Control") == "" {
+			r.Header().Set("Cache-Control", "no-store")
+		}
 		r.wrote = true
 	}
 	return r.ResponseWriter.Write(b)
@@ -462,6 +493,27 @@ func (s *Server) getJSON(ctx context.Context, url string, headers map[string]str
 // "jangan cache hasil ini" (handler lalu menulis fallback-nya sendiri).
 func (s *Server) cached(ctx context.Context, key string, ttl time.Duration, fn func(context.Context) ([]byte, error)) ([]byte, error) {
 	return s.cache.Fetch(ctx, key, ttl, fn)
+}
+
+// negHit memeriksa negative-cache 30 dtk untuk key: upstream baru saja
+// gagal, jadi handler langsung menyajikan fallback-nya tanpa membayar
+// timeout upstream lagi di setiap request selama jendela ini.
+func (s *Server) negHit(ctx context.Context, key string) bool {
+	_, ok := s.cache.Get(ctx, key+":neg")
+	return ok
+}
+
+// markNeg menandai kegagalan upstream selama 30 dtk. Error yang BARE
+// context.Canceled/DeadlineExceeded berasal dari ctx milik follower yang
+// berhenti menunggu (cache.Fetch mengembalikan ctx.Err() apa adanya) —
+// itu bukan kegagalan upstream, jadi tidak boleh mengunci fallback —
+// apalagi menimpa cache sukses. Error upstream yang membungkus timeout
+// (mis. "GET …: context deadline exceeded") tetap menandai neg.
+func (s *Server) markNeg(key string, err error) {
+	if err == context.Canceled || err == context.DeadlineExceeded {
+		return
+	}
+	s.cache.SetMemory(key+":neg", []byte("1"), 30*time.Second)
 }
 
 func is2xx(status int) bool { return status >= 200 && status < 300 }

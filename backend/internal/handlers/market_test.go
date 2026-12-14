@@ -57,6 +57,19 @@ func TestFetchQuoteHitunganDanNamaBersih(t *testing.T) {
 	}
 }
 
+func TestFetchQuoteHargaNegatifDitolak(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"chart":{"result":[{"meta":{"regularMarketPrice":-5,"currency":"USD","symbol":"AAPL"},"indicators":{"quote":[{"close":[100,110]}]}}],"error":null}}`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.yahooBase = mock.URL
+	if q := srv.fetchQuote(context.Background(), "AAPL", "Apple", false); q != nil {
+		t.Errorf("harga negatif tidak boleh menjadi Quote valid: %+v", *q)
+	}
+}
+
 func TestMarketUSEndpointLogo(t *testing.T) {
 	mock := yahooMock(t)
 	defer mock.Close()

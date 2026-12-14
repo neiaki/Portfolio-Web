@@ -100,7 +100,7 @@ export function SpotifyWidget() {
           <img src={data.albumArt} alt={data.album} className="h-full w-full object-cover" loading="lazy" decoding="async" />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
-            <Music2 className="h-5 w-5 text-muted-foreground/40" />
+            <Music2 className="h-5 w-5 text-muted-foreground" />
           </div>
         )}
       </div>
@@ -128,7 +128,7 @@ export function SpotifyWidget() {
 
         {/* Status label + progress */}
         <div className="flex items-center gap-2 mt-0.5">
-          <span className={cn("text-[10px] font-medium", data?.isPlaying ? "text-green-500" : "text-muted-foreground/80")}>
+          <span className={cn("text-[10px] font-medium", data?.isPlaying ? "text-green-500" : "text-muted-foreground")}>
             {data?.isPlaying ? "Now Playing" : data?.title ? "Recently Played" : "Not listening"}
           </span>
         </div>
@@ -142,7 +142,7 @@ export function SpotifyWidget() {
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <div className="flex justify-between text-[9px] text-muted-foreground/80 tabular-nums">
+            <div className="flex justify-between text-[9px] text-muted-foreground tabular-nums">
               <span>{fmt(elapsed)}</span>
               <span>{fmt(total)}</span>
             </div>

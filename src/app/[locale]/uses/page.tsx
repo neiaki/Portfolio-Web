@@ -77,7 +77,7 @@ export default async function UsesPage({ params }: Props) {
           <hr />
 
           {/* Hardware */}
-          <h2>{id ? "Hardware" : "Hardware"}</h2>
+          <h2>Hardware</h2>
           <ul>
             <li>
               {id ? (

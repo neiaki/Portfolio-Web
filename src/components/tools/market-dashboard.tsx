@@ -172,12 +172,12 @@ function Row({
     <div className="flex items-center gap-3 px-4 py-2.5">
       {rank != null && (
         <span
-          className={`flex shrink-0 flex-col items-center leading-tight text-muted-foreground/80 ${
+          className={`flex shrink-0 flex-col items-center leading-tight text-muted-foreground ${
             subRank != null ? "w-8" : "w-4"
           }`}
         >
           <span className="text-[11px]">{rank}</span>
-          {subRank != null && <span className="text-[11px] text-muted-foreground/45">#{subRank}</span>}
+          {subRank != null && <span className="text-[11px] text-muted-foreground">#{subRank}</span>}
         </span>
       )}
       <RowIcon img={img} iconEl={iconEl} symbol={symbol} name={name} />
@@ -185,7 +185,7 @@ function Row({
         <p className="truncate text-sm font-medium text-foreground">{name}</p>
         <p className="text-[11px] uppercase text-muted-foreground">
           {symbol}
-          {mcap && <span className="normal-case text-muted-foreground/70"> · {mcap}</span>}
+          {mcap && <span className="normal-case text-muted-foreground"> · {mcap}</span>}
         </p>
       </div>
       {spark && spark.length > 1 && <Sparkline data={spark} positive={change7d >= 0} className="hidden shrink-0 sm:block" />}
@@ -324,9 +324,12 @@ function TabCard({
       >
         <Icon className="h-4 w-4" />
       </div>
-      <div className="min-w-0">
-        <p className={`text-sm font-semibold ${active ? "text-foreground" : "text-foreground"}`}>{title}</p>
-        <p className="truncate text-[11px] text-muted-foreground">{desc}</p>
+      <div className="min-w-0 flex-1">
+        {/* Judul terkunci 1 baris agar tinggi kedua baris tab mobile sama;
+            sublabel disembunyikan di <sm — di kolom sempit isinya selalu
+            terpotong ellipsis dan tak terbaca. */}
+        <p className={`truncate text-sm font-semibold ${active ? "text-foreground" : "text-foreground"}`}>{title}</p>
+        <p className="hidden truncate text-[11px] text-muted-foreground sm:block">{desc}</p>
       </div>
     </button>
   );
@@ -419,13 +422,19 @@ export function MarketDashboard({ locale }: { locale: string }) {
     let active = true;
     // Muat tab aktif dulu, lalu sisanya di latar belakang.
     void (async () => {
-      const activeKeys = TAB_KEYS[tabRef.current];
+      const initialTab = tabRef.current;
+      const activeKeys = TAB_KEYS[initialTab];
       const rest = ALL_KEYS.filter((k) => !activeKeys.includes(k));
-      // Semua endpoint mulai bersamaan (dedupe inflight); loading hanya
-      // menunggu tab aktif selesai, sisanya mengisi saat tiba.
+      // Semua endpoint mulai bersamaan (dedupe inflight), fetch tab aktif
+      // diinisiasi PERTAMA agar di HTTP/1.1 tidak antre di belakang rest;
+      // loading hanya menunggu tab aktif selesai, sisanya mengisi saat tiba.
+      const activePromise = loadKeys(activeKeys);
       const restPromise = loadKeys(rest);
-      await loadKeys(activeKeys);
-      if (active) setLoading(false);
+      await activePromise;
+      // Guard tabRef: bila user sudah pindah tab sebelum load awal selesai,
+      // tab-baru yang kini mengatur loading-nya sendiri (tab-effect) —
+      // jangan matikan loading tab baru dari jalur mount ini.
+      if (active && tabRef.current === initialTab) setLoading(false);
       void restPromise;
     })();
     // Skip refresh saat tab di background; refetch begitu tab terlihat lagi.

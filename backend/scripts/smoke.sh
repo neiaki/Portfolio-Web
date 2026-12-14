@@ -22,6 +22,21 @@ check() {
   fi
 }
 
+# Varian dengan beberapa status yang sah (upstream/config-dependent):
+# route harus ADA (bukan 404) dengan salah satu status ini.
+check_any() {
+  local path="$1"; shift
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 "$BASE_URL$path")
+  for expect in "$@"; do
+    if [ "$code" = "$expect" ]; then
+      echo "OK   GET $path → $code"
+      return
+    fi
+  done
+  echo "FAIL GET $path → $code (harap salah satu: $*)"; fail=1
+}
+
 check 200 GET /healthz
 check 200 GET /api/posts
 check 200 GET /api/now-reading
@@ -34,6 +49,12 @@ check 200 GET /api/medium
 check 200 GET /api/spotify
 check 200 GET /api/wakatime
 check 200 GET /api/router-usage
+# Config/upstream-dependent: brilliant 503 bila BRILLIANT_* kosong;
+# duolingo/monkeytype 500 {error:true} bila upstream gagal; weather 503.
+check_any /api/brilliant 200 503
+check_any /api/duolingo 200 500
+check_any /api/monkeytype 200 500
+check_any /api/weather 200 503
 check 200 GET /api/market/us
 check 200 GET /api/market/id
 check 200 GET /api/market/global

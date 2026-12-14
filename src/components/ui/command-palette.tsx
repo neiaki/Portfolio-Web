@@ -38,6 +38,9 @@ export function CommandPalette() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [posts, setPosts] = useState<PostMeta[]>([]);
   const loaded = useRef({ gh: false, posts: false });
+  // Guard inflight: tutup-buka cepat saat fetch pertama masih berjalan
+  // tidak menembak request kedua untuk sumber yang sama.
+  const inflight = useRef({ gh: false, posts: false });
   const router = useRouter();
   const pathname = usePathname();
   const { theme, mode, setTheme, toggleMode } = useTheme();
@@ -48,23 +51,27 @@ export function CommandPalette() {
   // Defer fetch sampai palette pertama kali dibuka — hindari request di setiap mount halaman.
   useEffect(() => {
     if (!open) return;
-    if (!loaded.current.gh) {
+    if (!loaded.current.gh && !inflight.current.gh) {
+      inflight.current.gh = true;
       fetch("/api/github", { signal: AbortSignal.timeout(10000) })
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
         })
         .then((d) => { loaded.current.gh = true; setProjects(d); })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { inflight.current.gh = false; });
     }
-    if (!loaded.current.posts) {
+    if (!loaded.current.posts && !inflight.current.posts) {
+      inflight.current.posts = true;
       fetch("/api/posts", { signal: AbortSignal.timeout(10000) })
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json();
         })
         .then((all: PostMeta[]) => { loaded.current.posts = true; setPosts(all.slice(0, 5)); })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => { inflight.current.posts = false; });
     }
   }, [open]);
 
@@ -201,7 +208,7 @@ export function CommandPalette() {
           <Command.Separator className="my-1 h-px bg-border" />
 
           {/* Themes */}
-          <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80">
+          <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             {t("themes")}
           </p>
           {(["dark", "light"] as const).map((themeMode, index) => (
@@ -209,7 +216,7 @@ export function CommandPalette() {
               {index > 0 && <Command.Separator className="mx-3 my-2 h-px bg-border/70" />}
               <Command.Group
                 heading={themeMode === "dark" ? t("darkThemes") : t("lightThemes")}
-                className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground/80"
+                className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-widest [&_[cmdk-group-heading]]:text-muted-foreground"
               >
                 {THEMES.filter((th) => th.mode === themeMode).map((th) => (
                   <Command.Item

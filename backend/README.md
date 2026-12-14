@@ -19,8 +19,10 @@ Route TypeScript lama di `src/app/api/**` **tidak dihapus** dan menjadi jalur fa
   Tidak ada paket eksternal yang perlu diunduh/diaudit/dirawat.
 - **1:1 compatible**: bentuk JSON, status code, header (`Cache-Control`),
   TTL cache, dan rate-limit meniru persis implementasi TypeScript sebelumnya.
-  Paritas ini terverifikasi manual dengan uji banding Go vs Next saat pengembangan
-  (bukan test otomatis di CI — script parity deterministik adalah pekerjaan fase berikutnya).
+  Paritas dijaga script deterministik `backend/scripts/parity.py` di job CI
+  `parity` (5 endpoint deterministik: posts, now-reading, profile, brilliant,
+  views-404); endpoint upstream-dependent lain terverifikasi lewat unit test
+  mock offline + smoke test status.
 
 ## Menjalankan secara lokal
 
@@ -191,6 +193,12 @@ docker compose up -d --build     # web :3000 (+ rewrite ke api:8080 internal)
    format langka (BOM, folded scalar, escape di quote); panjang string
    dihitung rune (Go) vs unit UTF-16 (JS) pada batas validasi; override env
    `DUOLINGO_USERNAME`/`MONKEYTYPE_USERNAME`/`WEATHER_LOCATION` hanya di Go.
+9. **Crypto global parsial**: bila satu field `global` CoinGecko hilang/null,
+   Go membalas `200` dengan `global: null` dan bagian lain utuh (all-or-nothing
+   per-field) — versi TS melempar `TypeError` dan membalas `503` total.
+   Perilaku Go dipertahankan karena frontend memang menangani `global: null`.
+10. **Trailing slash ganda**: `/api/posts//` di Go butuh dua hop redirect 308
+    (`TrimSuffix` sekali) sebelum sampai; versi TS/Next melayani langsung.
 
 Selain itu perilaku dipertahankan termasuk pesan error dan urutan validasi
 contact (413 → 415 → rate-limit → parse → field), karena frontend bergantung padanya.

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -116,6 +117,27 @@ func TestSpotifySedangDiputar(t *testing.T) {
 	}
 }
 
+// Cabang track TS selalu menyertakan kunci track — termasuk saat
+// title/artist upstream kosong. includeTrack menjaga itu di Go.
+func TestSpotifyKunciTrackSaatJudulKosong(t *testing.T) {
+	resp := spotifyResponse{IsPlaying: true, Configured: true, includeProgress: true, includeTrack: true}
+	body, err := resp.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(body, &m); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"title", "artist", "album", "albumArt", "songUrl"} {
+		v, ok := m[k]
+		if !ok {
+			t.Errorf("kunci %q hilang dari cabang track: %s", k, body)
+		}
+		_ = v
+	}
+}
+
 func TestSpotifyTerakhirDiputarDanTanpaEnv(t *testing.T) {
 	mock := spotifyMock(t, false)
 	defer mock.Close()
@@ -212,6 +234,24 @@ func TestWeatherParseAngkaString(t *testing.T) {
 	}
 }
 
+func TestWeatherWhitespaceDanRangeDitolak(t *testing.T) {
+	for name, body := range map[string]string{
+		"desc hanya whitespace":  `{"current_condition":[{"temp_C":"29","FeelsLikeC":"32","humidity":"78","weatherDesc":[{"value":"   "}],"weatherIconUrl":[{"value":"https://icon/x.png"}]}]}`,
+		"humidity di luar 0-100": `{"current_condition":[{"temp_C":"29","FeelsLikeC":"32","humidity":"120","weatherDesc":[{"value":"Panas"}],"weatherIconUrl":[{"value":"https://icon/x.png"}]}]}`,
+	} {
+		mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte(body))
+		}))
+		srv := newTestServer(t, config.Config{})
+		srv.weatherBase = mock.URL
+		rec := do(t, srv, http.MethodGet, "/api/weather", nil, nil)
+		mock.Close()
+		if rec.Code != 503 {
+			t.Errorf("%s: harus 503, dapat %d %s", name, rec.Code, rec.Body.String())
+		}
+	}
+}
+
 func TestMonkeytypeHitungPB(t *testing.T) {
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"data":{"personalBests":{"time":{"60":[{"wpm":90,"raw":95,"acc":98,"consistency":80,"language":"english"}],"15":[{"wpm":100,"raw":105,"acc":99,"consistency":85,"language":"english"},{"wpm":80,"raw":85,"acc":97,"consistency":70,"language":"english"}]}},"typingStats":{"timeTyping":3661,"completedTests":10,"startedTests":12},"streak":3}}`))
@@ -257,7 +297,7 @@ func TestDuolingoSortDanStreak(t *testing.T) {
 
 func TestDevtoMappingDanFallbackMock(t *testing.T) {
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`[{"id":5,"title":"T","description":"D","url":"https://dev.to/x","published_at":"2026-01-01T00:00:00Z","reading_time_minutes":7,"cover_image":"cov","tag_list":["go"]}]`))
+		_, _ = w.Write([]byte(`[{"id":5,"title":"T","description":"D","url":"https://dev.to/x","published_at":"2026-01-01T00:00:00Z","reading_time_minutes":7,"cover_image":"cov","tag_list":["go"]},{"id":6,"title":"T2","description":null,"url":"https://dev.to/y","published_at":"2026-01-02T00:00:00Z","reading_time_minutes":3,"cover_image":null,"tag_list":[]}]`))
 	}))
 	defer mock.Close()
 
@@ -265,8 +305,16 @@ func TestDevtoMappingDanFallbackMock(t *testing.T) {
 	srv.devToBase = mock.URL
 	rec := do(t, srv, http.MethodGet, "/api/devto", nil, nil)
 	got := decodeJSON[[]map[string]any](t, rec)
-	if len(got) != 1 || got[0]["reading_time"] != float64(7) || got[0]["published_at"] == nil {
+	if len(got) != 2 || got[0]["reading_time"] != float64(7) || got[0]["published_at"] == nil {
 		t.Fatalf("mapping devto salah: %s", rec.Body.String())
+	}
+	// Null eksplisitupstream (cover_image/description) harus tetap hadir
+	// sebagai null di JSON — seperti TS — bukan hilang.
+	if v, ok := got[1]["cover_image"]; !ok || v != nil {
+		t.Errorf("cover_image:null harus dipertahankan sebagai kunci null, dapat %v (ok=%v)", v, ok)
+	}
+	if v, ok := got[1]["description"]; !ok || v != nil {
+		t.Errorf("description:null harus dipertahankan, dapat %v (ok=%v)", v, ok)
 	}
 
 	// Server mati → mock statis, tetap 200.
@@ -372,7 +420,7 @@ func TestGzipThresholdKecilTetapIdentity(t *testing.T) {
 	if ce := rec.Header().Get("Content-Encoding"); ce != "" {
 		t.Errorf("payload kecil (<500B) tidak boleh gzip, dapat Content-Encoding=%q", ce)
 	}
-	if rec.Header().Get("Vary") == "" {
-		t.Error("respons gzip-capable harus membawa Vary: Accept-Encoding")
+	if vary := rec.Header().Get("Vary"); vary != "Accept-Encoding" {
+		t.Errorf("Vary harus persis Accept-Encoding, dapat %q", vary)
 	}
 }

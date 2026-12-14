@@ -127,7 +127,7 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
         </div>
       </div>
 
-      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-primary" />
+      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
     </div>
   );
 

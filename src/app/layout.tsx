@@ -70,7 +70,15 @@ export default async function RootLayout({
     >
       <head>
         <link rel="alternate" type="application/rss+xml" title="Febiyanto Rizki Qurbandi — Blog" href="/feed.xml" />
+        {/* Sumber TUNGGAL failsafe loader (salinan di globals.css dihapus
+            agar tidak desync). Aturan was-booted hanya ada di sini. */}
         <style dangerouslySetInnerHTML={{ __html: `html.was-booted [data-loader]{display:none}@keyframes loader-failsafe{to{opacity:0;visibility:hidden}}[data-loader]{animation:loader-failsafe .4s ease 4s forwards}` }} />
+        {/* Fallback no-JS sekali untuk semua instans: FadeSection terlihat
+            penuh (termasuk properti `translate` Tailwind v4), dan skeleton
+            widget disembunyikan daripada tampak seperti loading rusak abadi. */}
+        <noscript>
+          <style>{`[data-fade-section]{opacity:1 !important;translate:none !important;transform:none !important}[data-widget-skeletons]{display:none !important}`}</style>
+        </noscript>
         <script
           nonce={nonce}
           suppressHydrationWarning

@@ -194,10 +194,43 @@ func TestProjectsSupabaseDidahulukanDanSlug(t *testing.T) {
 		t.Errorf("slug harus ketemu: %v", one)
 	}
 
-	// Tidak ada di Supabase maupun GitHub (GitHub mati) → 404/500, bukan 200.
+	// Supabase tidak ketemu + GitHub MATI → jalur error upstream: persis
+	// 500 {"error":true} ber-no-store (bukan 404 — lihat test 404 terpisah).
 	rec = do(t, srv, http.MethodGet, "/api/projects/tidak-ada", nil, nil)
-	if rec.Code == 200 {
-		t.Errorf("slug tidak ada tidak boleh 200, body=%s", rec.Body.String())
+	if rec.Code != 500 || strings.TrimSpace(rec.Body.String()) != `{"error":true}` {
+		t.Errorf("upstream mati harus 500 {\"error\":true}, dapat %d %s", rec.Code, rec.Body.String())
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("500 upstream harus no-store, dapat %q", cc)
+	}
+}
+
+func TestProjectBySlugTidakDitemukan404(t *testing.T) {
+	// Tanpa Supabase, GitHub mock membalas repo valid untuk semua config —
+	// slug yang tidak ada di daftar harus 404 {"error":"project not found"}
+	// ber-Cache-Control: no-store (jalur writeJSON default yang dulu tak teruji).
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/languages") {
+			_, _ = w.Write([]byte(`{"Go":10}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"id":1,"description":"d","homepage":null,"created_at":"2024-01-01T00:00:00Z"}`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{})
+	srv.githubAPIBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/projects/zz-tidak-ada", nil, nil)
+	if rec.Code != 404 {
+		t.Fatalf("slug tak dikenal harus 404, dapat %d %s", rec.Code, rec.Body.String())
+	}
+	if got := decodeJSON[map[string]any](t, rec); got["error"] != "project not found" {
+		t.Errorf("body 404 harus {\"error\":\"project not found\"}, dapat %v", got)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("404 slug harus no-store, dapat %q", cc)
 	}
 }
 
@@ -467,7 +500,13 @@ func TestDriftGuardSertifikatFieldLainVsTS(t *testing.T) {
 			matches = regexp.MustCompile(f.name+`:\s*"([^"]+)"`).FindAllStringSubmatch(string(raw), -1)
 		} else {
 			for _, m := range regexp.MustCompile(f.name+`:\s*([A-Za-z0-9_]+|"[^"]+")`).FindAllStringSubmatch(string(raw), -1) {
-				matches = append(matches, []string{m[0], consts[m[1]]})
+				v := consts[m[1]]
+				if strings.HasPrefix(m[1], `"`) {
+					// Literal string: tanpa trim tanda kutip, lookup ke map
+					// konstanta selalu "" → drift lolos diam-diam (false-green).
+					v = strings.Trim(m[1], `"`)
+				}
+				matches = append(matches, []string{m[0], v})
 			}
 		}
 		if len(matches) != len(fallbackCertificates) {

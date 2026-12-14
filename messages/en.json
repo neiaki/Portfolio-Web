@@ -9,7 +9,8 @@
     "search": "Search…",
     "darkMode": "Dark Mode",
     "lightMode": "Light Mode",
-    "language": "Language: English — switch to Bahasa Indonesia",
+    "language": "Language",
+    "switchLanguage": "Switch to Bahasa Indonesia",
     "theming": "Theming",
     "donate": "Donate",
     "uses": "Uses",
@@ -121,7 +122,9 @@
     "noPosts": "No posts found.",
     "backToBlog": "Back to Blog",
     "minRead": "min read",
-    "publishedOn": "Published on"
+    "publishedOn": "Published on",
+    "tocLabel": "Table of contents",
+    "copyCode": "Copy code"
   },
   "tools": {
     "title": "Tools",
@@ -150,13 +153,14 @@
     "pauseAnimation": "Pause animation",
     "resumeAnimation": "Resume animation",
     "linkCopied": "Link copied",
-    "keyboardShortcuts": "Keyboard shortcuts"
+    "keyboardShortcuts": "Keyboard shortcuts",
+    "scrollToTop": "Scroll to top"
   },
   "donate": {
     "title": "Support My Work",
     "subtitle": "If you enjoy my work, consider buying me a coffee!",
     "donate": "Donate",
-    "saweriaDesc": "For Indonesian supporters — IDR via QRIS, GoPay, OVO, and bank transfer",
+    "trakteerDesc": "For Indonesian supporters — IDR via QRIS, GoPay, OVO, and bank transfer",
     "kofiDesc": "For international supporters — USD via credit card or PayPal",
     "whyTitle": "What your support helps with",
     "reason1": "Hosting & domain costs",

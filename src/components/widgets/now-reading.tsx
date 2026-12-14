@@ -24,6 +24,16 @@ export function NowReading() {
       .catch(() => {});
   }, []);
 
+  // Animasi tumbuh nyata: bar mulai 0% lalu transition ke progress final —
+  // tanpa ini transition-[width] tidak pernah berjalan (mount langsung
+  // dengan width final).
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    if (!book) return;
+    const raf = requestAnimationFrame(() => setGrown(true));
+    return () => cancelAnimationFrame(raf);
+  }, [book]);
+
   if (!book) return null;
 
   const BOOK = book;
@@ -48,7 +58,7 @@ export function NowReading() {
           />
         ) : (
           <div className="h-16 w-11 rounded border border-border bg-muted shrink-0 flex items-center justify-center">
-            <BookOpenText className="h-5 w-5 text-muted-foreground/40" />
+            <BookOpenText className="h-5 w-5 text-muted-foreground" />
           </div>
         )}
 
@@ -71,7 +81,7 @@ export function NowReading() {
             <div className="flex-1 h-1 rounded-full bg-muted overflow-hidden">
               <div
                 className="h-full rounded-full bg-primary transition-[width] duration-700"
-                style={{ width: `${BOOK.progress}%` }}
+                style={{ width: grown ? `${BOOK.progress}%` : "0%" }}
               />
             </div>
             <span className="text-[10px] text-muted-foreground shrink-0">{BOOK.progress}%</span>

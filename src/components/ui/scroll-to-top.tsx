@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function ScrollToTop() {
+  const t = useTranslations("common");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -17,9 +19,11 @@ export function ScrollToTop() {
     <>
       <button
         onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        aria-label="Scroll to top"
+        aria-label={t("scrollToTop")}
         className={cn(
-          "fixed bottom-6 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-background border border-border shadow-md text-foreground transition-all duration-300",
+          // Di bawah lg ada bottom-nav mobile (≈65px) — FAB dinaikkan
+          // agar tidak menumpuk label nav; di lg kembali ke bottom-6.
+          "fixed bottom-24 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-background border border-border shadow-md text-foreground transition-all duration-300 lg:bottom-6",
           visible ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-4 pointer-events-none"
         )}
       >

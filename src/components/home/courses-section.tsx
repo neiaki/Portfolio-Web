@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronUp, ExternalLink, GraduationCap } from "lucide-react";
 import { COURSES } from "@/data/courses";
 import type { Course } from "@/data/courses";
@@ -10,8 +10,8 @@ const SORTED = [...COURSES].sort(
   (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime()
 );
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("en-US", {
+function formatDate(date: string, locale = "en-US") {
+  return new Date(date).toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -46,6 +46,7 @@ function ProviderLogo({ course }: { course: Course }) {
 
 function CourseItem({ course }: { course: Course }) {
   const t = useTranslations("home");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const [open, setOpen] = useState(false);
 
   return (
@@ -82,7 +83,7 @@ function CourseItem({ course }: { course: Course }) {
               {t("completedLabel")}
             </span>
             <span className="text-xs text-muted-foreground">
-              {formatDate(course.completedAt)}
+              {formatDate(course.completedAt, localeTag)}
             </span>
             {course.credentialId && (
               <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
@@ -102,7 +103,7 @@ function CourseItem({ course }: { course: Course }) {
               <ExternalLink className="h-3 w-3" />
             </a>
           ) : (
-            <span className="text-[10px] text-muted-foreground/80 italic">
+            <span className="text-[10px] text-muted-foreground italic">
               {t("certificateUnavailable")}
             </span>
           )}

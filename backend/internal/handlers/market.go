@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -95,14 +96,16 @@ func (s *Server) fetchQuote(ctx context.Context, symbol, fallbackName string, pr
 	}
 	result := chart.Chart.Result[0]
 	meta := result.Meta
-	if meta.RegularMarketPrice == 0 {
-		return nil // harga nol = meta kosong/malformed — buang seperti TS yang throw
+	// Harga nol/negatif/NaN/Inf = meta kosong/malformed — buang seperti
+	// TS yang throw. Harga negatif tidak boleh lolos sebagai Quote valid.
+	if meta.RegularMarketPrice <= 0 || math.IsNaN(meta.RegularMarketPrice) || math.IsInf(meta.RegularMarketPrice, 0) {
+		return nil
 	}
 
 	closes := []float64{}
 	if len(result.Indicators.Quote) > 0 {
 		for _, c := range result.Indicators.Quote[0].Close {
-			if c != nil {
+			if c != nil && *c > 0 && !math.IsNaN(*c) && !math.IsInf(*c, 0) {
 				closes = append(closes, *c)
 			}
 		}
@@ -605,7 +608,7 @@ func (s *Server) marketCrypto(w http.ResponseWriter, r *http.Request) {
 		return s.computeCrypto(ctx)
 	})
 	if err != nil {
-		s.cache.SetMemory("market:crypto:neg", []byte("1"), 30*time.Second)
+		s.markNeg("market:crypto", err)
 		writeBytes(w, http.StatusServiceUnavailable, mustJSON(cryptoResponse{
 			Top: []cryptoTop{}, Trending: []cryptoTrending{},
 			Gainers: []cryptoMover{}, Losers: []cryptoMover{},

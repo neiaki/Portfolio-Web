@@ -115,7 +115,7 @@ export function ShortcutModal() {
         <div className="grid grid-cols-2 gap-0 divide-x divide-border max-h-[60vh] overflow-y-auto">
           {SHORTCUTS.map((group) => (
             <div key={group.group} className="flex flex-col gap-1 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80 mb-2">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">
                 {group.group}
               </p>
               {group.items.map((item) => (

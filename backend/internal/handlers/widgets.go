@@ -165,6 +165,10 @@ func devtoMockBody() []byte {
 }
 
 func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
+	if s.negHit(r.Context(), "devto:articles") {
+		writeBytes(w, http.StatusOK, devtoMockBody(), publicCacheHeaders(60))
+		return
+	}
 	body, err := s.cached(r.Context(), "devto:articles", 1800*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/api/articles?username=%s&per_page=10",
 			strings.TrimRight(s.devToBase, "/"), url.QueryEscape(s.cfg.DevToUsername))
@@ -177,38 +181,41 @@ func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
 		}
 		out := []map[string]any{}
 		for _, a := range raw {
-			// Kunci hanya disertakan bila upstream punya nilai —
-			// meniru undefined TS yang hilang dari JSON (bukan null).
+			// Kunci disertakan bila upstream MEMILIKI kunci itu — meniru
+			// semantik TS: undefined hilang dari JSON, tetapi null eksplisit
+			// (cover_image:null adalah kasus lazim dev.to) tetap null.
+			// Cek nilai != nil akan membuang null eksplisit secara keliru.
 			item := map[string]any{}
-			if a["id"] != nil {
-				item["id"] = a["id"]
+			if v, ok := a["id"]; ok {
+				item["id"] = v
 			}
-			if a["title"] != nil {
-				item["title"] = a["title"]
+			if v, ok := a["title"]; ok {
+				item["title"] = v
 			}
-			if a["description"] != nil {
-				item["description"] = a["description"]
+			if v, ok := a["description"]; ok {
+				item["description"] = v
 			}
-			if a["url"] != nil {
-				item["url"] = a["url"]
+			if v, ok := a["url"]; ok {
+				item["url"] = v
 			}
-			if a["published_at"] != nil {
-				item["published_at"] = a["published_at"]
+			if v, ok := a["published_at"]; ok {
+				item["published_at"] = v
 			}
-			if a["reading_time_minutes"] != nil {
-				item["reading_time"] = a["reading_time_minutes"]
+			if v, ok := a["reading_time_minutes"]; ok {
+				item["reading_time"] = v
 			}
-			if a["cover_image"] != nil {
-				item["cover_image"] = a["cover_image"]
+			if v, ok := a["cover_image"]; ok {
+				item["cover_image"] = v
 			}
-			if a["tag_list"] != nil {
-				item["tags"] = a["tag_list"]
+			if v, ok := a["tag_list"]; ok {
+				item["tags"] = v
 			}
 			out = append(out, item)
 		}
 		return marshalJSON(out)
 	})
 	if err != nil {
+		s.markNeg("devto:articles", err)
 		writeBytes(w, http.StatusOK, devtoMockBody(), publicCacheHeaders(60))
 		return
 	}
@@ -329,6 +336,10 @@ func parseMediumRSS(xmlBody []byte) []mediumArticle {
 }
 
 func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
+	if s.negHit(r.Context(), "medium:articles") {
+		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), publicCacheHeaders(60))
+		return
+	}
 	body, err := s.cached(r.Context(), "medium:articles", 300*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf(s.mediumBase, url.PathEscape(s.cfg.MediumUsername))
 		ctx, cancel := withTimeout(ctx, 15*time.Second)
@@ -345,6 +356,7 @@ func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 		return marshalJSON(articles)
 	})
 	if err != nil {
+		s.markNeg("medium:articles", err)
 		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), publicCacheHeaders(60))
 		return
 	}
@@ -580,15 +592,22 @@ func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
 		if len(cur.WeatherDesc) == 0 {
 			return nil, fmt.Errorf("wttr.in: weatherDesc kosong")
 		}
-		desc := cur.WeatherDesc[0].Value
+		// Whitespace saja bukan kondisi valid — trim dulu sebelum dipakai.
+		desc := strings.TrimSpace(cur.WeatherDesc[0].Value)
 		var icon *string
-		if len(cur.WeatherIconURL) > 0 && cur.WeatherIconURL[0].Value != "" {
-			icon = &cur.WeatherIconURL[0].Value
+		if len(cur.WeatherIconURL) > 0 {
+			if v := strings.TrimSpace(cur.WeatherIconURL[0].Value); v != "" {
+				icon = &v
+			}
 		}
 		tempC, ok1 := parseWttrFloat(cur.TempC)
 		feelsLike, ok2 := parseWttrFloat(cur.FeelsLikeC)
 		humidity, ok3 := parseWttrFloat(cur.Humidity)
-		if !ok1 || !ok2 || !ok3 || desc == "" {
+		if !ok1 || !ok2 || !ok3 || desc == "" ||
+			math.IsNaN(tempC) || math.IsInf(tempC, 0) ||
+			math.IsNaN(feelsLike) || math.IsInf(feelsLike, 0) ||
+			math.IsNaN(humidity) || math.IsInf(humidity, 0) ||
+			humidity < 0 || humidity > 100 {
 			return nil, fmt.Errorf("wttr.in: field kondisi tidak valid")
 		}
 		return marshalJSON(map[string]any{
@@ -695,6 +714,10 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
 		return
 	}
+	if s.negHit(r.Context(), "wakatime:stats") {
+		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
+		return
+	}
 	body, err := s.cached(r.Context(), "wakatime:stats", 900*time.Second, func(ctx context.Context) ([]byte, error) {
 		headers := map[string]string{
 			"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(s.cfg.WakaTimeAPIKey)),
@@ -793,6 +816,7 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
+		s.markNeg("wakatime:stats", err)
 		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
 		return
 	}
@@ -819,6 +843,10 @@ type spotifyResponse struct {
 	// progress/duration, null bila upstream kosong) dari cabang recent
 	// (TS tidak mengirim keduanya sama sekali).
 	includeProgress bool `json:"-"`
+	// includeTrack menandai cabang playing/recent yang berhasil membaca
+	// track: TS selalu menyertakan title/artist/album/albumArt/songUrl
+	// di cabang itu — termasuk saat nama/artis upstream kosong ("").
+	includeTrack bool `json:"-"`
 }
 
 // MarshalJSON meniru persis kunci per cabang di route TS: cabang
@@ -832,7 +860,7 @@ func (s spotifyResponse) MarshalJSON() ([]byte, error) {
 	if s.Reason != "" {
 		m["reason"] = s.Reason
 	}
-	if s.Title != "" || s.Artist != "" {
+	if s.includeTrack || s.Title != "" || s.Artist != "" {
 		m["title"] = s.Title
 		m["artist"] = s.Artist
 		m["album"] = s.Album
@@ -959,7 +987,7 @@ func (s *Server) fetchSpotify(ctx context.Context, clientID, clientSecret, refre
 				IsPlaying: true, Configured: true,
 				Title: title, Artist: spotifyArtistString(now.Item), Album: album,
 				AlbumArt: art, SongURL: song, Progress: now.ProgressMs, Duration: dur,
-				includeProgress: true,
+				includeProgress: true, includeTrack: true,
 			}, nil
 		}
 	}
@@ -985,7 +1013,7 @@ func (s *Server) fetchSpotify(ctx context.Context, clientID, clientSecret, refre
 	return spotifyResponse{
 		IsPlaying: false, Configured: true,
 		Title: title, Artist: spotifyArtistString(track), Album: album,
-		AlbumArt: art, SongURL: song,
+		AlbumArt: art, SongURL: song, includeTrack: true,
 	}, nil
 }
 

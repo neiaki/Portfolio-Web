@@ -18,7 +18,8 @@ export default function HomePage() {
   return (
     <MainLayout>
       <div className="flex flex-col gap-10">
-        <FadeSection className="flex flex-col gap-2">
+        {/* Hero = konten LCP: terlihat sejak paint pertama, tidak menunggu hydration. */}
+        <FadeSection className="flex flex-col gap-2" initiallyVisible>
           <HeroSection />
           <AboutSection />
         </FadeSection>

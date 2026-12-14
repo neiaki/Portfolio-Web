@@ -142,7 +142,7 @@ export default async function BlogPostPage({ params }: Props) {
             <h1 className="text-2xl font-bold text-foreground leading-snug">{post.title}</h1>
             <p className="text-muted-foreground leading-relaxed">{post.description}</p>
             {locale === "id" && (
-              <p className="text-xs text-muted-foreground/70">Catatan: artikel ini ditulis dalam Bahasa Inggris.</p>
+              <p className="text-xs text-muted-foreground">Catatan: artikel ini ditulis dalam Bahasa Inggris.</p>
             )}
 
             <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -220,7 +220,7 @@ export default async function BlogPostPage({ params }: Props) {
 
         {/* Sticky ToC sidebar — only on wide screens */}
         {headings.length > 0 && (
-          <aside className="hidden xl:flex flex-col gap-2 w-52 shrink-0">
+          <aside aria-label={t("tocLabel")} className="hidden xl:flex flex-col gap-2 w-52 shrink-0">
             <div className="sticky top-6">
               <TableOfContents headings={headings} />
             </div>

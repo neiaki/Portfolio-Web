@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { Heading } from "@/lib/mdx-utils";
 
@@ -9,6 +10,7 @@ interface TableOfContentsProps {
 }
 
 export function TableOfContents({ headings }: TableOfContentsProps) {
+  const t = useTranslations("blog");
   const [activeId, setActiveId] = useState<string>("");
 
   useEffect(() => {
@@ -38,8 +40,8 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/80 mb-1">
-        On this page
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+        {t("tocLabel")}
       </p>
       {headings.map(({ id, text, level }) => (
         <a

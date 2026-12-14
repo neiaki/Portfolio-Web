@@ -39,49 +39,82 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function FadeSection({ children, className }: { children: React.ReactNode; className?: string }) {
-  // Reveal via IntersectionObserver + CSS transition — BUKAN framer-motion:
-  // AnimatePresence induk (initial={false}) memblokir initial animation
-  // semua descendant, sehingga whileInView framer tidak pernah menyembunyikan
-  // section di bawah fold. Pendekatan ini deterministik di semua jalur.
-  const ref = useRef<HTMLDivElement>(null);
-  const [revealed, setRevealed] = useState(false);
+// Satu IntersectionObserver bersama untuk semua FadeSection (sebelumnya
+// 10 observer terpisah). Callback per-elemen disimpan di Map module-level;
+// entri dihapus begitu reveal terjadi atau komponen unmount.
+const revealCallbacks = new Map<Element, () => void>();
+let sharedObserver: IntersectionObserver | null = null;
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setRevealed(true);
-      return;
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setRevealed(true);
-          io.disconnect();
+function ensureRevealObserver(): IntersectionObserver | null {
+  if (typeof window === "undefined") return null;
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const cb = revealCallbacks.get(entry.target);
+          revealCallbacks.delete(entry.target);
+          sharedObserver?.unobserve(entry.target);
+          cb?.();
         }
       },
       { rootMargin: "-8% 0px", threshold: 0 },
     );
+  }
+  return sharedObserver;
+}
+
+export function FadeSection({
+  children,
+  className,
+  initiallyVisible = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  // Section above-the-fold (hero) harus terlihat sejak paint pertama:
+  // opacity-0 + menunggu hydration akan menunda LCP. Pakai prop ini
+  // untuk section pertama yang isinya konten LCP.
+  initiallyVisible?: boolean;
+}) {
+  // Reveal via IntersectionObserver + CSS transition — BUKAN framer-motion:
+  // AnimatePresence induk (initial={false}) memblokir initial animation
+  // semua descendant, sehingga whileInView framer tidak pernah menyembunyikan
+  // section di bawah fold. Pendekatan ini deterministik di semua jalur.
+  // Fallback no-JS ([data-fade-section] dipaksa terlihat) tinggal SEKALI di
+  // <head> layout.tsx, bukan per-instans.
+  const ref = useRef<HTMLDivElement>(null);
+  const [revealed, setRevealed] = useState(initiallyVisible);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || initiallyVisible) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setRevealed(true);
+      return;
+    }
+    const io = ensureRevealObserver() ?? new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setRevealed(true);
+      },
+      { rootMargin: "-8% 0px", threshold: 0 },
+    );
+    revealCallbacks.set(el, () => setRevealed(true));
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    return () => {
+      revealCallbacks.delete(el);
+      io.unobserve(el);
+    };
+  }, [initiallyVisible]);
 
   return (
-    <>
-      <div
-        ref={ref}
-        data-fade-section=""
-        className={`${className ?? ""} transition-all duration-[350ms] ease-out ${
-          revealed ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-        }`}
-      >
-        {children}
-      </div>
-      {/* Tanpa JS, section tetap terlihat (style hanya berlaku di noscript). */}
-      <noscript>
-        <style>{`[data-fade-section]{opacity:1 !important;transform:none !important}`}</style>
-      </noscript>
-    </>
+    <div
+      ref={ref}
+      data-fade-section=""
+      className={`${className ?? ""} transition-[opacity,translate] duration-[350ms] ease-out ${
+        revealed ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+      }`}
+    >
+      {children}
+    </div>
   );
 }

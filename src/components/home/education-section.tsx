@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { GraduationCap } from "lucide-react";
 
 const EDUCATION = [
@@ -24,8 +24,8 @@ const EDUCATION = [
   },
 ];
 
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString("en-US", {
+function formatDate(date: string, locale = "en-US") {
+  return new Date(date).toLocaleDateString(locale, {
     month: "short",
     year: "numeric",
   });
@@ -33,6 +33,7 @@ function formatDate(date: string) {
 
 export function EducationSection() {
   const t = useTranslations("home");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
 
   return (
     <section className="flex flex-col gap-4">
@@ -63,7 +64,7 @@ export function EducationSection() {
               <span className="text-xs text-primary">{edu.institution}</span>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-muted-foreground">
-                  {formatDate(edu.startDate)} — {edu.endDate ? formatDate(edu.endDate) : t("presentLabel")}
+                  {formatDate(edu.startDate, localeTag)} — {edu.endDate ? formatDate(edu.endDate, localeTag) : t("presentLabel")}
                 </span>
                 {"gpa" in edu && edu.gpa && (
                   <span className="text-[10px] font-medium text-primary/80 bg-primary/10 rounded px-1.5 py-0.5">

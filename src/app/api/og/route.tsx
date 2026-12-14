@@ -9,6 +9,16 @@ const SIZE = { width: 1200, height: 630 };
 
 export function GET(req: NextRequest) {
   // Render PNG per request itu mahal — batasi per IP dan cache di CDN.
+  // Bucket GLOBAL adalah rem terakhir melawan rotasi XFF palsu per-IP
+  // (rate-limit per-IP TS membaca entri XFF terakhir yang belum tentu
+  // bisa dipercaya di origin langsung; 600/mnt global menahan laju
+  // render total per instance walau IP-nya diganti-ganti).
+  if (!rateLimit("og:global", 600, 60_000)) {
+    return new Response("Too Many Requests", {
+      status: 429,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   if (!rateLimit(`og:${getClientIp(req)}`, 60, 60_000)) {
     return new Response("Too Many Requests", {
       status: 429,
