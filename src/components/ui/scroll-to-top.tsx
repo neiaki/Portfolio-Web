@@ -40,7 +40,7 @@ export function ScrollToTop() {
         className={cn(
           // Di bawah lg ada bottom-nav mobile (≈65px) — FAB dinaikkan
           // agar tidak menumpuk label nav; di lg kembali ke bottom-6.
-          "fixed bottom-24 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-background border border-border shadow-md text-foreground transition-all duration-300 lg:bottom-6",
+          "fixed bottom-24 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-background border border-border shadow-md text-foreground transition-[opacity,translate] duration-300 lg:bottom-6",
           shown ? "opacity-100 translate-y-0 pointer-events-auto" : "opacity-0 translate-y-4 pointer-events-none"
         )}
       >

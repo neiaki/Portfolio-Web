@@ -60,6 +60,10 @@ function parseIp(s: string): NormIp | null {
   const lastColon = str.lastIndexOf(":");
   const tail = lastColon >= 0 ? str.slice(lastColon + 1) : "";
   const tailV4 = parseIpv4(tail);
+  // Ekor dotted yang INVALID (oktet >255 / leading-zero) ditolak utuh —
+  // tanpa ini parseInt heksadesimal parsial akan meloloskannya sebagai
+  // pseudo-IPv6 (divergensi dari Go netip).
+  if (tail.includes(".") && !tailV4) return null;
   if (tailV4 && tail.includes(".")) {
     v4Tail = v4ToBigInt(tailV4);
     str = str.slice(0, lastColon + 1) + "0:0";

@@ -96,13 +96,13 @@ export function LocalBlogList({ locale, initialPosts }: LocalBlogListProps) {
       {posts.map((post) => (
         <Link
           key={post.slug}
-          href={`/${locale}/blog/${post.slug}`}
+          href={`/blog/${post.slug}`}
           className="group flex flex-col gap-2 rounded-xl border border-border/40 bg-card p-5 transition-all duration-200 hover:border-primary/30 hover:shadow-md hover:-translate-y-0.5"
         >
           <div className="flex items-start justify-between gap-4 flex-wrap">
-            <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors leading-snug">
+            <h2 className="font-semibold text-foreground group-hover:text-primary transition-colors leading-snug">
               {post.title}
-            </h3>
+            </h2>
             <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />

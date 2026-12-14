@@ -5,38 +5,39 @@ import { useTranslations } from "next-intl";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { X } from "lucide-react";
 
+// group/desc adalah KEY namespace "shortcuts" (diterjemahkan saat render).
 const SHORTCUTS = [
-  { group: "Navigation",
+  { group: "groupNavigation",
     items: [
-      { keys: ["⌘", "1"], desc: "Home" },
-      { keys: ["⌘", "2"], desc: "Projects" },
-      { keys: ["⌘", "3"], desc: "Blog" },
-      { keys: ["⌘", "4"], desc: "Certificates" },
-      { keys: ["⌘", "5"], desc: "Uses" },
-      { keys: ["⌘", "6"], desc: "Donate" },
+      { keys: ["⌘", "1"], descKey: "goHome" },
+      { keys: ["⌘", "2"], descKey: "goProjects" },
+      { keys: ["⌘", "3"], descKey: "goBlog" },
+      { keys: ["⌘", "4"], descKey: "goCertificates" },
+      { keys: ["⌘", "5"], descKey: "goUses" },
+      { keys: ["⌘", "6"], descKey: "goDonate" },
     ],
   },
-  { group: "Global",
+  { group: "groupGlobal",
     items: [
-      { keys: ["⌘", "K"], desc: "Command Palette" },
-      { keys: ["⌘", "⇧", "L"], desc: "Toggle Dark / Light mode" },
-      { keys: ["/"], desc: "Pick a theme" },
-      { keys: ["?"], desc: "Show keyboard shortcuts" },
-      { keys: ["Esc"], desc: "Close modal / palette" },
+      { keys: ["⌘", "K"], descKey: "commandPalette" },
+      { keys: ["⌘", "⇧", "L"], descKey: "toggleTheme" },
+      { keys: ["/"], descKey: "pickTheme" },
+      { keys: ["?"], descKey: "showShortcuts" },
+      { keys: ["Esc"], descKey: "closeModal" },
     ],
   },
-  { group: "Scrolling",
+  { group: "groupScrolling",
     items: [
-      { keys: ["j"], desc: "Scroll down" },
-      { keys: ["k"], desc: "Scroll up" },
+      { keys: ["j"], descKey: "scrollDown" },
+      { keys: ["k"], descKey: "scrollUp" },
     ],
   },
-  { group: "Blog",
+  { group: "groupBlog",
     items: [
-      { keys: ["F"], desc: "Posts tab" },
-      { keys: ["G"], desc: "Dev.to tab" },
-      { keys: ["H"], desc: "Medium tab" },
-      { keys: ["←", "→"], desc: "Previous / Next screenshot" },
+      { keys: ["F"], descKey: "postsTab" },
+      { keys: ["G"], descKey: "devtoTab" },
+      { keys: ["H"], descKey: "mediumTab" },
+      { keys: ["←", "→"], descKey: "prevNextScreenshot" },
     ],
   },
 ];
@@ -51,6 +52,7 @@ function Kbd({ children }: { children: React.ReactNode }) {
 
 export function ShortcutModal() {
   const tCommon = useTranslations("common");
+  const t = useTranslations("shortcuts");
   const [open, setOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, panelRef);
@@ -99,8 +101,8 @@ export function ShortcutModal() {
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
-            <h2 className="font-semibold text-foreground text-sm">Keyboard Shortcuts</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">Press <Kbd>?</Kbd> anytime to toggle</p>
+            <h2 className="font-semibold text-foreground text-sm">{t("title")}</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">{t("hintStart")} <Kbd>?</Kbd> {t("hintEnd")}</p>
           </div>
           <button
             onClick={() => setOpen(false)}
@@ -116,11 +118,11 @@ export function ShortcutModal() {
           {SHORTCUTS.map((group) => (
             <div key={group.group} className="flex flex-col gap-1 p-4">
               <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground mb-2">
-                {group.group}
+                {t(group.group as "groupNavigation" | "groupGlobal" | "groupScrolling" | "groupBlog")}
               </p>
               {group.items.map((item) => (
-                <div key={item.desc} className="flex items-center justify-between gap-3 py-0.5">
-                  <span className="text-xs text-muted-foreground">{item.desc}</span>
+                <div key={item.descKey} className="flex items-center justify-between gap-3 py-0.5">
+                  <span className="text-xs text-muted-foreground">{t(item.descKey as "goHome")}</span>
                   <div className="flex items-center gap-0.5 shrink-0">
                     {item.keys.map((k, i) => <Kbd key={i}>{k}</Kbd>)}
                   </div>

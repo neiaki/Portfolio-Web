@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -75,6 +76,17 @@ func main() {
 
 	go func() {
 		rev := vcsRevision
+		if rev == "" {
+			// Build lokal polos: ambil dari buildinfo VCS Go bila tersedia.
+			if info, ok := debug.ReadBuildInfo(); ok {
+				for _, s := range info.Settings {
+					if s.Key == "vcs.revision" {
+						rev = s.Value
+						break
+					}
+				}
+			}
+		}
 		if rev == "" {
 			rev = "dev"
 		}

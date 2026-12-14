@@ -12,11 +12,14 @@ import (
 type fakePersistent struct {
 	gets atomic.Int32
 	sets atomic.Int32
+	mu   sync.Mutex
 	data []byte
 }
 
 func (f *fakePersistent) CacheGet(_ context.Context, _ string) ([]byte, time.Time, bool, error) {
 	f.gets.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if f.data == nil {
 		return nil, time.Time{}, false, nil
 	}
@@ -25,6 +28,8 @@ func (f *fakePersistent) CacheGet(_ context.Context, _ string) ([]byte, time.Tim
 
 func (f *fakePersistent) CacheSet(_ context.Context, _ string, data []byte, _ time.Time) error {
 	f.sets.Add(1)
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.data = data
 	return nil
 }

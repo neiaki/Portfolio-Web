@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
@@ -72,6 +72,11 @@ export default async function BlogPostPage({ params }: Props) {
   const post = getPostBySlug(slug);
 
   if (!post || !post.published) notFound();
+
+  // Post hanya berbahasa Inggris: versi /id dialihkan permanen ke URL EN
+  // kanonis (menghindari duplikat dwibahasa dengan lang="id" di atas
+  // konten EN).
+  if (locale === "id") permanentRedirect(`/blog/${slug}`);
 
   const Content = await compileMDX(post.content);
   const headings = extractHeadings(post.content);
@@ -212,7 +217,7 @@ export default async function BlogPostPage({ params }: Props) {
                 {related.map((p) => (
                   <Link
                     key={p.slug}
-                    href={`/${locale}/blog/${p.slug}`}
+                    href={`/blog/${p.slug}`}
                     className="group flex flex-col gap-1 rounded-lg border border-border/40 bg-card px-4 py-3 transition-all hover:border-primary/30 hover:-translate-y-0.5"
                   >
                     <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">

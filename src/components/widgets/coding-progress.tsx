@@ -198,15 +198,20 @@ export function CodingProgress() {
               ))}
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="h-44 rounded-lg bg-muted animate-pulse" />
-              <div className="h-44 rounded-lg bg-muted animate-pulse" />
+              <div className="h-36 sm:h-40 rounded-lg bg-muted animate-pulse" />
+              <div className="h-36 sm:h-40 rounded-lg bg-muted animate-pulse" />
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-16 rounded-lg bg-muted animate-pulse" />
-              ))}
-            </div>
-            <div className="h-[85px] sm:h-36 rounded-lg bg-muted animate-pulse" />
+            {/* Placeholder GH hanya sebelum data GH tiba — setelah ghStats
+                ada, grid real ter-render di bawah dan placeholder harus
+                hilang (mencegah duplikasi 136px). Slot kalender dijamin
+                kontainer real min-h di bawah, tanpa placeholder tambahan. */}
+            {!ghStats && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="h-[71px] sm:h-[74px] rounded-lg bg-muted animate-pulse" />
+                ))}
+              </div>
+            )}
           </>
         )}
 

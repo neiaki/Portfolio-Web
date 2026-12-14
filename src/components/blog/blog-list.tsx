@@ -74,9 +74,9 @@ function ArticleCard({ article }: { article: Article }) {
           </div>
         )}
 
-        <h3 className="font-semibold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+        <h2 className="font-semibold text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
           {article.title}
-        </h3>
+        </h2>
 
         <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed flex-1">
           {article.description}

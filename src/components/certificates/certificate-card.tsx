@@ -117,9 +117,9 @@ export function CertificateCard({ certificate }: { certificate: Certificate }) {
       <IssuerLogo src={certificate.thumbnail_url} issuer={certificate.issuer} />
 
       <div className="flex flex-1 flex-col gap-0.5 min-w-0">
-        <h3 className="font-semibold text-sm text-foreground leading-snug line-clamp-2">
+        <h2 className="font-semibold text-sm text-foreground leading-snug line-clamp-2">
           {certificate.title}
-        </h3>
+        </h2>
         <p className="text-xs text-muted-foreground">{certificate.issuer}</p>
         <div className="flex items-center gap-2 flex-wrap mt-0.5">
           <span className="text-xs text-muted-foreground">{date}</span>

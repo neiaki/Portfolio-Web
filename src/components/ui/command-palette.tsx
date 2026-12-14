@@ -61,7 +61,8 @@ export function CommandPalette() {
         .then((d) => {
           // Validasi bentuk SEBELUM menandai loaded: respons non-array
           // (mis. {error}) tidak boleh mengunci palette tanpa retry.
-          if (!Array.isArray(d) || !d.every((x) => typeof x === "object" && x !== null && typeof (x as { title?: unknown }).title === "string")) throw new Error("bentuk respons github tidak valid");
+          const validD = Array.isArray(d) && d.every((x) => typeof x === "object" && x !== null && typeof (x as { title?: unknown }).title === "string" && (x as { title: string }).title.trim() !== "");
+          if (!validD) throw new Error("bentuk respons github tidak valid");
           loaded.current.gh = true; setProjects(d);
         })
         .catch(() => {})
@@ -75,7 +76,8 @@ export function CommandPalette() {
           return r.json();
         })
         .then((all: PostMeta[]) => {
-          if (!Array.isArray(all) || !all.every((x) => typeof x === "object" && x !== null && typeof (x as { title?: unknown }).title === "string")) throw new Error("bentuk respons posts tidak valid");
+          const validAll = Array.isArray(all) && all.every((x) => typeof x === "object" && x !== null && typeof (x as { title?: unknown }).title === "string" && (x as { title: string }).title.trim() !== "");
+          if (!validAll) throw new Error("bentuk respons posts tidak valid");
           loaded.current.posts = true; setPosts(all.slice(0, 5));
         })
         .catch(() => {})

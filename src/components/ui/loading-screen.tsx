@@ -11,6 +11,14 @@ const LINES = [
   { text: "  ✓ ready", delay: 470 },
 ];
 
+const LINES_ID = [
+  { text: "$ boot nateeki.dev", delay: 0 },
+  { text: "  → memuat modul...", delay: 110 },
+  { text: "  → memasang sistem berkas...", delay: 230 },
+  { text: "  → memulai layanan...", delay: 350 },
+  { text: "  ✓ siap", delay: 470 },
+];
+
 function TerminalLine({ text, delay }: { text: string; delay: number }) {
   const isCmd  = text.startsWith("$");
   const isOk   = text.includes("✓");
@@ -121,7 +129,7 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
               </div>
 
               <div className="flex flex-col gap-1.5 p-5">
-                {LINES.map((l) => (
+                {(locale === "id" ? LINES_ID : LINES).map((l) => (
                   <TerminalLine key={l.text} text={l.text} delay={l.delay} />
                 ))}
 

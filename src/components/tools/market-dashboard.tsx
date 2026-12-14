@@ -384,7 +384,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
   const applyResult = (key: string, v: unknown): boolean => {
     if (typeof v !== "object" || v === null) return false;
     const r = v as Record<string, unknown>;
-    const arr = (k: string) => Array.isArray(r[k]);
+    const arr = (k: string) => Array.isArray(r[k]) && (r[k] as unknown[]).length > 0;
     // Validasi bentuk minimal per endpoint: respons 200 berbentuk {} tidak
     // boleh menandai key settle semu (retry re-entry tetap mungkin).
     switch (key) {
@@ -494,7 +494,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500/60" />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500" />
         </span>
-        {loading && settledKeys.size === 0
+        {(loading && settledKeys.size === 0) || !updatedAt
           ? t("Loading market data…", "Memuat data market…")
           : updatedAt
             ? `${t("Auto-refresh every 60s · updated", "Auto-refresh tiap 60d · diperbarui")} ${updatedAt.toLocaleTimeString(locale === "id" ? "id-ID" : "en-US")}`

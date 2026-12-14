@@ -21,6 +21,9 @@ describe("getClientIp tanpa TRUSTED_PROXY_CIDRS (perilaku lama)", () => {
     expect(getClientIp(req({ "x-real-ip": "4.4.4.4" }))).toBe("4.4.4.4");
     // x-real-ip divalidasi penuh: oktet >255 dan leading-zero ditolak.
     expect(getClientIp(req({ "x-real-ip": "999.999.999.999" }))).toBe("unknown");
+    expect(getClientIp(req({ "x-real-ip": "::ffff:999.999.999.999" }))).toBe("unknown");
+    expect(getClientIp(req({ "x-real-ip": "::ffff:01.2.3.4" }))).toBe("unknown");
+    expect(getClientIp(req({ "x-forwarded-for": "::ffff:999.999.999.999, 5.5.5.5" }))).toBe("5.5.5.5");
     expect(getClientIp(req({ "x-real-ip": "01.2.3.4" }))).toBe("unknown");
     expect(getClientIp(req({}))).toBe("unknown");
   });

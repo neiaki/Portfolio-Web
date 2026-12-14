@@ -236,6 +236,9 @@ func TestCryptoGlobalParsialGlobalNull(t *testing.T) {
 	if len(got.Top) != 2 {
 		t.Errorf("bagian lain harus utuh: top=%d", len(got.Top))
 	}
+	if got.FearGreed == nil || got.FearGreed.Value != 25 || got.FearGreed.Classification != "Fear" {
+		t.Errorf("fearGreed harus utuh saat global parsial: %+v", got.FearGreed)
+	}
 }
 
 func TestCryptoMarketsGagal503ShapeTestap(t *testing.T) {

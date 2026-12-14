@@ -37,6 +37,7 @@ jobs:
             sleep 2
           done
           if [ "$ready" != "1" ]; then echo "api tidak siap — log:"; docker logs eki-api-ci 2>&1 | tail -n 30; exit 1; fi
+          docker logs eki-api-ci 2>&1 | grep -q "rev=${{ github.sha }}" || { echo "rev= SHA tidak ditemukan di log api"; docker logs eki-api-ci 2>&1 | tail -n 20; exit 1; }
 
   verify:
     runs-on: ubuntu-latest
@@ -82,6 +83,7 @@ jobs:
             sleep 2
           done
           if [ "$ready" != "1" ]; then echo "web/api tidak siap — log web:"; docker logs eki-web-ci 2>&1 | tail -n 30; echo "log api:"; docker logs api 2>&1 | tail -n 30; exit 1; fi
+          docker logs api 2>&1 | grep -q "rev=${{ github.sha }}" || { echo "rev= SHA tidak ditemukan di log api"; docker logs api 2>&1 | tail -n 20; exit 1; }
 
   parity:
     runs-on: ubuntu-latest
