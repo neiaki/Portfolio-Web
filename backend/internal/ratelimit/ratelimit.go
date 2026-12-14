@@ -37,9 +37,16 @@ func New() *Limiter {
 func NewWithTrusted(cidrs []string) *Limiter {
 	var trusted []netip.Prefix
 	for _, c := range cidrs {
-		if p, err := netip.ParsePrefix(c); err == nil {
-			trusted = append(trusted, p)
+		p, err := netip.ParsePrefix(c)
+		if err != nil {
+			continue
 		}
+		// CIDR bentuk IPv4-mapped (::ffff:172.16.0.0/104) dinormalisasi ke
+		// IPv4 polos (/8) supaya cocok dengan peer yang sudah di-Unmap.
+		if p.Addr().Is4In6() && p.Bits() >= 96 {
+			p = netip.PrefixFrom(p.Addr().Unmap(), p.Bits()-96)
+		}
+		trusted = append(trusted, p)
 	}
 	l := &Limiter{
 		store:   make(map[string]*entry),

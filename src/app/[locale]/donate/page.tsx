@@ -82,7 +82,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
             ))}
           </div>
         ) : (
-          <p className="rounded-2xl border border-dashed border-border px-6 py-8 text-center text-sm text-muted-foreground">
+          <p className="rounded-2xl border border-dashed border-border px-6 py-4 text-center text-sm text-muted-foreground">
             {t("notConfigured")}
           </p>
         )}
@@ -90,7 +90,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
         {/* Why support */}
         <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6">
           <h2 className="font-semibold text-foreground">{t("whyTitle")}</h2>
-          <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+          <ul className="grid grid-cols-1 gap-2 text-sm text-muted-foreground sm:grid-cols-2">
             <li>• {t("reason1")}</li>
             <li>• {t("reason2")}</li>
             <li>• {t("reason3")}</li>

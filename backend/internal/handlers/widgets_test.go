@@ -360,3 +360,19 @@ func TestRouterUsageAgregasiDanBelumDikonfigurasi(t *testing.T) {
 		t.Errorf("tanpa key harus unconfigured 30 hari: %+v", got2)
 	}
 }
+
+func TestGzipThresholdKecilTetapIdentity(t *testing.T) {
+	mock := spotifyMock(t, true)
+	defer mock.Close()
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = mock.URL
+	srv.spotifyAPIBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/spotify", nil, map[string]string{"Accept-Encoding": "gzip"})
+	if ce := rec.Header().Get("Content-Encoding"); ce != "" {
+		t.Errorf("payload kecil (<500B) tidak boleh gzip, dapat Content-Encoding=%q", ce)
+	}
+	if rec.Header().Get("Vary") == "" {
+		t.Error("respons gzip-capable harus membawa Vary: Accept-Encoding")
+	}
+}

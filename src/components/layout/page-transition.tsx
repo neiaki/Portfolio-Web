@@ -49,12 +49,15 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
 export function FadeSection({ children, className }: { children: React.ReactNode; className?: string }) {
   // Reveal saat masuk viewport (bukan saat mount) — animasi di bawah fold
   // tidak lagi terbuang sia-sia sebelum pengguna scroll ke sana.
+  // Prop langsung (bukan variants): label varian dari komponen ini tidak
+  // pernah diterapkan karena AnimatePresence induk memakai initial={false}.
   return (
     <m.div
-      variants={item}
-      initial="revealHidden"
-      whileInView="revealed"
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-8% 0px" }}
+      exit={{ opacity: 0, transition: { duration: 0.1, ease: "easeIn" as const } }}
+      transition={{ duration: 0.35, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] }}
       className={className}
     >
       {children}

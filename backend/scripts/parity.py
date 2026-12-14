@@ -11,6 +11,8 @@ Prasyarat:
 Hanya endpoint deterministik yang diperiksa (tanpa upstream volatil):
 posts, now-reading, profile, brilliant, views 404, health tidak termasuk
 (health hanya ada di Go). Perbandingan: status + JSON ter-parse sama.
+Kegagalan koneksi (status 0) TIDAK PERNAH dianggap identik — server yang
+mati harus gagal dengan keras, bukan lolos sebagai "sama-sama error".
 
 Pakai: python3 backend/scripts/parity.py [GO_URL] [NEXT_URL]
 Exit 1 bila ada perbedaan.
@@ -51,7 +53,7 @@ def main() -> int:
     for path in ENDPOINTS:
         gs, gb = fetch(GO + path)
         ns, nb = fetch(NEXT + path)
-        same = gs == ns and gb == nb
+        same = gs != 0 and ns != 0 and gs == ns and gb == nb
         print(f"{'OK  ' if same else 'DIFF'} {path}: Go={gs} TS={ns}")
         if not same:
             failed += 1

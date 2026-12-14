@@ -51,9 +51,18 @@ export function useFocusTrap(
       }
     }
 
+    function onFocusIn(e: FocusEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && !container!.contains(target)) {
+        focusables()[0]?.focus();
+      }
+    }
+
     document.addEventListener("keydown", onKeyDown, true);
+    document.addEventListener("focusin", onFocusIn, true);
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("focusin", onFocusIn, true);
       previouslyFocused?.focus?.();
     };
   }, [active, ref, initialSelector]);

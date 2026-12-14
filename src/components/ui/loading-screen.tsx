@@ -101,7 +101,7 @@ export function LoadingScreen() {
             <div className="absolute inset-0 dot-bg opacity-40" />
 
             <m.div
-              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              initial={{ opacity: 1, scale: 0.95, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ duration: 0.4, ease: "easeOut" }}
               className="relative w-full max-w-sm rounded-xl border border-border bg-card shadow-2xl overflow-hidden"

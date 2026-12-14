@@ -8,6 +8,7 @@ import { SpotifyWidget } from "@/components/widgets/spotify-widget";
 import { NowReading } from "@/components/widgets/now-reading";
 import { RouterUsageWidget } from "@/components/widgets/router-usage-widget";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // Container parent hanya tampil di ≥lg (CSS), tapi komponen tetap mount & fetch
 // meski display:none. Gate dengan matchMedia agar widget tidak fetch di mobile.
@@ -25,6 +26,15 @@ export function WidgetSidebar() {
 
   return (
     <aside aria-label={tWidgets("widgets")} className="flex h-full w-full flex-col gap-3 p-4 overflow-y-auto scrollbar-hide">
+      {!show && (
+        <div aria-hidden="true" className="flex flex-col gap-3">
+          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-28 w-full rounded-xl" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-36 w-full rounded-xl" />
+          <Skeleton className="h-44 w-full rounded-xl" />
+        </div>
+      )}
       {show && (
         <>
           <ErrorBoundary><ClockWidget /></ErrorBoundary>

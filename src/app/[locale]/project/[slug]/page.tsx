@@ -21,7 +21,7 @@ export async function generateStaticParams() {
   );
 }
 
-export const dynamicParams = false;
+export const revalidate = 3600;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;

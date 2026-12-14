@@ -177,10 +177,10 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		var outWriter http.ResponseWriter = rec
-		var gz *gzip.Writer
+		var gzw *gzipResponseWriter
 		if r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-			gz = gzip.NewWriter(rec)
-			gzw := &gzipResponseWriter{ResponseWriter: rec, gz: gz}
+			gz := gzip.NewWriter(rec)
+			gzw = &gzipResponseWriter{ResponseWriter: rec, gz: gz}
 			outWriter = gzw
 			defer gzw.Close()
 		}
@@ -189,6 +189,12 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		func() {
 			defer func() {
 				if recErr := recover(); recErr != nil {
+					// Buang buffer gzip yang belum terkirim: tanpa ini, Close()
+					// yang ter-defer akan men-flush sisa parsial SETELAH body
+					// 500 dari recover dan mengkorup respons.
+					if gzw != nil {
+						gzw.Discard()
+					}
 					log.Printf("PANIC %s %s: %v\n%s", r.Method, r.URL.Path, recErr, debug.Stack())
 					if !rec.wrote {
 						writeBytes(rec, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
@@ -253,6 +259,13 @@ type gzipResponseWriter struct {
 	decided     bool
 	gzipped     bool
 	wroteHeader bool
+	discarded   bool
+}
+
+// Discard membuang buffer yang belum ter-diside (dipakai jalur panic).
+func (g *gzipResponseWriter) Discard() {
+	g.discarded = true
+	g.buf = nil
 }
 
 func (g *gzipResponseWriter) decide() {
@@ -306,6 +319,9 @@ func (g *gzipResponseWriter) Write(b []byte) (int, error) {
 // Close menyelesaikan stream: putuskan nasib buffer yang tertahan lalu
 // tutup writer gzip bila dipakai.
 func (g *gzipResponseWriter) Close() error {
+	if g.discarded {
+		return nil
+	}
 	if !g.decided {
 		g.decide()
 	}

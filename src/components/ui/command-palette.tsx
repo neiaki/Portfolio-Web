@@ -37,7 +37,7 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [posts, setPosts] = useState<PostMeta[]>([]);
-  const loaded = useRef(false);
+  const loaded = useRef({ gh: false, posts: false });
   const router = useRouter();
   const pathname = usePathname();
   const { theme, mode, setTheme, toggleMode } = useTheme();
@@ -47,15 +47,25 @@ export function CommandPalette() {
 
   // Defer fetch sampai palette pertama kali dibuka — hindari request di setiap mount halaman.
   useEffect(() => {
-    if (!open || loaded.current) return;
-    fetch("/api/github", { signal: AbortSignal.timeout(10000) })
-      .then((r) => r.ok ? r.json() : [])
-      .then((d) => { loaded.current = true; setProjects(d); })
-      .catch(() => {});
-    fetch("/api/posts", { signal: AbortSignal.timeout(10000) })
-      .then((r) => r.ok ? r.json() : [])
-      .then((all: PostMeta[]) => { loaded.current = true; setPosts(all.slice(0, 5)); })
-      .catch(() => {});
+    if (!open) return;
+    if (!loaded.current.gh) {
+      fetch("/api/github", { signal: AbortSignal.timeout(10000) })
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((d) => { loaded.current.gh = true; setProjects(d); })
+        .catch(() => {});
+    }
+    if (!loaded.current.posts) {
+      fetch("/api/posts", { signal: AbortSignal.timeout(10000) })
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((all: PostMeta[]) => { loaded.current.posts = true; setPosts(all.slice(0, 5)); })
+        .catch(() => {});
+    }
   }, [open]);
 
   const go = useCallback(

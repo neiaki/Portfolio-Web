@@ -9,9 +9,11 @@ import { MainLayout } from "@/components/layout/main-layout";
 export default function LocaleError({
   error,
   reset,
+  unstable_retry,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
+  unstable_retry?: () => void;
 }) {
   const t = useTranslations("common");
 
@@ -26,7 +28,7 @@ export default function LocaleError({
         <p className="max-w-md text-sm text-muted-foreground">{t("errorDesc")}</p>
         <button
           type="button"
-          onClick={reset}
+          onClick={() => (unstable_retry ?? reset)()}
           className="inline-flex items-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           {t("retry")}

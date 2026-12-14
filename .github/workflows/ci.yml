@@ -85,8 +85,17 @@ jobs:
         run: |
           /tmp/eki-api > /tmp/go.log 2>&1 &
           bun run dev > /tmp/next.log 2>&1 &
+          ready=0
           for i in $(seq 1 60); do
-            curl -sf http://127.0.0.1:8080/healthz >/dev/null && curl -sf http://127.0.0.1:3000/api/posts >/dev/null && break
+            if curl -sf --max-time 5 http://127.0.0.1:8080/healthz >/dev/null && curl -sf --max-time 10 http://127.0.0.1:3000/api/posts >/dev/null; then
+              ready=1
+              break
+            fi
             sleep 2
           done
+          if [ "$ready" != "1" ]; then
+            echo "Server tidak kunjung siap dalam 120 detik — log Go:"; tail -n 30 /tmp/go.log
+            echo "Log Next:"; tail -n 30 /tmp/next.log
+            exit 1
+          fi
           python3 backend/scripts/parity.py http://127.0.0.1:8080 http://127.0.0.1:3000

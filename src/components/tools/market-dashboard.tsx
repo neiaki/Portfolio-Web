@@ -474,7 +474,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       </div>
 
       {/* Sub-tabs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <TabCard active={tab === "crypto"} onClick={() => selectTab("crypto")} icon={Bitcoin}
           title="Crypto" desc={t("Coins, trending, movers", "Koin, trending, movers")} />
         <TabCard active={tab === "stocks"} onClick={() => selectTab("stocks")} icon={LineChart}

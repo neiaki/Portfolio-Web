@@ -70,3 +70,15 @@ func TestClientIPTanpaTrustedProxyMengabaikanXFF(t *testing.T) {
 		t.Errorf("tanpa trusted proxy, XFF harus diabaikan -> RemoteAddr, dapat %q", got)
 	}
 }
+
+func TestTrustedProxyPrefixMappedDinormalisasi(t *testing.T) {
+	// CIDR bentuk IPv4-mapped harus cocok dengan peer IPv4 (setelah Unmap).
+	limiter := NewWithTrusted([]string{"::ffff:192.0.2.0/120"})
+	defer limiter.Close()
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.RemoteAddr = "[::ffff:192.0.2.1]:1234"
+	req.Header.Set("X-Forwarded-For", "203.0.113.9")
+	if got := limiter.ClientIP(req); got != "203.0.113.9" {
+		t.Errorf("prefix mapped harus match peer mapped -> XFF dipakai, dapat %q", got)
+	}
+}
