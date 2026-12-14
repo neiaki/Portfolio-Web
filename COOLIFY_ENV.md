@@ -60,8 +60,11 @@ Tidak ada variable baru yang wajib diisi di Coolify UI:
   `depends_on` di `docker-compose.yml`) sebelum redeploy rollback.
 - Panduan lengkap: `backend/README.md`.
 - `TRUSTED_PROXY_CIDRS` (opsional, default compose `172.16.0.0/12`): CIDR proxy
-  yang header `X-Forwarded-For`-nya dihormati rate-limit Go. Kosongkan hanya
-  bila request publik langsung menyentuh service `api`.
+  yang header `X-Forwarded-For`-nya dihormati rate-limit — dipakai Go (`api`)
+  dan jalur fallback TypeScript (`web`, model trusted-proxy yang sama).
+  Kosongkan hanya bila request publik langsung menyentuh kedua service
+  (Go lalu mengabaikan XFF sepenuhnya; TS fallback kembali ke heuristik
+  entri XFF terakhir).
 - **Kebutuhan VPS minimum:** build mengeksekusi `next build` di mesin yang sama —
   siapkan **RAM 2 GB bebas (disarankan 4 GB) + swap 2 GB**, disk ±5 GB bebas
   (image web ±210MB standalone + cache build). Limit runtime di compose: web 1G, api 256M

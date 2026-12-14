@@ -141,7 +141,16 @@
     "weatherUnavailable": "Cuaca tidak tersedia",
     "duolingoUnavailable": "Data Duolingo tidak tersedia.",
     "monkeytypeUnavailable": "Data MonkeyType tidak tersedia.",
-    "brilliantUnavailable": "Progres Brilliant belum dikonfigurasi."
+    "brilliantUnavailable": "Progres Brilliant belum dikonfigurasi.",
+    "nowPlaying": "Sedang Diputar",
+    "recentlyPlayed": "Terakhir Diputar",
+    "notListening": "Tidak sedang mendengarkan"
+  },
+  "certificates": {
+    "prevPage": "Sebelumnya",
+    "nextPage": "Berikutnya",
+    "pageOf": "Halaman {page} dari {total}",
+    "verificationUnavailable": "Tautan verifikasi tidak tersedia untuk sertifikat ini."
   },
   "common": {
     "error": "Terjadi kesalahan.",

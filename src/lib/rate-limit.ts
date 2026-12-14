@@ -2,12 +2,16 @@ const store = new Map<string, { count: number; reset: number }>();
 
 // Purge expired entries setiap 5 menit — mencegah unbounded memory growth
 // saat server menerima banyak IP unik (misal traffic spike / scan)
-setInterval(() => {
+const purgeTimer = setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of store) {
     if (now > entry.reset) store.delete(key);
   }
 }, 5 * 60 * 1000);
+// Di Node, timer jangan menahan proses tetap hidup (HMR dev menumpuk modul).
+if (typeof purgeTimer === "object" && purgeTimer !== null && "unref" in purgeTimer) {
+  (purgeTimer as { unref: () => void }).unref();
+}
 
 // Hanya terima value yang berbentuk IP (IPv4/IPv6). Mencegah key rate-limit
 // dipenuhi string sembarang dari header yang dipalsukan → membatasi ruang key.
@@ -32,6 +36,9 @@ function parseIpv4(s: string): [number, number, number, number] | null {
   const out: number[] = [];
   for (const p of parts) {
     if (!/^\d{1,3}$/.test(p)) return null;
+    // Leading zero ditolak (mis. "01.2.3.4") — sama seperti netip Go,
+    // mencegah bentuk ambigu lolos sebagai key rate-limit.
+    if (p.length > 1 && p.startsWith("0")) return null;
     const n = Number(p);
     if (n > 255) return null;
     out.push(n);
@@ -84,6 +91,10 @@ function parseIp(s: string): NormIp | null {
     if (isMapped) return { version: 4, value: v4Tail };
     groups[6] = Number((v4Tail >> BigInt(16)) & BigInt(0xffff));
     groups[7] = Number(v4Tail & BigInt(0xffff));
+  } else if (groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff) {
+    // Bentuk heksadesimal ::ffff:a00:2 — dinormalisasi juga ke IPv4 polos
+    // agar CIDR dotted-mapped cocok dengan peer hex dan sebaliknya.
+    return { version: 4, value: BigInt(groups[6]) * BigInt(65536) + BigInt(groups[7]) };
   }
   let value = BigInt(0);
   for (const g of groups) value = (value << BigInt(16)) | BigInt(g);
@@ -164,7 +175,9 @@ export function getClientIp(req: { headers: Headers }): string {
     }
   }
   const real = req.headers.get("x-real-ip")?.trim();
-  if (real && IP_RE.test(real)) return real;
+  // Validasi penuh via parseIp (bukan regex saja): "999.999.999.999"
+  // atau leading-zero tidak boleh menjadi key rate-limit.
+  if (real && IP_RE.test(real) && parseIp(real) !== null) return real;
   return "unknown";
 }
 

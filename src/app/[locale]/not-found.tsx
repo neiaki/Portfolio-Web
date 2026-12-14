@@ -14,7 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
       locale === "id"
         ? "Sepertinya halaman yang kamu tuju tidak tersedia — URL mungkin salah ketik atau halaman sudah dipindahkan."
         : "The page you're looking for isn't available — the URL might be mistyped or the page has been moved.",
-    robots: { index: false, follow: false },
+    // robots: Next otomatis memberi noindex pada halaman 404 — deklarasi
+    // eksplisit di sini menghasilkan DUA tag meta robots (terverifikasi).
   };
 }
 

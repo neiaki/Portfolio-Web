@@ -92,7 +92,7 @@ function ArticleCard({ article }: { article: Article }) {
             {article.reading_time && (
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                {article.reading_time} min
+                {article.reading_time} {t("minRead")}
               </span>
             )}
           </div>

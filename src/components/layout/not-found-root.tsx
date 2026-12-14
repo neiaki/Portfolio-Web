@@ -44,16 +44,21 @@ const i18n = {
   },
 };
 
-function NotFoundContent() {
+function NotFoundContent({ initialLocale }: { initialLocale?: "en" | "id" }) {
   const [cursor, setCursor] = useState(true);
-  const [locale, setLocale] = useState<"en" | "id">("en");
+  // Locale awal dari server wrapper (header) agar SSR langsung benar;
+  // deteksi pathname hanya sebagai koreksi pasca-hidrasi bila prop absen.
+  const [locale, setLocale] = useState<"en" | "id">(initialLocale ?? "en");
 
   useEffect(() => {
     const id = setInterval(() => setCursor((c) => !c), 530);
-    const path = window.location.pathname;
-    if (path.startsWith("/id")) setLocale("id");
+    if (!initialLocale) {
+      // Segmen PERTAMA persis "id" (bukan startsWith: "/ideas" bukan /id).
+      const first = window.location.pathname.split("/")[1];
+      setLocale(first === "id" ? "id" : "en");
+    }
     return () => clearInterval(id);
-  }, []);
+  }, [initialLocale]);
 
   const t = i18n[locale];
 
@@ -103,10 +108,10 @@ function NotFoundContent() {
   );
 }
 
-export function NotFoundRoot() {
+export function NotFoundRoot({ initialLocale }: { initialLocale?: "en" | "id" }) {
   return (
     <ThemeProvider>
-      <NotFoundContent />
+      <NotFoundContent initialLocale={initialLocale} />
     </ThemeProvider>
   );
 }

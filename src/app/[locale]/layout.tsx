@@ -52,7 +52,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: [`/api/og?title=Febiyanto+Rizki+Qurbandi&desc=Software+Engineer+%C2%B7+Linux+Enthusiast`],
     },
     alternates: alternates(locale, "/"),
-    robots: { index: true, follow: true },
+    // robots TIDAK dideklarasikan di sini (default index,follow): deklarasi
+    // layout + not-found menghasilkan DUA tag meta robots pada halaman 404.
     other: {
       "application-name": "nateeki",
     },

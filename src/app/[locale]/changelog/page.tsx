@@ -45,7 +45,7 @@ const TYPE_LABEL: Record<ChangeType, string> = {
 const RELEASES: Release[] = [
   {
     version: "2026.12",
-    date: "Dec 2026",
+    date: "2026-12",
     label: "Latest",
     semver: "v3.0",
     changes: [
@@ -58,14 +58,14 @@ const RELEASES: Release[] = [
   },
   {
     version: "2026.09",
-    date: "Sep 2026",
+    date: "2026-09",
     changes: [
       { type: "feat",    text: "OpenRouter usage widget in sidebar (30-day token usage via OpenRouter Analytics API)" },
     ],
   },
   {
     version: "2026.08",
-    date: "Aug 2026",
+    date: "2026-08",
     changes: [
       { type: "fix",     text: "Right widget sidebar remains visible when browser vertical tabs reduce the available viewport width" },
       { type: "improve", text: "Widget sidebar now appears from the lg breakpoint with responsive width for narrower desktop layouts" },
@@ -85,7 +85,7 @@ const RELEASES: Release[] = [
   },
   {
     version: "2026.05",
-    date: "May 2026",
+    date: "2026-05",
     changes: [
       { type: "feat",    text: "Terminal-style loading screen on first visit (session-based)" },
       { type: "feat",    text: "Experience section redesign — vertical timeline, pulsing dot, duration badge, collapsible highlights" },
@@ -117,7 +117,7 @@ const RELEASES: Release[] = [
   },
   {
     version: "2026.04",
-    date: "Apr 2026",
+    date: "2026-04",
     changes: [
       { type: "feat",    text: "Clock widget (Jakarta GMT+7) di widget sidebar" },
       { type: "feat",    text: "Blog MDX dengan syntax highlighting Catppuccin" },
@@ -143,7 +143,7 @@ const RELEASES: Release[] = [
   },
   {
     version: "2026.03",
-    date: "Mar 2026",
+    date: "2026-03",
     changes: [
       { type: "feat",    text: "Project detail page /project/[slug]" },
       { type: "feat",    text: "Certificates page dengan real data (20+ sertifikat)" },
@@ -156,7 +156,7 @@ const RELEASES: Release[] = [
   },
   {
     version: "2026.02",
-    date: "Feb 2026",
+    date: "2026-02",
     changes: [
       { type: "feat",    text: "Widget sidebar: Weather, Spotify, Duolingo, WakaTime, MonkeyType (Duolingo, WakaTime, MonkeyType kemudian pindah ke halaman utama)" },
       { type: "feat",    text: "GitHub projects API integration" },
@@ -166,7 +166,7 @@ const RELEASES: Release[] = [
   },
   {
     version: "2026.01",
-    date: "Jan 2026",
+    date: "2026-01",
     semver: "v2.0",
     changes: [
       { type: "feat",    text: "Portfolio v2 — rebuild dari nol dengan Next.js 16 App Router" },
@@ -212,10 +212,10 @@ export default async function ChangelogPage({ params }: Props) {
                   )}
                   {release.label && (
                     <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary border border-primary/20">
-                      {release.label}
+                      {release.label === "Latest" && locale === "id" ? "Terbaru" : release.label}
                     </span>
                   )}
-                  <span className="text-xs text-muted-foreground ml-auto">{release.date}</span>
+                  <span className="text-xs text-muted-foreground ml-auto">{new Date(release.date + "-01").toLocaleDateString(locale === "id" ? "id-ID" : "en-US", { month: "short", year: "numeric" })}</span>
                 </div>
 
                 {/* Changes */}

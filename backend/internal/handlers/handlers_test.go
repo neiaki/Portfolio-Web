@@ -277,3 +277,37 @@ func TestPanicHandlerKecilLewatMiddleware500Bersih(t *testing.T) {
 		t.Errorf("harus 500 JSON bersih, dapat %d %q", rec.Code, rec.Body.String())
 	}
 }
+
+// Redirect trailing-slash terjadi sebelum statusRecorder; header no-store
+// harus dipasang manual di jalur awal middleware ini (regression test).
+func TestRedirect308NoStore(t *testing.T) {
+	srv := newTestServer(t, config.Config{})
+	rec := do(t, srv, http.MethodGet, "/api/posts//", nil, nil)
+	if rec.Code != 308 {
+		t.Fatalf("harus 308, dapat %d", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("308 harus no-store, dapat %q", cc)
+	}
+	if loc := rec.Header().Get("Location"); loc != "/api/posts/" {
+		t.Errorf("Location harus /api/posts/, dapat %q", loc)
+	}
+}
+
+// Preflight CORS yang diizinkan: 204 + no-store (jalur awal middleware).
+func TestPreflightCORSNoStore(t *testing.T) {
+	srv := newTestServer(t, config.Config{CORSAllowedOrigins: []string{"https://example.com"}})
+	rec := do(t, srv, http.MethodOptions, "/api/spotify", nil, map[string]string{
+		"Origin":                        "https://example.com",
+		"Access-Control-Request-Method": "GET",
+	})
+	if rec.Code != 204 {
+		t.Fatalf("preflight origin terkonfigurasi harus 204, dapat %d", rec.Code)
+	}
+	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("preflight 204 harus no-store, dapat %q", cc)
+	}
+	if acao := rec.Header().Get("Access-Control-Allow-Origin"); acao != "https://example.com" {
+		t.Errorf("ACAO harus echo origin terkonfigurasi, dapat %q", acao)
+	}
+}

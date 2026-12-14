@@ -97,7 +97,7 @@ export function LocalBlogList({ locale }: LocalBlogListProps) {
             <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
               <span className="flex items-center gap-1">
                 <Clock className="h-3 w-3" />
-                {post.readTime} min
+                {post.readTime} {t("minRead")}
               </span>
               <span className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />

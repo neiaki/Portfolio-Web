@@ -19,6 +19,9 @@ describe("getClientIp tanpa TRUSTED_PROXY_CIDRS (perilaku lama)", () => {
     vi.stubEnv("TRUSTED_PROXY_CIDRS", "");
     expect(getClientIp(req({ "x-forwarded-for": "bukan-ip, 3.3.3.3" }))).toBe("3.3.3.3");
     expect(getClientIp(req({ "x-real-ip": "4.4.4.4" }))).toBe("4.4.4.4");
+    // x-real-ip divalidasi penuh: oktet >255 dan leading-zero ditolak.
+    expect(getClientIp(req({ "x-real-ip": "999.999.999.999" }))).toBe("unknown");
+    expect(getClientIp(req({ "x-real-ip": "01.2.3.4" }))).toBe("unknown");
     expect(getClientIp(req({}))).toBe("unknown");
   });
 });
@@ -47,6 +50,17 @@ describe("getClientIp dengan TRUSTED_PROXY_CIDRS (model Go)", () => {
     expect(
       getClientIp(req({ "x-forwarded-for": "2001:4860:4860::8888, 2001:db8::1" })),
     ).toBe("2001:4860:4860::8888");
+  });
+
+  it("mapped heksadesimal dikenali dua arah (hex peer vs CIDR dotted)", () => {
+    vi.stubEnv("TRUSTED_PROXY_CIDRS", "::ffff:10.0.0.0/104");
+    expect(
+      getClientIp(req({ "x-forwarded-for": "8.8.8.8, ::ffff:a00:2" })),
+    ).toBe("8.8.8.8");
+    vi.stubEnv("TRUSTED_PROXY_CIDRS", "::ffff:a00:0/104");
+    expect(
+      getClientIp(req({ "x-forwarded-for": "8.8.8.8, ::ffff:10.0.0.2" })),
+    ).toBe("8.8.8.8");
   });
 
   it("IP polos tanpa prefix = host persis", () => {

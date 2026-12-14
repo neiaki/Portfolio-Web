@@ -45,6 +45,7 @@ function IssuerLogo({ src, issuer }: { src: string | null; issuer: string }) {
 
 function CertificateDetail({ certificate }: { certificate: Certificate }) {
   const tCommon = useTranslations("common");
+  const tCert = useTranslations("certificates");
   const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const date = new Date(certificate.issued_date).toLocaleDateString(localeTag, {
     month: "long",
@@ -94,7 +95,7 @@ function CertificateDetail({ certificate }: { certificate: Certificate }) {
 
         {/* Footer note */}
         <p className="mt-5 rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-          Verification link not available for this certificate.
+          {tCert("verificationUnavailable")}
         </p>
       </Dialog.Content>
     </Dialog.Portal>

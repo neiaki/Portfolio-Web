@@ -2,6 +2,15 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SpotifyWidget } from "@/components/widgets/spotify-widget";
 
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) =>
+    ({
+      nowPlaying: "Now Playing",
+      recentlyPlayed: "Recently Played",
+      notListening: "Not listening",
+    })[key] ?? key,
+}));
+
 function mockFetchOnce(payload: unknown, ok = true) {
   const fetchMock = vi.fn(async () => ({
     ok,

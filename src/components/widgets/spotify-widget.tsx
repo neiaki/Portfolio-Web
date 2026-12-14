@@ -4,6 +4,7 @@ import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useRef, useState } from "react";
 import { Music2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface SpotifyData {
   isPlaying: boolean;
@@ -41,6 +42,7 @@ function EqBars() {
 }
 
 export function SpotifyWidget() {
+  const t = useTranslations("widgets");
   const [data, setData] = useState<SpotifyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [liveProgress, setLiveProgress] = useState<number | null>(null);
@@ -129,7 +131,7 @@ export function SpotifyWidget() {
         {/* Status label + progress */}
         <div className="flex items-center gap-2 mt-0.5">
           <span className={cn("text-[10px] font-medium", data?.isPlaying ? "text-green-500" : "text-muted-foreground")}>
-            {data?.isPlaying ? "Now Playing" : data?.title ? "Recently Played" : "Not listening"}
+            {data?.isPlaying ? t("nowPlaying") : data?.title ? t("recentlyPlayed") : t("notListening")}
           </span>
         </div>
 

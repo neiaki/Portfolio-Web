@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CertificateCard } from "./certificate-card";
 import type { Certificate } from "@/types/database";
@@ -8,6 +9,7 @@ import type { Certificate } from "@/types/database";
 const PER_PAGE = 10;
 
 export function CertificateList({ certificates }: { certificates: Certificate[] }) {
+  const t = useTranslations("certificates");
   const [page, setPage] = useState(1);
   const total = Math.ceil(certificates.length / PER_PAGE);
   const slice = certificates.slice((page - 1) * PER_PAGE, page * PER_PAGE);
@@ -28,11 +30,11 @@ export function CertificateList({ certificates }: { certificates: Certificate[] 
             className="flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" />
-            Previous
+            {t("prevPage")}
           </button>
 
           <span className="rounded-lg border border-border px-4 py-2 text-sm text-foreground">
-            Page {page} of {total}
+            {t("pageOf", { page, total })}
           </span>
 
           <button
@@ -40,7 +42,7 @@ export function CertificateList({ certificates }: { certificates: Certificate[] 
             disabled={page === total}
             className="flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
           >
-            Next
+            {t("nextPage")}
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>

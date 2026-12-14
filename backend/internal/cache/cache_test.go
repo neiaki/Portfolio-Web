@@ -146,3 +146,21 @@ func TestFetchPanicFnTidakMeracuniKey(t *testing.T) {
 		t.Errorf("setelah panic, key harus bisa diisi lagi: %s %v", b, err)
 	}
 }
+
+// GetMemory tidak boleh menyentuh penyimpan persisten: penanda neg-cache
+// hanya ditulis via SetMemory, jadi query api_cache per pengecekan neg
+// adalah pekerjaan mubazir yang harus terkunci oleh test ini.
+func TestGetMemoryTidakQueryPersisten(t *testing.T) {
+	f := &fakePersistent{}
+	c := New(f)
+	c.SetMemory("neg:devto:articles", []byte("1"), time.Minute)
+	if _, ok := c.GetMemory("neg:devto:articles"); !ok {
+		t.Fatal("penanda neg yang baru ditulis harus terbaca via GetMemory")
+	}
+	if _, ok := c.GetMemory("neg:tidak-ada"); ok {
+		t.Fatal("key absen harus miss")
+	}
+	if f.gets != 0 {
+		t.Errorf("GetMemory memanggil CacheGet %d kali — harus 0 (memory-only)", f.gets)
+	}
+}

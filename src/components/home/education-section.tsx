@@ -70,7 +70,7 @@ export function EducationSection() {
                   {formatDate(edu.startDate, localeTag)} — {edu.endDate ? formatDate(edu.endDate, localeTag) : t("presentLabel")}
                 </span>
                 {"gpa" in edu && edu.gpa && (
-                  <span className="text-[10px] font-medium text-primary bg-primary/10 rounded px-1.5 py-0.5">
+                  <span className="text-[10px] font-medium text-primary bg-primary/10 rounded px-1.5 py-0.5 [filter:brightness(0.82)] dark:[filter:none]">
                     GPA {edu.gpa}
                   </span>
                 )}

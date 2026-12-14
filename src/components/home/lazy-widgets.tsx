@@ -30,7 +30,7 @@ function CodingSkeleton() {
             <div key={i} className="h-16 rounded-lg bg-muted" />
           ))}
         </div>
-        <div className="h-44 rounded-lg bg-muted" />
+        <div className="h-[85px] sm:h-36 rounded-lg bg-muted" />
       </div>
     </div>
   );
@@ -48,7 +48,7 @@ function DuolingoSkeleton() {
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-20 rounded-lg bg-muted" />
+            <div key={i} className="h-[42px] rounded-lg bg-muted" />
           ))}
         </div>
       </div>
@@ -81,7 +81,7 @@ const SkillsSection = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex flex-col gap-4 animate-pulse">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="h-6 w-52 rounded-lg bg-muted" />
           <div className="h-9 w-28 rounded-full bg-muted" />
         </div>

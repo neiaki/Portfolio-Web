@@ -141,7 +141,16 @@
     "weatherUnavailable": "Weather unavailable",
     "duolingoUnavailable": "Duolingo data unavailable.",
     "monkeytypeUnavailable": "MonkeyType data unavailable.",
-    "brilliantUnavailable": "Brilliant progress is not configured yet."
+    "brilliantUnavailable": "Brilliant progress is not configured yet.",
+    "nowPlaying": "Now Playing",
+    "recentlyPlayed": "Recently Played",
+    "notListening": "Not listening"
+  },
+  "certificates": {
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "pageOf": "Page {page} of {total}",
+    "verificationUnavailable": "Verification link not available for this certificate."
   },
   "common": {
     "error": "Something went wrong.",

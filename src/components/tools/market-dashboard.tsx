@@ -347,6 +347,10 @@ export function MarketDashboard({ locale }: { locale: string }) {
   const [global, setGlobal] = useState<GlobalResp | null>(null);
   const [rates, setRates] = useState<RatesResp | null>(null);
   const [loading, setLoading] = useState(true);
+  // Cermin reaktif settledRef: section yang datanya sudah tiba tidak lagi
+  // tertutup skeleton global saat key lain di tab yang sama masih dimuat.
+  const [settledKeys, setSettledKeys] = useState<Set<string>>(new Set());
+  const keyLoading = (key: string) => loading && !settledKeys.has(key);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [tab, setTab] = useState<TabKey>("crypto");
   const settledRef = useRef(new Set<string>());
@@ -400,7 +404,15 @@ export function MarketDashboard({ locale }: { locale: string }) {
       try {
         const v = await fetchJson<unknown>(url, { timeoutMs: 25000 });
         const ok = applyResult(key, v);
-        if (ok) settledRef.current.add(key);
+        if (ok) {
+          settledRef.current.add(key);
+          setSettledKeys((prev) => {
+            if (prev.has(key)) return prev;
+            const next = new Set(prev);
+            next.add(key);
+            return next;
+          });
+        }
         return ok;
       } catch {
         return false;
@@ -502,7 +514,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       {/* Global Market Overview */}
       <Section icon={Globe} title={t("Crypto Market Overview", "Ringkasan Pasar Crypto")} fill>
-        {loading ? (
+        {keyLoading("crypto") ? (
           <div className="px-4 py-6"><Skeleton className="h-20 w-full" /></div>
         ) : crypto?.global ? (
           <GlobalOverview g={crypto.global} locale={locale} />
@@ -511,7 +523,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Fear & Greed Index */}
       <Section icon={Gauge} title={t("Fear & Greed Index", "Indeks Fear & Greed")} subtitle={t("market sentiment", "sentimen pasar")} fill>
-        {loading ? (
+        {keyLoading("crypto") ? (
           <div className="px-4 py-6"><Skeleton className="h-24 w-full" /></div>
         ) : crypto?.fearGreed ? (
           <FearGreedGauge f={crypto.fearGreed} locale={locale} />
@@ -522,7 +534,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       {/* Crypto Top 10 */}
       <Section icon={Bitcoin} title="Crypto — Top 10" subtitle={sevenDay}>
-        {loading
+        {keyLoading("crypto")
           ? Array.from({ length: 10 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.top?.length
             ? crypto.top.map((c, i) => (
@@ -533,7 +545,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Crypto Trending 10 */}
       <Section icon={Flame} title={t("Crypto — Trending", "Crypto — Trending")} subtitle={t("24h change", "perubahan 24 jam")}>
-        {loading
+        {keyLoading("crypto")
           ? Array.from({ length: 10 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.trending?.length
             ? crypto.trending.map((c, i) => (
@@ -555,7 +567,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Top Gainers 24h */}
       <Section icon={ArrowUpRight} title={t("Top Gainers", "Top Gainers")} subtitle={t("24h change", "perubahan 24 jam")}>
-        {loading
+        {keyLoading("crypto")
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.gainers?.length
             ? crypto.gainers.map((c, i) => (
@@ -566,7 +578,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Top Losers 24h */}
       <Section icon={ArrowDownRight} title={t("Top Losers", "Top Losers")} subtitle={t("24h change", "perubahan 24 jam")}>
-        {loading
+        {keyLoading("crypto")
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.losers?.length
             ? crypto.losers.map((c, i) => (
@@ -582,7 +594,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       {/* US Market */}
       <Section icon={LineChart} title={t("US Market", "Pasar AS")} subtitle={sevenDay}>
-        {loading ? (
+        {keyLoading("us") ? (
           Array.from({ length: 6 }).map((_, i) => <RowSkeleton key={i} />)
         ) : (
           <>
@@ -600,7 +612,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Indonesia Market */}
       <Section icon={Building2} title={t("Indonesia Market", "Pasar Indonesia")} subtitle={sevenDay}>
-        {loading ? (
+        {keyLoading("id") ? (
           Array.from({ length: 6 }).map((_, i) => <RowSkeleton key={i} />)
         ) : id?.indices?.length || id?.stocks?.length ? (
           <>
@@ -618,7 +630,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Global Indices (Asia + Europe) */}
       <Section icon={Globe} title={t("Global Indices", "Indeks Global")} subtitle={sevenDay}>
-        {loading ? (
+        {keyLoading("global") ? (
           Array.from({ length: 6 }).map((_, i) => <RowSkeleton key={i} />)
         ) : global?.asia?.length || global?.europe?.length ? (
           <>
@@ -640,7 +652,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       <div className="flex flex-col gap-5">
       {/* Top 10 ETF global by AUM */}
       <Section icon={PieChart} title={t("ETF — Top 10 by AUM", "ETF — 10 Terbesar by AUM")} subtitle={sevenDay}>
-        {loading
+        {keyLoading("etf")
           ? Array.from({ length: 10 }).map((_, i) => <RowSkeleton key={i} />)
           : etf?.top?.length
             ? etf.top.map((q, i) => {
@@ -654,7 +666,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Kategori ETF */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
-      {loading
+      {keyLoading("etf")
         ? Array.from({ length: 4 }).map((_, i) => (
             <Section key={i} icon={PieChart} title="…" subtitle={sevenDay}>
               {Array.from({ length: 4 }).map((_, j) => <RowSkeleton key={j} />)}
@@ -682,7 +694,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       {/* Forex — 24h change */}
       <Section icon={DollarSign} title={t("Forex", "Forex (Kurs)")} subtitle={t("24h change", "perubahan 24 jam")}>
-        {loading
+        {keyLoading("forex")
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : forex?.pairs?.length
             ? forex.pairs.map((q) => (
@@ -693,7 +705,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Commodities */}
       <Section icon={Gem} title={t("Commodities", "Komoditas")} subtitle={sevenDay}>
-        {loading
+        {keyLoading("commod")
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : commod?.items?.length
             ? commod.items.map((q) => (
@@ -712,7 +724,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
 
       {/* Rates — US Treasury yields + VIX */}
       <Section icon={Landmark} title={t("US Treasury & VIX", "Obligasi AS & VIX")} subtitle={sevenDay}>
-        {loading ? (
+        {keyLoading("rates") ? (
           Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
         ) : rates?.treasury?.length || rates?.vix ? (
           <>
