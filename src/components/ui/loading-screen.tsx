@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { m, AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
+import { m, AnimatePresence, LazyMotion, domAnimation, MotionConfig } from "framer-motion";
 
 const LINES = [
   { text: "$ boot nateeki.dev", delay: 0 },
@@ -101,6 +101,9 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
 
   return (
     <LazyMotion features={domAnimation}>
+      {/* Loader di luar MotionProvider aplikasi — pasang reducedMotion sendiri
+          agar pengguna reduced-motion tidak dipaksa animasi JS loader. */}
+      <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {active && !done && (
           <m.div
@@ -158,6 +161,7 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
           </m.div>
         )}
       </AnimatePresence>
+      </MotionConfig>
     </LazyMotion>
   );
 }

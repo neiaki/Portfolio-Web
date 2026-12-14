@@ -123,7 +123,9 @@ export function LazyDuolingoProgress() {
   return <ErrorBoundary><DuolingoProgress /></ErrorBoundary>;
 }
 
-export function LazyBrilliantProgress() {
+// BrilliantProgress diimpor statis di file ini (widget kecil) — wrapper ini
+// bukan lazy; nama Section agar tidak disangka dynamic-import seperti widget lain.
+export function BrilliantProgressSection() {
   return <ErrorBoundary><BrilliantProgress /></ErrorBoundary>;
 }
 

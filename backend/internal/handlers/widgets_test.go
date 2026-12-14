@@ -118,6 +118,33 @@ func TestSpotifySedangDiputar(t *testing.T) {
 	}
 }
 
+// Neg-cache spotify: kegagalan token upstream tidak boleh dibayar ulang di
+// setiap request — request kedua dalam jendela 30 dtk langsung menyajikan
+// fallback tanpa menyentuh upstream (temuan P2 performa wave-15).
+func TestSpotifyNegCacheSaatTokenGagal(t *testing.T) {
+	var tokenCalls atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/api/token") {
+			tokenCalls.Add(1)
+		}
+		http.Error(w, "upstream mati", http.StatusInternalServerError)
+	}))
+	defer mock.Close()
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = mock.URL
+	srv.spotifyAPIBase = mock.URL
+
+	for i := 0; i < 2; i++ {
+		rec := do(t, srv, http.MethodGet, "/api/spotify", nil, nil)
+		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `"configured":true`) {
+			t.Fatalf("request %d: harus fallback configured:false, dapat %d %s", i, rec.Code, rec.Body.String())
+		}
+	}
+	if got := tokenCalls.Load(); got != 1 {
+		t.Errorf("token upstream harus dipanggil sekali (neg-cache), dapat %d", got)
+	}
+}
+
 // Cabang track TS selalu menyertakan kunci track — termasuk saat
 // title/artist upstream kosong. includeTrack menjaga itu di Go.
 func TestSpotifyKunciTrackSaatJudulKosong(t *testing.T) {

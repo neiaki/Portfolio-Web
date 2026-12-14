@@ -585,6 +585,24 @@
   }
 }
 
+/* Failsafe reveal FadeSection: SSR mengunci section belum tereveal pada
+   opacity-0; penyelamat normalnya hidrasi JS (IntersectionObserver).
+   Bila JS aktif tapi boot gagal (chunk tidak termuat), konten bawah fold
+   tidak akan pernah terlihat — animasi ini memaksanya terlihat setelah
+   6 detik. Section yang sudah tereveal sebelum itu melepas class
+   opacity-0 sehingga animasi tidak pernah berlaku; yang belum tereveal
+   memang belum dilihat pengguna, jadi tampil tanpa transisi itu aman
+   (transform/translate tidak menggeser layout). */
+[data-fade-section].opacity-0 {
+  animation: fade-section-failsafe 0.01s linear 6s forwards;
+}
+@keyframes fade-section-failsafe {
+  to {
+    opacity: 1;
+    translate: 0px 0px;
+    transform: translateY(0);
+  }
+}
 
 /* Dot background pattern like azure.nateee.com */
 .dot-bg {

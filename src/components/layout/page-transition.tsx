@@ -81,7 +81,8 @@ export function FadeSection({
   // semua descendant, sehingga whileInView framer tidak pernah menyembunyikan
   // section di bawah fold. Pendekatan ini deterministik di semua jalur.
   // Fallback no-JS ([data-fade-section] dipaksa terlihat) tinggal SEKALI di
-  // <head> layout.tsx, bukan per-instans.
+  // <head> layout.tsx, bukan per-instans. Failsafe boot-gagal (JS aktif tapi
+  // hidrasi mati) ditangani animasi CSS 6 detik di globals.css (§failsafe).
   const ref = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState(initiallyVisible);
 

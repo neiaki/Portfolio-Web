@@ -61,7 +61,7 @@ export function Lightbox({ images, alt }: LightboxProps) {
               alt={`${alt} screenshot ${i + 1}`}
               loading="lazy"
               decoding="async"
-              className="w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/10 transition-colors flex items-center justify-center">
               <span className="opacity-0 group-hover:opacity-100 transition-opacity text-xs font-medium bg-background/80 text-foreground px-2 py-1 rounded">

@@ -368,6 +368,10 @@ func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 // =====================================================================
 
 func (s *Server) duolingo(w http.ResponseWriter, r *http.Request) {
+	if s.negHit(r.Context(), "duolingo:user") {
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
+		return
+	}
 	body, err := s.cached(r.Context(), "duolingo:user", time.Hour, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/users?username=%s",
 			strings.TrimRight(s.duolingoBase, "/"), url.QueryEscape(s.cfg.DuolingoUsername))
@@ -419,6 +423,7 @@ func (s *Server) duolingo(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
+		s.markNeg("duolingo:user", err)
 		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
 		return
 	}
@@ -449,6 +454,10 @@ func leadingInt(s string) int {
 }
 
 func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
+	if s.negHit(r.Context(), "monkeytype:profile") {
+		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
+		return
+	}
 	body, err := s.cached(r.Context(), "monkeytype:profile", 1800*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/users/%s/profile",
 			strings.TrimRight(s.monkeytypeBase, "/"), url.PathEscape(s.cfg.MonkeytypeUsername))
@@ -551,6 +560,7 @@ func (s *Server) monkeytype(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
+		s.markNeg("monkeytype:profile", err)
 		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
 		return
 	}
@@ -567,6 +577,10 @@ func parseWttrFloat(s string) (float64, bool) {
 }
 
 func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
+	if s.negHit(r.Context(), "weather:current") {
+		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"unavailable"}`), noStore)
+		return
+	}
 	body, err := s.cached(r.Context(), "weather:current", 1800*time.Second, func(ctx context.Context) ([]byte, error) {
 		u := fmt.Sprintf("%s/%s?format=j1", strings.TrimRight(s.weatherBase, "/"), s.cfg.WeatherLocation)
 		var payload struct {
@@ -619,6 +633,7 @@ func (s *Server) weather(w http.ResponseWriter, r *http.Request) {
 		})
 	})
 	if err != nil {
+		s.markNeg("weather:current", err)
 		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"unavailable"}`), noStore)
 		return
 	}
@@ -1027,6 +1042,10 @@ func (s *Server) spotify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if s.negHit(r.Context(), "spotify:now") {
+		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false}`), noStore)
+		return
+	}
 	body, err := s.cached(r.Context(), "spotify:now", 30*time.Second, func(ctx context.Context) ([]byte, error) {
 		data, err := s.fetchSpotify(ctx, clientID, clientSecret, refreshToken)
 		if err != nil {
@@ -1035,6 +1054,7 @@ func (s *Server) spotify(w http.ResponseWriter, r *http.Request) {
 		return marshalJSON(data)
 	})
 	if err != nil {
+		s.markNeg("spotify:now", err)
 		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false}`), noStore)
 		return
 	}
@@ -1142,7 +1162,12 @@ func (s *Server) routerUsage(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, unconfiguredUsage())
 		return
 	}
-	body, err := s.cached(r.Context(), fmt.Sprintf("openrouter:usage:%dd", routerUsageDays), 1800*time.Second, func(ctx context.Context) ([]byte, error) {
+	key := fmt.Sprintf("openrouter:usage:%dd", routerUsageDays)
+	if s.negHit(r.Context(), key) {
+		writeJSON(w, http.StatusOK, unconfiguredUsage())
+		return
+	}
+	body, err := s.cached(r.Context(), key, 1800*time.Second, func(ctx context.Context) ([]byte, error) {
 		usage, err := s.fetchOpenRouterUsage(ctx, apiKey)
 		if err != nil {
 			return nil, err
@@ -1150,6 +1175,7 @@ func (s *Server) routerUsage(w http.ResponseWriter, r *http.Request) {
 		return marshalJSON(usage)
 	})
 	if err != nil {
+		s.markNeg(key, err)
 		writeJSON(w, http.StatusOK, unconfiguredUsage())
 		return
 	}

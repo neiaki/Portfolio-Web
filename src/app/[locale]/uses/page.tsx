@@ -62,6 +62,7 @@ export default async function UsesPage({ params }: Props) {
                 src="/images/desktop.png"
                 alt={id ? "Desktop saya — Arch Linux + Hyprland" : "My desktop — Arch Linux + Hyprland"}
                 fill
+                sizes="(max-width: 1024px) 100vw, 800px"
                 className="object-cover"
                 priority
               />
