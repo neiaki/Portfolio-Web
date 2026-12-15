@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/navigation";
-import { useSearchParams, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { BlogList } from "@/components/blog/blog-list";
 import { LocalBlogList } from "@/components/blog/local-blog-list";
 import type { PostMeta } from "@/lib/blog";
@@ -28,22 +28,34 @@ const TABS: { id: Source; key: string; kbd: string }[] = [
   { id: "medium", key: "medium", kbd: "H" },
 ];
 
-export function BlogPageClient({ initialPosts }: { initialPosts?: PostMeta[] }) {
+export function BlogPageClient({
+  initialPosts,
+  initialSource = "posts",
+}: {
+  initialPosts?: PostMeta[];
+  initialSource?: Source;
+}) {
   const t = useTranslations("blog");
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const params = useParams();
   const locale = (params?.locale as string) ?? "en";
 
-  const rawSource = searchParams.get("source");
-  const source: Source =
-    rawSource === "devto" ? "devto" :
-    rawSource === "medium" ? "medium" :
-    "posts";
+  // Tab awal dari server (prop searchParams) — hindari useSearchParams:
+  // CSR bailout-nya memisahkan entry graph halaman ini dan menduplikasi
+  // chunk modul bersama (~35KB gz) di /blog. State lokal + sinkron URL
+  // saat klik memberi perilaku yang sama tanpa bailout.
+  const [source, setSourceState] = useState<Source>(initialSource);
+
+  // Deep-link/soft-nav yang mengubah ?source= dari luar (mis. palette)
+  // tetap diikuti: prop berubah → state ikut.
+  useEffect(() => {
+    setSourceState(initialSource);
+  }, [initialSource]);
 
   const setSource = (s: Source) => {
-    const p = new URLSearchParams(searchParams.toString());
+    setSourceState(s);
+    const p = new URLSearchParams(window.location.search);
     if (s === "posts") {
       p.delete("source");
     } else {
@@ -86,7 +98,7 @@ export function BlogPageClient({ initialPosts }: { initialPosts?: PostMeta[] }) 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
+  }, []);
 
   return (
       <div className="flex flex-col gap-8">

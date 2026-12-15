@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { BlogPageClient } from "@/components/blog/blog-page-client";
 import { MainLayout } from "@/components/layout/main-layout";
@@ -6,7 +5,10 @@ import { getAllPosts, type PostLocale } from "@/lib/blog";
 import type { Metadata } from "next";
 import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ source?: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -38,20 +40,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function BlogPage({ params }: Props) {
+export default async function BlogPage({ params, searchParams }: Props) {
   const { locale } = await params;
+  const { source } = await searchParams;
   // Daftar post lokal dirender di server (SSR) agar link/judul ada di HTML
   // awal untuk crawler — sisanya (tab Dev.to/Medium) tetap client-side.
   // Varian konten mengikuti locale URL (fallback EN bila belum ada).
   const initialPosts = getAllPosts(locale as PostLocale);
-  // MainLayout di server (boundary server→client sekali, seperti home):
-  // sebelumnya BlogPageClient me-render MainLayout dari dalam client entry
-  // blog sehingga modul bersama (cmdk dkk.) terduplikasi jadi dua chunk.
+  // Tab awal diteruskan sebagai prop (bukan useSearchParams di client):
+  // CSR bailout halaman itu memisahkan entry graph dan menduplikasi
+  // chunk modul bersama di /blog. MainLayout juga di server di sini
+  // (boundary server→client sekali, seperti home).
+  const initialSource =
+    source === "devto" || source === "medium" ? source : "posts";
   return (
     <MainLayout>
-      <Suspense>
-        <BlogPageClient initialPosts={initialPosts} />
-      </Suspense>
+      <BlogPageClient
+        initialPosts={initialPosts}
+        initialSource={initialSource}
+      />
     </MainLayout>
   );
 }
