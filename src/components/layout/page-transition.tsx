@@ -21,6 +21,11 @@ const visited = new Set<string>();
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  // Penanda JS berhasil boot: mematikan animasi failsafe FadeSection di
+  // head layout (scroll-reveal normal tetap jalan untuk pembaca lambat).
+  useEffect(() => {
+    document.documentElement.classList.add("hydrated");
+  }, []);
   const isFirstVisit = !visited.has(pathname);
   if (isFirstVisit) visited.add(pathname);
 
@@ -82,7 +87,7 @@ export function FadeSection({
   // section di bawah fold. Pendekatan ini deterministik di semua jalur.
   // Fallback no-JS ([data-fade-section] dipaksa terlihat) tinggal SEKALI di
   // <head> layout.tsx, bukan per-instans. Failsafe boot-gagal (JS aktif tapi
-  // hidrasi mati) ditangani animasi CSS 6 detik di globals.css (§failsafe).
+  // hidrasi mati) ditangani animasi CSS 6 detik di <style> head layout.tsx.
   const ref = useRef<HTMLDivElement>(null);
   const [revealed, setRevealed] = useState(initiallyVisible);
 
