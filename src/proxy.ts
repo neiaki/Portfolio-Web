@@ -8,18 +8,26 @@ import { join } from "node:path";
 // (scripts/gen-csp-hashes.mjs) — inline flight scripts kontennya tetap
 // per-build, jadi hash harus ikut build yang sama. Runtime nodejs
 // proxy bisa membaca file ini sekali (dev: fallback 'unsafe-inline').
-let cachedHashes: string[] | null = null;
-function loadCspHashes(): string[] {
-  if (cachedHashes) return cachedHashes;
+// Bentuk file: { routes: { "<locale>:<barePath>": string[], "*global*": string[] } }
+let cachedHashRoutes: Record<string, string[]> | null = null;
+function loadCspHashRoutes(): Record<string, string[]> {
+  if (cachedHashRoutes) return cachedHashRoutes;
   try {
     const raw = JSON.parse(
       readFileSync(join(process.cwd(), "public", "csp-hashes.json"), "utf8"),
-    ) as { hashes?: string[] };
-    cachedHashes = Array.isArray(raw.hashes) ? raw.hashes : [];
+    ) as { routes?: Record<string, string[]>; hashes?: string[] };
+    cachedHashRoutes = raw.routes ?? (raw.hashes ? { "*": raw.hashes } : {});
   } catch {
-    cachedHashes = [];
+    cachedHashRoutes = {};
   }
-  return cachedHashes;
+  return cachedHashRoutes;
+}
+
+function hashesForRoute(locale: "en" | "id", barePath: string): string[] {
+  const routes = loadCspHashRoutes();
+  const own = routes[`${locale}:${barePath}`] ?? routes[`*:${barePath}`] ?? [];
+  const global = routes["*global*"] ?? [];
+  return [...new Set([...own, ...global])];
 }
 
 // Prefix route statis (HTML prerender + hash CSP, cacheable). Route
@@ -175,7 +183,7 @@ export function proxy(request: NextRequest) {
   const nonce = needsNonce
     ? Buffer.from(crypto.randomUUID()).toString("base64")
     : undefined;
-  const csp = buildCSP(nonce, loadCspHashes());
+  const csp = buildCSP(nonce, hashesForRoute(urlLocale, barePath));
 
   // Path data/metadata (.json/.txt/.xml/.webmanifest/.map — /feed.xml,
   // /robots.txt, /sitemap.xml, /manifest.webmanifest, dan probe 404
@@ -185,6 +193,10 @@ export function proxy(request: NextRequest) {
   if (/\.(?:xml|txt|json|webmanifest|map)$/.test(request.nextUrl.pathname)) {
     const response = NextResponse.next();
     response.headers.set("Content-Security-Policy", csp);
+  // Catatan: x-middleware-request-* (carrier nonce) tetap terlihat di
+  // respons standalone — perilaku server Next, kecil (~900B) dan hanya
+  // di route dinamis. Route statis tidak menyetel request CSP sama
+  // sekali sehingga tidak ada carrier CSP yang bocor di sana.
     return response;
   }
 
@@ -201,19 +213,36 @@ export function proxy(request: NextRequest) {
   // server component via headers(). Next.js otomatis pakai x-nonce untuk
   // framework scripts (hydration, __NEXT_DATA__, dll).
   const requestHeaders = new Headers(request.headers);
-  if (nonce) requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("Content-Security-Policy", csp);
+  // Header CSP pada REQUEST hanya untuk route nonce: Next mengekstrak
+  // nonce darinya untuk framework scripts. Route statis tidak butuh —
+  // carrier x-middleware-request-* yang dihasilkannya juga bocor ke
+  // klien sebagai salinan CSP raksasa, jadi jangan setel sama sekali.
+  if (nonce) {
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("Content-Security-Policy", csp);
+  }
 
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   });
 
-  // Salin headers dari intl response (locale cookie, dll)
+  // Salin headers dari intl response (locale cookie, dll) — KECUALI
+  // carrier x-middleware-request-* (internal, tidak untuk klien).
   intlResponse.headers.forEach((value, key) => {
-    response.headers.set(key, value);
+    if (!key.toLowerCase().startsWith("x-middleware-request-")) {
+      response.headers.set(key, value);
+    }
   });
 
   response.headers.set("Content-Security-Policy", csp);
+  // Route statis: cache browser eksplisit (di samping s-maxage bawaan
+  // Next) — HTML hash-CSP aman dibagikan karena kontennya tetap.
+  if (!nonce) {
+    response.headers.set(
+      "Cache-Control",
+      "public, max-age=31536000, s-maxage=31536000, stale-while-revalidate=604800",
+    );
+  }
 
   return response;
 }
