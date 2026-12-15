@@ -8,12 +8,13 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.23"
+          go-version: "1.25"
 
       - name: Vet & test backend Go
         working-directory: backend
@@ -41,6 +42,7 @@ jobs:
 
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -67,7 +69,7 @@ jobs:
       - name: Build image web (Docker)
         # Build-arg produksi WAJIB sama dengan jalur deploy: tanpa ini CI
         # menguji image dengan rewrite mati (route TS yang melayani).
-        run: docker build --build-arg BACKEND_API_URL=http://api:8080 -t ekiportfolio-web:ci .
+        run: docker build --build-arg BACKEND_API_URL=http://api:8080 --build-arg VCS_REVISION="${{ github.sha }}" -t ekiportfolio-web:ci .
 
       - name: Smoke-run image web+api (Docker)
         run: |
@@ -84,6 +86,7 @@ jobs:
           done
           if [ "$ready" != "1" ]; then echo "web/api tidak siap — log web:"; docker logs eki-web-ci 2>&1 | tail -n 30; echo "log api:"; docker logs api 2>&1 | tail -n 30; exit 1; fi
           docker logs api 2>&1 | grep -q "rev=${{ github.sha }}" || { echo "rev= SHA tidak ditemukan di log api"; docker logs api 2>&1 | tail -n 20; exit 1; }
+          docker logs api 2>&1 | grep -q "GET /api/posts" || { echo "web tidak terbukti mem-proxy /api/posts ke Go"; docker logs api 2>&1 | tail -n 20; exit 1; }
 
   parity:
     runs-on: ubuntu-latest
@@ -99,7 +102,7 @@ jobs:
 
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.23"
+          go-version: "1.25"
 
       - uses: oven-sh/setup-bun@v2
         with:

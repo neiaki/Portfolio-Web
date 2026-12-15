@@ -15,8 +15,8 @@ const securityHeaders = [
 // Backend Go (folder backend/). Bila BACKEND_API_URL di-set, request /api/*
 // di-rewrite ke service Go SEBELUM file system route Next dicek, sehingga
 // browser tetap memanggil path yang sama persis (same-origin, tanpa CORS).
-// Tanpa env ini, route lama di src/app/api/** yang melayani (rollback mudah:
-// cukup kosongkan env lalu restart).
+// Tanpa env ini, route lama di src/app/api/** yang melayani (rollback:
+// kosongkan env lalu REBUILD web — rewrite dibake saat build).
 // Catatan: /api/og SENGAJA tidak di-rewrite — itu render gambar edge
 // (next/og) yang merupakan bagian frontend, bukan logika backend.
 const backendApiUrl = process.env.BACKEND_API_URL?.replace(/\/+$/, "");

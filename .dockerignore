@@ -29,3 +29,6 @@ AGENTS.md
 .vscode
 .idea
 *.log
+*.tsbuildinfo
+.playwright-mcp
+tests/

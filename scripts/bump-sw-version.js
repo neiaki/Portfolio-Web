@@ -2,7 +2,21 @@ const fs = require("fs");
 const path = require("path");
 
 const swPath = path.join(__dirname, "../public/sw.js");
-const version = `nateeki-${Date.now()}`;
+// Reprodusibel per-commit bila revisi tersedia (CI/Coolify mengisi
+// VCS_REVISION); build lokal tanpa revisi jatuh ke timestamp.
+const revision = process.env.VCS_REVISION || process.env.GITHUB_SHA || "";
+const version = revision
+  ? `nateeki-${revision.slice(0, 12)}`
+  : `nateeki-${Date.now()}`;
 const sw = fs.readFileSync(swPath, "utf8");
-fs.writeFileSync(swPath, sw.replace(/const CACHE = '[^']+';/, `const CACHE = '${version}';`));
+const nextSw = sw.replace(
+  /const CACHE = '[^']+';/,
+  `const CACHE = '${version}';`,
+);
+if (nextSw === sw) {
+  console.warn(
+    `[sw] pola CACHE tidak ditemukan di ${swPath} — versi tidak berubah`,
+  );
+}
+fs.writeFileSync(swPath, nextSw);
 console.log(`[sw] cache version → ${version}`);

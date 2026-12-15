@@ -6,7 +6,7 @@
 # jalan sebagai non-root. Tidak ada dependency runtime selain binary itu.
 
 # ---------- Stage 1: builder ----------
-FROM golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f AS builder
+FROM golang:1.25-alpine@sha256:1ae0735f00daffa3aaf1363a5184c0d2dc55c78e3db4ec70241cdac97bf84b59 AS builder
 
 WORKDIR /src/backend
 COPY backend/ ./
@@ -17,9 +17,12 @@ ARG VCS_REVISION=""
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w -X main.vcsRevision=${VCS_REVISION}" -o /out/api ./cmd/server
 
 # ---------- Stage 2: runner ----------
-FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
 
 WORKDIR /app
+
+ARG VCS_REVISION=
+LABEL org.opencontainers.image.revision=$VCS_REVISION
 
 # Folder content (blog MDX + now-reading.json) dibaca backend saat runtime.
 COPY content ./content

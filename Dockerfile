@@ -28,6 +28,12 @@ COPY . .
 ARG BACKEND_API_URL=
 ENV BACKEND_API_URL=$BACKEND_API_URL
 
+# Revisi git untuk label OCI + versi cache service worker yang
+# reprodusibel (script prebuild membaca env ini; tanpa itu fallback
+# timestamp hanya untuk build lokal).
+ARG VCS_REVISION=
+ENV VCS_REVISION=$VCS_REVISION
+
 # NEXT_PUBLIC_* juga dibake saat build (bundle klien & prerender) —
 # wajib jadi build-arg, tidak cukup env runtime. Lihat COOLIFY_ENV.md.
 ARG NEXT_PUBLIC_SITE_URL=
@@ -55,6 +61,11 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
 
+# Provenance: revisi git yang dibuild ke image ini (diisi build-arg
+# dari compose/CI; kosong pada build manual tanpa arg).
+ARG VCS_REVISION=
+LABEL org.opencontainers.image.revision=$VCS_REVISION
+
 # Jalankan sebagai non-root.
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
@@ -70,6 +81,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/content ./content
 USER nextjs
 
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:${PORT:-3000}/ >/dev/null 2>&1 || exit 1
 
 # Node langsung menjalankan server standalone (SIGTERM sampai tanpa npm).
 CMD ["node", "server.js"]
