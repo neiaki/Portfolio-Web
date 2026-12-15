@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { BlogPageClient } from "@/components/blog/blog-page-client";
+import { MainLayout } from "@/components/layout/main-layout";
 import { getAllPosts, type PostLocale } from "@/lib/blog";
 import type { Metadata } from "next";
 import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
@@ -43,9 +44,14 @@ export default async function BlogPage({ params }: Props) {
   // awal untuk crawler — sisanya (tab Dev.to/Medium) tetap client-side.
   // Varian konten mengikuti locale URL (fallback EN bila belum ada).
   const initialPosts = getAllPosts(locale as PostLocale);
+  // MainLayout di server (boundary server→client sekali, seperti home):
+  // sebelumnya BlogPageClient me-render MainLayout dari dalam client entry
+  // blog sehingga modul bersama (cmdk dkk.) terduplikasi jadi dua chunk.
   return (
-    <Suspense>
-      <BlogPageClient initialPosts={initialPosts} />
-    </Suspense>
+    <MainLayout>
+      <Suspense>
+        <BlogPageClient initialPosts={initialPosts} />
+      </Suspense>
+    </MainLayout>
   );
 }

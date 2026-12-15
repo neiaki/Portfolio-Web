@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter, usePathname } from "@/i18n/navigation";
 import { useSearchParams, useParams } from "next/navigation";
-import { MainLayout } from "@/components/layout/main-layout";
 import { BlogList } from "@/components/blog/blog-list";
 import { LocalBlogList } from "@/components/blog/local-blog-list";
 import type { PostMeta } from "@/lib/blog";
@@ -90,7 +89,6 @@ export function BlogPageClient({ initialPosts }: { initialPosts?: PostMeta[] }) 
   }, [searchParams]);
 
   return (
-    <MainLayout>
       <div className="flex flex-col gap-8">
         {/* Judul rata tengah sesuai preferensi pemilik. */}
         <div className="text-center">
@@ -132,6 +130,5 @@ export function BlogPageClient({ initialPosts }: { initialPosts?: PostMeta[] }) 
           )}
         </div>
       </div>
-    </MainLayout>
   );
 }
