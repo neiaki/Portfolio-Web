@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { ThemeProvider } from "@/lib/theme";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScrollProgress } from "@/components/ui/scroll-progress";
 
 const SCROLL_STEP = 96;
@@ -42,11 +41,9 @@ function VimKeys() {
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
-      <TooltipProvider delay={500}>
           <VimKeys />
           <ScrollProgress />
           {children}
-      </TooltipProvider>
     </ThemeProvider>
   );
 }

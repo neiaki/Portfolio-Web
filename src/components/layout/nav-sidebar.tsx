@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link, { useLinkStatus } from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme";
@@ -20,8 +21,6 @@ import {
   LineChart,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
 
@@ -80,12 +79,12 @@ export function NavSidebar() {
     <aside aria-label={t("sidebarLabel")} className="flex h-full w-52 flex-col py-6 px-3">
       {/* Profile */}
       <div className="flex flex-col items-center gap-1.5 px-2 mb-3">
-        <Avatar className="h-[72px] w-[72px] border-2 border-border/60">
-          <AvatarImage src="/images/avatar.jpg" alt="Febiyanto Rizki Qurbandi" />
-          <AvatarFallback className="bg-muted text-foreground font-bold text-2xl">
+        <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full border-2 border-border/60 bg-muted">
+          <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-foreground" aria-hidden>
             FR
-          </AvatarFallback>
-        </Avatar>
+          </span>
+          <Image src="/images/avatar.jpg" alt="Febiyanto Rizki Qurbandi" fill sizes="72px" className="object-cover" />
+        </div>
         <div className="text-center">
           <p className="font-semibold text-foreground text-[15px]">Febiyanto Rizki Qurbandi</p>
           <p className="text-xs text-muted-foreground mt-0.5">@nateeki</p>
@@ -162,7 +161,7 @@ export function NavSidebar() {
 
       {/* Theming — pinned to bottom */}
       <div className="mt-2 flex flex-col gap-1">
-        <Separator className="mb-2" />
+        <div className="mb-2 h-px w-full bg-border" aria-hidden />
         <p className="px-3 pb-0.5 text-[11px] font-medium text-muted-foreground uppercase tracking-widest">
           {t("theming")}
         </p>
