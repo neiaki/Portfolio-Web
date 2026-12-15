@@ -14,9 +14,10 @@ const nextSw = sw.replace(
   `const CACHE = '${version}';`,
 );
 if (nextSw === sw) {
-  console.warn(
-    `[sw] pola CACHE tidak ditemukan di ${swPath} — versi tidak berubah`,
+  console.error(
+    `[sw] pola CACHE tidak ditemukan di ${swPath} — build gagal agar cache basi tidak terdeploy`,
   );
+  process.exit(1);
 }
 fs.writeFileSync(swPath, nextSw);
 console.log(`[sw] cache version → ${version}`);

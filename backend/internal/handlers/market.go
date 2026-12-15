@@ -24,7 +24,7 @@ type Quote struct {
 	Change24h float64   `json:"change24h"`
 	Currency  string    `json:"currency"`
 	Spark     []float64 `json:"spark"`
-	Logo      *string   `json:"logo"`
+	Logo      *string   `json:"logo,omitempty"`
 }
 
 func flagURL(cc string) string {
@@ -205,8 +205,13 @@ func withLogo(q Quote, logo string) Quote {
 // array kosong (fetchQuotes-nya tidak pernah throw) — emptyBody
 // meniru payload kosong per endpoint agar kontrak identik.
 func (s *Server) marketCached(w http.ResponseWriter, r *http.Request, key string, emptyBody []byte, compute func(ctx context.Context) ([]byte, error)) {
+	if s.negHit(r.Context(), key) {
+		writeBytes(w, http.StatusOK, emptyBody, publicCacheHeaders(120))
+		return
+	}
 	body, err := s.cached(r.Context(), key, 120*time.Second, compute)
 	if err != nil {
+		s.markNeg(key, err)
 		writeBytes(w, http.StatusOK, emptyBody, publicCacheHeaders(120))
 		return
 	}

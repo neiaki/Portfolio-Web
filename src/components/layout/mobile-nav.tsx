@@ -43,6 +43,8 @@ export function MobileNav() {
         <LanguageSwitcher />
 
         <button
+          role="switch"
+          aria-checked={mode === "dark"}
           onClick={() => toggleMode()}
           aria-label={mode === "dark" ? t("lightMode") : t("darkMode")}
           className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"

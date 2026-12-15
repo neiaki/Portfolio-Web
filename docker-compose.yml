@@ -22,7 +22,7 @@ services:
         # WAJIB build-arg: rewrite Next.js dibake saat `next build`.
         # "${VAR-default}" (tanpa ":") = kosong di UI tetap kosong (rollback).
         BACKEND_API_URL: "${BACKEND_API_URL-http://api:8080}"
-        VCS_REVISION: "${VCS_REVISION:-unknown}"
+        VCS_REVISION: "${VCS_REVISION:-}"
         NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL}"
         NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
@@ -71,9 +71,12 @@ services:
 
       NODE_ENV: "production"
     restart: unless-stopped
+    # service_started (bukan healthy): bila api mati — skenario rollback
+    # utama — web tetap harus bisa start; API yang mati dilaporkan
+    # jujur oleh halaman (fallback), bukan memblokir seluruh situs.
     depends_on:
       api:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
       # Aset statis murah — jangan pukul halaman termahal (/) tiap 30 dtk.
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/favicon.ico"]
@@ -99,7 +102,7 @@ services:
       dockerfile: backend/Dockerfile
       args:
         # Stamp provenance di log startup; isi SHA commit deploy bila ada.
-        VCS_REVISION: "${VCS_REVISION:-unknown}"
+        VCS_REVISION: "${VCS_REVISION:-}"
     expose:
       - "8080"
     environment:
@@ -128,7 +131,7 @@ services:
       DEVTO_USERNAME: "${DEVTO_USERNAME:-nateeki}"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${API_PORT:-${PORT:-8080}}/healthz || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3

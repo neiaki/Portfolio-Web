@@ -10,6 +10,7 @@ import (
 type viewsResponse struct {
 	Views      int64 `json:"views"`
 	Configured bool  `json:"configured"`
+	Error      bool  `json:"error,omitempty"`
 }
 
 var slugViewsRe = regexp.MustCompile(`^[a-z0-9-]{1,100}$`)
@@ -62,7 +63,7 @@ func (s *Server) getViews(w http.ResponseWriter, r *http.Request) {
 		writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: v, Configured: true})
 		return
 	}
-	writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false})
+	writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false, Error: true})
 }
 
 // postViews — padanan POST /api/views/[slug]. Increment hanya lewat
@@ -90,7 +91,7 @@ func (s *Server) postViews(w http.ResponseWriter, r *http.Request) {
 			writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: v, Configured: true})
 			return
 		}
-		writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false})
+		writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false, Error: true})
 		return
 	}
 
@@ -100,13 +101,13 @@ func (s *Server) postViews(w http.ResponseWriter, r *http.Request) {
 			writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: v, Configured: true})
 			return
 		}
-		writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false})
+		writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false, Error: true})
 		return
 	}
 
 	v, err := s.supa.IncrementViews(r.Context(), slug)
 	if err != nil {
-		writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false})
+		writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: 0, Configured: false, Error: true})
 		return
 	}
 	writeJSONNoStore(w, http.StatusOK, viewsResponse{Views: v, Configured: true})

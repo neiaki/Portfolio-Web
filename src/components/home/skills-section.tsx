@@ -512,7 +512,7 @@ export function SkillsSection() {
           <button
             onClick={() => setColored((p) => !p)}
             aria-pressed={colored}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               colored
                 ? "border-primary/50 bg-primary/10 text-primary hover:border-primary/70"
                 : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary"
@@ -524,7 +524,7 @@ export function SkillsSection() {
           <button
             onClick={() => setExpanded((p) => !p)}
             aria-expanded={expanded}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             {expanded ? t("showLess") : t("showAll")}

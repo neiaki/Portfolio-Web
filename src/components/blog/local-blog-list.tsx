@@ -86,7 +86,7 @@ export function LocalBlogList({ locale, initialPosts }: LocalBlogListProps) {
         <button
           type="button"
           onClick={() => { setFailed(false); setLoading(true); setAttempt((a) => a + 1); }}
-          className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {tCommon("retry")}
         </button>

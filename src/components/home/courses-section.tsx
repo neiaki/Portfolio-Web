@@ -57,7 +57,7 @@ function CourseItem({ course }: { course: Course }) {
         onClick={() => setOpen((p) => !p)}
         aria-expanded={open}
         aria-label={`${open ? t("showLessCourses") : t("showAllCourses")}: ${course.title}`}
-        className="flex w-full items-center gap-3 rounded-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="flex w-full items-center gap-3 rounded-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ProviderLogo course={course} />
 

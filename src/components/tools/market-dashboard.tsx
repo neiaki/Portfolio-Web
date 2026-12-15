@@ -584,7 +584,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       </Section>
 
       {/* Top Gainers 24h */}
-      <Section icon={ArrowUpRight} title={t("Top Gainers", "Top Gainers")} subtitle={t("24h change", "perubahan 24 jam")}>
+      <Section icon={ArrowUpRight} title={t("Top Gainers", "Kenaikan Tertinggi")} subtitle={t("24h change", "perubahan 24 jam")}>
         {keyLoading("crypto")
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.gainers?.length
@@ -595,7 +595,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
       </Section>
 
       {/* Top Losers 24h */}
-      <Section icon={ArrowDownRight} title={t("Top Losers", "Top Losers")} subtitle={t("24h change", "perubahan 24 jam")}>
+      <Section icon={ArrowDownRight} title={t("Top Losers", "Penurunan Tertinggi")} subtitle={t("24h change", "perubahan 24 jam")}>
         {keyLoading("crypto")
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.losers?.length

@@ -75,6 +75,18 @@ function buildCSP(nonce: string): string {
 }
 
 export function proxy(request: NextRequest) {
+  // Varian ter-encode (/api%2fnope, /api%252fnope): matcher kini
+  // melepaskannya (lookahead berbatas), dan header config /api/:path*
+  // tidak cocok pada path ter-encode — beri CSP ketat di sini.
+  if (/^\/api%/i.test(request.nextUrl.pathname)) {
+    const response = NextResponse.next();
+    response.headers.set(
+      "Content-Security-Policy",
+      "default-src 'none'; frame-ancestors 'none'",
+    );
+    return response;
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCSP(nonce);
 
@@ -124,5 +136,7 @@ export const config = {
   // titik di mana pun (mis. /blog/foo.mdx) membebaskan path dari CSP.
   // xml/txt/json/webmanifest SENGAJA tidak dikecualikan lagi: path itu kini
   // masuk proxy dan hanya menerima header CSP (tanpa intl) — lihat proxy().
-  matcher: ["/((?!api|_next|_vercel|.*\\.(?:js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)"],
+  // Lookahead api berbatas (api/ atau akhir) agar varian ter-encode
+  // api%2f… tetap masuk proxy dan menerima CSP — lihat cabang /api% di proxy().
+  matcher: ["/((?!api(?:/|$)|_next|_vercel|.*\\.(?:js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)"],
 };

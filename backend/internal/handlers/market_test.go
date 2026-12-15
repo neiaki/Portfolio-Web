@@ -359,8 +359,8 @@ func TestMarketSemuaQuoteGagal200Kosong(t *testing.T) {
 	if rec2.Code != 200 {
 		t.Fatalf("call kedua harus 200 kosong lagi, dapat %d", rec2.Code)
 	}
-	if hits.Load() <= first {
-		t.Error("hasil gagal-total tidak boleh ter-cache: upstream harus dipanggil lagi")
+	if hits.Load() != first {
+		t.Errorf("hasil gagal-total harus neg-cache (burst berikutnya tanpa upstream), hits %d -> %d", first, hits.Load())
 	}
 }
 

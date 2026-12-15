@@ -32,3 +32,8 @@ AGENTS.md
 *.tsbuildinfo
 .playwright-mcp
 tests/
+coverage/
+**/coverage.out
+.vercel/
+playwright-report/
+test-results/

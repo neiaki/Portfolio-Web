@@ -31,9 +31,11 @@ describe("BlogLanguageSwitcher", () => {
     // Buka di tab baru (klik tengah/menu konteks) juga menyetel cookie:
     fireEvent.contextMenu(link);
     expect(document.cookie).toContain("NEXT_LOCALE=id");
-    expect(sessionStorage.getItem("scroll:/id/blog/post-uji")).toBe("0");
+    // contextmenu tidak menyimpan scroll (hanya klik utama).
+    expect(sessionStorage.getItem("scroll:/id/blog/post-uji")).toBeNull();
     fireEvent.click(link);
     expect(document.cookie).toContain("NEXT_LOCALE=id");
+    expect(sessionStorage.getItem("scroll:/id/blog/post-uji")).toBe("0");
   });
 
   it("locale tanpa varian terbit disabled dengan alasan sr-only", () => {

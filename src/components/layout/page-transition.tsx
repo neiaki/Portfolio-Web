@@ -1,24 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { m, AnimatePresence, type Variants } from "framer-motion";
 import { usePathname } from "next/navigation";
 
-const container: Variants = {
-  hidden: {},
-  show: {
-    transition: { staggerChildren: 0.07, delayChildren: 0.05 },
-  },
-  // Exit instan — tidak ada stagger agar halaman baru langsung muncul tanpa jeda
-  exit: {
-    transition: { staggerChildren: 0 },
-  },
-};
-
-
-// Module-level Set persists for the browser session — no stagger on return visits
-const visited = new Set<string>();
-
+// Sengaja tanpa framer-motion: stagger lama tidak berpengaruh pada
+// FadeSection (div polos IO/CSS di bawah) dan impor framer langsung
+// di file ini menduplikasi chunk bundle-nya di halaman blog
+// (entry kedua selain MotionProvider). Remount per-pathname via key
+// memberi perilaku yang sama: swap instan antar halaman.
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // Penanda JS berhasil boot: mematikan animasi failsafe FadeSection di
@@ -26,28 +15,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.add("hydrated");
   }, []);
-  // Baca Set di render, mutasi hanya di effect (client): mutasi saat
-  // render bisa bocor lintas request di server dan meracuni render
-  // yang dibuang React (concurrent) — kunjungan pertama tetap
-  // terdeteksi dari pembacaan sebelum effect berjalan.
-  const isFirstVisit = !visited.has(pathname);
-  useEffect(() => {
-    visited.add(pathname);
-  }, [pathname]);
 
-  return (
-    <AnimatePresence mode="wait" initial={false}>
-      <m.div
-        key={pathname}
-        variants={container}
-        initial={isFirstVisit ? "hidden" : "show"}
-        animate="show"
-        exit="exit"
-      >
-        {children}
-      </m.div>
-    </AnimatePresence>
-  );
+  return <div key={pathname}>{children}</div>;
 }
 
 // Satu IntersectionObserver bersama untuk semua FadeSection (sebelumnya

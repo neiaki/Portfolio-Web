@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -340,6 +341,9 @@ func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 			map[string]string{"User-Agent": "Mozilla/5.0 (compatible; RSS reader)"}, nil)
 		if err != nil || !is2xx(status) {
 			return nil, fmt.Errorf("medium feed tidak tersedia")
+		}
+		if !bytes.Contains(raw, []byte("<channel")) {
+			return nil, fmt.Errorf("medium feed tidak terurai")
 		}
 		articles := parseMediumRSS(raw)
 		if articles == nil {
@@ -978,8 +982,15 @@ func (s *Server) spotifyAccessToken(ctx context.Context, clientID, clientSecret,
 	cacheable := true
 	if tok.ExpiresIn != nil {
 		if *tok.ExpiresIn <= 60 {
-			// Umur token tak masuk akal/pendek: jangan di-cache.
+			// Umur token tak masuk akal/pendek: jangan di-cache, dan
+			// evikt token lama untuk refresh token yang sama.
 			cacheable = false
+			s.tokenMu.Lock()
+			if s.spotTokenFor == refreshToken {
+				s.spotToken = ""
+				s.spotExpiry = time.Time{}
+			}
+			s.tokenMu.Unlock()
 		} else {
 			expiresIn = *tok.ExpiresIn
 		}
@@ -1059,7 +1070,7 @@ func (s *Server) spotify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if s.negHit(r.Context(), "spotify:now") {
-		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false}`), noStore)
+		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false,"reason":"upstream_error"}`), noStore)
 		return
 	}
 	body, err := s.cached(r.Context(), "spotify:now", 30*time.Second, func(ctx context.Context) ([]byte, error) {
@@ -1071,7 +1082,7 @@ func (s *Server) spotify(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		s.markNeg("spotify:now", err)
-		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false}`), noStore)
+		writeBytes(w, http.StatusOK, []byte(`{"isPlaying":false,"configured":false,"reason":"upstream_error"}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, noStore)

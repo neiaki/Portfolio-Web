@@ -39,6 +39,6 @@ EXPOSE 8080
 
 # wget tersedia di Alpine (busybox) — dipakai healthcheck Docker/Coolify.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
+  CMD wget -qO- http://127.0.0.1:${API_PORT:-${PORT:-8080}}/healthz || exit 1
 
 CMD ["./api"]

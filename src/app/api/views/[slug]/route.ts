@@ -28,9 +28,9 @@ async function readViews(slug: string): Promise<number> {
   return row?.views ?? 0;
 }
 
-function viewsResponse(views: number, configured: boolean, status = 200) {
+function viewsResponse(views: number, configured: boolean, status = 200, errorFlag = false) {
   return NextResponse.json(
-    { views, configured },
+    errorFlag ? { views, configured, error: true } : { views, configured },
     { status, headers: NO_STORE_HEADERS }
   );
 }
@@ -44,7 +44,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ slu
   try {
     return viewsResponse(await readViews(slug), true);
   } catch {
-    return viewsResponse(0, false);
+    return viewsResponse(0, false, 200, true);
   }
 }
 
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     try {
       return viewsResponse(await readViews(slug), true);
     } catch {
-      return viewsResponse(0, false);
+      return viewsResponse(0, false, 200, true);
     }
   }
 
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     try {
       return viewsResponse(await readViews(slug), true);
     } catch {
-      return viewsResponse(0, false);
+      return viewsResponse(0, false, 200, true);
     }
   }
 
@@ -87,6 +87,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     if (error) throw new Error(error.message);
     return viewsResponse(data ?? 0, true);
   } catch {
-    return viewsResponse(0, false);
+    return viewsResponse(0, false, 200, true);
   }
 }

@@ -6,11 +6,16 @@ import { RefreshCcw } from "lucide-react";
 import type { RouterUsage } from "@/app/api/router-usage/route";
 import { fetchJson } from "@/lib/fetch-json";
 
-function formatTokens(n: number): string {
-  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
-  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`;
-  return String(n);
+function formatTokens(n: number, localeTag: string): string {
+  const scaled = (v: number, digits: number) =>
+    v.toLocaleString(localeTag, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+  if (n >= 1e9) return `${scaled(n / 1e9, 2)}B`;
+  if (n >= 1e6) return `${scaled(n / 1e6, 1)}M`;
+  if (n >= 1e3) return `${scaled(n / 1e3, 1)}K`;
+  return n.toLocaleString(localeTag);
 }
 
 export function RouterUsageWidget() {
@@ -53,7 +58,7 @@ export function RouterUsageWidget() {
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {formatTokens(usage.totalTokens)}
+            {formatTokens(usage.totalTokens, localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsageTokens")}</span>
         </div>
@@ -69,7 +74,7 @@ export function RouterUsageWidget() {
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {formatTokens(usage.promptTokens)}
+            {formatTokens(usage.promptTokens, localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsagePrompt")}</span>
         </div>

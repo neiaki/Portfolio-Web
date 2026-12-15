@@ -139,7 +139,7 @@ export function ShortcutModal() {
             role="switch"
             aria-checked={!shortcutsDisabled}
             aria-labelledby="shortcuts-toggle-label"
-            className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 ${
+            className={`inline-flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               shortcutsDisabled ? "justify-start border-border bg-muted" : "justify-end border-primary bg-primary"
             }`}
           >

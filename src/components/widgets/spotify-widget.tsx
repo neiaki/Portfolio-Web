@@ -101,7 +101,7 @@ export function SpotifyWidget() {
         {data?.albumArt ? (
           <Image
             src={data.albumArt}
-            alt={data.album ?? ""}
+            alt={data.album || data.title || ""}
             fill
             sizes="48px"
             className="object-cover"

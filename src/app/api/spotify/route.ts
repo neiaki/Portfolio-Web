@@ -51,6 +51,10 @@ async function getAccessToken(clientId: string, clientSecret: string, refreshTok
       value: data.access_token,
       expiresAt: Date.now() + (expiresIn - 60) * 1000,
     };
+  } else {
+    // Umur token pendek/tak masuk akal: jangan cache, dan evikt
+    // token lama agar tidak terpakai lagi.
+    cachedToken = null;
   }
   return data.access_token;
 }
@@ -140,7 +144,7 @@ export async function GET() {
     return NextResponse.json(data, { headers: NO_STORE_HEADERS });
   } catch {
     return NextResponse.json(
-      { isPlaying: false, configured: false },
+      { isPlaying: false, configured: false, reason: "upstream_error" },
       { headers: NO_STORE_HEADERS }
     );
   }

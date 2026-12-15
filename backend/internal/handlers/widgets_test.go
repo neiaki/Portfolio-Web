@@ -139,7 +139,7 @@ func TestSpotifyNegCacheSaatTokenGagal(t *testing.T) {
 	for i := 0; i < 2; i++ {
 		rec := do(t, srv, http.MethodGet, "/api/spotify", nil, nil)
 		last = rec
-		if rec.Code != http.StatusOK || rec.Body.String() != `{"isPlaying":false,"configured":false}` {
+		if rec.Code != http.StatusOK || rec.Body.String() != `{"isPlaying":false,"configured":false,"reason":"upstream_error"}` {
 			t.Fatalf("request %d: harus fallback persis configured:false, dapat %d %s", i, rec.Code, rec.Body.String())
 		}
 	}

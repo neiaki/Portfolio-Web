@@ -27,7 +27,7 @@ export default async function PrivacyPage({ params }: Props) {
 
         <Section title={id ? "1. Data yang Dikumpulkan" : "1. Data We Collect"}>
           {id
-            ? "Situs ini adalah portfolio personal dan tidak meminta registrasi akun. Data yang mungkin dikumpulkan terbatas pada: (a) jumlah view per artikel blog (anonim, dihitung per alamat IP untuk mencegah spam), (b) isi formulir kontak yang kamu kirim secara sukarela, dan (c) preferensi tema serta bahasa yang disimpan di localStorage browser kamu."
+            ? "Situs ini adalah portofolio pribadi dan tidak memerlukan registrasi akun. Data yang mungkin dikumpulkan terbatas pada: (a) jumlah view per artikel blog (anonim, dihitung per alamat IP untuk mencegah spam), (b) isi formulir kontak yang kamu kirim secara sukarela, dan (c) preferensi tema serta bahasa yang disimpan di localStorage browser kamu."
             : "This site is a personal portfolio and does not require account registration. Data that may be collected is limited to: (a) per-article blog view counts (anonymous, deduplicated by IP to prevent spam), (b) contact form content you voluntarily submit, and (c) theme and language preferences stored in your browser's localStorage."}
         </Section>
 

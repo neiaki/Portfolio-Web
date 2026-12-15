@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import type { PostLocale } from "@/lib/blog";
 import {
-  restoreScrollPosition,
   saveScrollPosition,
+  useRestoreScrollPosition,
 } from "@/lib/scroll-position";
 
 // Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
@@ -43,18 +42,19 @@ export function BlogLanguageSwitcher({
 }: BlogLanguageSwitcherProps) {
   const pathname = usePathname();
   // Pulihkan posisi scroll yang disimpan sebelum pindah bahasa.
-  useEffect(() => {
-    restoreScrollPosition(pathname);
-  }, [pathname]);
+  useRestoreScrollPosition(pathname);
 
   // Cookie locale harus mengikuti tujuan: tanpa ini, middleware
   // locale-detection mengembalikan request tanpa prefix ke locale
   // cookie sebelumnya (/id). auxclick/contextmenu ikut disetel agar
   // buka-di-tab-baru tidak mental kembali.
-  const rememberLocale = (loc: PostLocale, target: string) => () => {
-    document.cookie = `NEXT_LOCALE=${loc}; path=/; max-age=31536000; SameSite=Lax`;
-    saveScrollPosition(target);
-  };
+  const rememberLocale =
+    (loc: PostLocale, target: string, saveScroll: boolean) => () => {
+      document.cookie = `NEXT_LOCALE=${loc}; path=/; max-age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
+      // Scroll hanya disimpan pada klik utama — auxclick/contextmenu
+      // yang dibatalkan (Esc) tidak boleh meninggalkan entri basi.
+      if (saveScroll) saveScrollPosition(target);
+    };
 
   return (
     <div
@@ -103,9 +103,9 @@ export function BlogLanguageSwitcher({
             hrefLang={locale}
             aria-label={ariaLabel}
             className={className}
-            onClick={rememberLocale(locale, target)}
-            onAuxClick={rememberLocale(locale, target)}
-            onContextMenu={rememberLocale(locale, target)}
+            onClick={rememberLocale(locale, target, true)}
+            onAuxClick={rememberLocale(locale, target, false)}
+            onContextMenu={rememberLocale(locale, target, false)}
           >
             {label}
           </a>
