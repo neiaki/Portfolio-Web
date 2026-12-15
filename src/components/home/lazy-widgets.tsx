@@ -97,6 +97,11 @@ function SkillsSkeleton() {
 // diunduh/dihidrasi sampai mendekati viewport (rootMargin 200px
 // memuat lebih dulu agar transisi tak terlihat). Skeleton fallback
 // menjaga CLS sama seperti loading skeleton milik dynamic() sendiri.
+// Urutan mount idle: widget yang jatuh tempo idle bersamaan dihidrasi
+// bergantian lintas frame (jeda 150ms) agar longtask gabungan tidak
+// menyendat saat user sedang scroll. Mount via IO tetap instan.
+let idleMountOrder = 0;
+
 function LazyOnView({
   children,
   fallback,
@@ -125,11 +130,15 @@ function LazyOnView({
     // aksesibilitas tanpa longtask saat halaman sibuk.
     let idleId: number | undefined;
     let timer: number | undefined;
+    const mountViaIdle = () => {
+      const order = idleMountOrder++;
+      timer = window.setTimeout(() => setShow(true), order * 150);
+    };
     const ric = window.requestIdleCallback?.bind(window);
     if (ric) {
-      idleId = ric(() => setShow(true), { timeout: 3000 });
+      idleId = ric(mountViaIdle, { timeout: 3000 });
     } else {
-      timer = window.setTimeout(() => setShow(true), 3000);
+      timer = window.setTimeout(mountViaIdle, 3000);
     }
     return () => {
       io.disconnect();

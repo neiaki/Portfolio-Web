@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { RefreshCcw } from "lucide-react";
 import type { RouterUsage } from "@/app/api/router-usage/route";
 import { fetchJson } from "@/lib/fetch-json";
+import { Skeleton } from "@/components/ui/skeleton";
 
 function formatTokens(n: number, localeTag: string): string {
   const scaled = (v: number, digits: number) =>
@@ -22,13 +23,34 @@ export function RouterUsageWidget() {
   const t = useTranslations("widgets");
   const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const [usage, setUsage] = useState<RouterUsage | null>(null);
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
     fetchJson<RouterUsage>("/api/router-usage")
       .then(setUsage)
-      .catch(() => setUsage(null));
+      .catch(() => setUsage(null))
+      .finally(() => setDone(true));
   }, []);
 
+  // Loading: skeleton setinggi kartu final (sidebar tidak melompat).
+  // Null hanya bila fetch selesai dan memang tidak terkonfigurasi.
+  if (!done) {
+    return (
+      <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3" aria-hidden>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-4 w-4 rounded" />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="ml-auto h-3 w-14" />
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-[52px] w-full rounded-lg" />
+          ))}
+        </div>
+        <Skeleton className="h-3 w-2/3" />
+      </div>
+    );
+  }
   if (!usage || !usage.configured) return null;
 
   const cost = usage.cost.toLocaleString(localeTag, {

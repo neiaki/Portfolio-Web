@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useTheme } from "@/lib/theme";
@@ -24,6 +24,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/layout/language-switcher";
+
+// Indikator pending per-tautan: titik pulse saat navigasi halaman itu
+// belum selesai (route SSR lambat) — tanpa layout shift/flash skeleton.
+function PendingDot() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary animate-pulse" aria-hidden />;
+}
 
 type NavItem = { href: string; labelKey: string; icon: LucideIcon; shortcut: string };
 type NavGroup = { sectionLabel: string | null; items: NavItem[] };
@@ -115,6 +123,7 @@ export function NavSidebar() {
                     ⌘{shortcut}
                   </kbd>
                 )}
+                <PendingDot />
               </Link>
             ))}
           </div>
@@ -137,6 +146,7 @@ export function NavSidebar() {
           <LineChart className="h-4 w-4 shrink-0" />
           <span className="flex-1">{t("tools")}</span>
           {isActive("/tools") && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />}
+          <PendingDot />
         </Link>
 
         <button

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { fetchJson } from "@/lib/fetch-json";
 import { BookOpenText } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Book = {
   title: string;
@@ -16,6 +17,7 @@ type Book = {
 export function NowReading() {
   const t = useTranslations("widgets");
   const [book, setBook] = useState<Book | null>(null);
+  const [done, setDone] = useState(false);
   // Bila cover gagal dimuat (mis. diblokir CSP/network), tampilkan
   // placeholder ikon — jangan ikon gambar rusak + teks alt yang terpotong.
   const [coverError, setCoverError] = useState(false);
@@ -23,7 +25,8 @@ export function NowReading() {
   useEffect(() => {
     fetchJson<Book | null>("/api/now-reading")
       .then((d) => { if (d?.title) setBook(d); })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setDone(true));
   }, []);
 
   // Animasi tumbuh nyata: bar mulai 0% lalu transition ke progress final —
@@ -39,7 +42,24 @@ export function NowReading() {
     return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
   }, [book]);
 
-  if (!book) return null;
+  if (!book) {
+    // Loading: skeleton setinggi kartu final agar sidebar tidak melompat
+    // saat data tiba. Null hanya bila fetch selesai tanpa buku.
+    if (done) return null;
+    return (
+      <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3" aria-hidden>
+        <Skeleton className="h-4 w-28" />
+        <div className="flex gap-3">
+          <Skeleton className="h-16 w-11 shrink-0" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-1.5 w-full" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const BOOK = book;
 
