@@ -40,6 +40,7 @@ Tanpa `BACKEND_API_URL`, frontend langsung memakai route TypeScript lama.
 | `bun run dev` | Dev server Next.js di `:3000` |
 | `bun run build` | Production build (rewrite ke Go dibake saat build bila `BACKEND_API_URL` diisi) |
 | `bun run typecheck` | `tsc --noEmit` |
+| `bun run test` | Test frontend Vitest (26 test, 7 file) |
 | `cd backend && go test ./... -race` | Test backend Go (mock upstream, offline) |
 | `BASE_URL=http://localhost:8080 bash backend/scripts/smoke.sh` | Smoke test live backend |
 

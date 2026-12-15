@@ -11,12 +11,12 @@ Built with **Next.js 16.2.6**, Tailwind v4, shadcn/ui, MDX blog, Bun.
 
 ## Quick start
 ```sh
-npm run dev      # start dev server on :3000
-npm run build    # prebuild (bump SW version) + next build
-npm run start    # start production server
+bun run dev      # start dev server on :3000
+bun run build    # prebuild (bump SW version) + next build
+bun run start    # start production server
+bun run test     # Vitest frontend (26 test, 7 file)
 ```
-- Scripts: `dev`, `build` (+ `prebuild`), `start`, `typecheck` (`tsc --noEmit`). Tidak ada lint/test frontend. CI (`.github/workflows/ci.yml`) menjalankan typecheck+build dan, terpisah, `go vet`+`go test` untuk backend.
-- CI: `.github/workflows/ci.yml` (job `verify` frontend + job `backend` Go test).
+- Scripts: `dev`, `build` (+ `prebuild`), `start`, `typecheck` (`tsc --noEmit`), `test`/`test:watch` (Vitest). Belum ada script lint. CI (`.github/workflows/ci.yml`) job `verify` menjalankan typecheck + test frontend + build + smoke Docker web/api; job `backend` menjalankan `go vet` + `go test -race` + build & smoke image api.
 
 ## Architecture
 
