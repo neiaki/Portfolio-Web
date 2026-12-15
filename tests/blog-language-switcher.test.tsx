@@ -1,35 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import type { ReactNode } from "react";
-
-// Mock Link next-intl: meniru perilaku prefix locale pada href
-// (en tanpa prefix, id dengan /id) — yang diuji adalah kontrak
-// komponen (href/hreflang/state), bukan machinery next-intl.
-vi.mock("@/i18n/navigation", () => ({
-  Link: ({
-    href,
-    locale,
-    children,
-    scroll: _scroll,
-    ...props
-  }: {
-    href: string;
-    locale?: string;
-    children: ReactNode;
-    scroll?: boolean;
-    hrefLang?: string;
-    [key: string]: unknown;
-  }) => (
-    <a
-      href={locale === "id" ? `/id${href}` : href}
-      hrefLang={locale}
-      {...props}
-    >
-      {children}
-    </a>
-  ),
-}));
-
+import { describe, expect, it } from "vitest";
 import { BlogLanguageSwitcher } from "@/components/blog/blog-language-switcher";
 
 const base = {
@@ -40,7 +10,7 @@ const base = {
 };
 
 describe("BlogLanguageSwitcher", () => {
-  it("locale aktif span aria-current + sr-only; locale lain tautan hrefLang", () => {
+  it("locale aktif span aria-current + sr-only; locale lain tautan dokumen hrefLang", () => {
     const { container } = render(
       <BlogLanguageSwitcher
         {...base}
@@ -78,7 +48,7 @@ describe("BlogLanguageSwitcher", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("di halaman ID, EN menautkan kembali dan ID yang aktif", () => {
+  it("di halaman ID, EN menautkan ke URL kanonis tanpa prefix dan ID yang aktif", () => {
     const { container } = render(
       <BlogLanguageSwitcher
         {...base}

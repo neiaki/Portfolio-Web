@@ -1,14 +1,13 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Link, usePathname } from "@/i18n/navigation";
+import { usePathname } from "next/navigation";
 
-// Dua tautan locale (bukan tombol router.replace): router next-intl
-// membangun URL RSC /en/... untuk locale default yang kena redirect
-// 307 (prefix as-needed) di prod lalu gagal soft-navigate. Link
-// next-intl dengan prop locale adalah jalur yang sama dengan link
-// navigasi situs (terbukti bekerja dua arah) + scroll:false menjaga
-// posisi scroll seperti switcher global sebelumnya.
+// Dua tautan locale sebagai <a> dokumen biasa: soft navigation
+// router dari locale berprefix (ID) ke locale default (EN) membangun
+// URL RSC /en/… yang kena redirect 307 (prefix as-needed) di prod
+// lalu gagal (full-reload fallback). Tautan dokumen selalu benar
+// di kedua arah.
 export function LanguageSwitcher() {
   const locale = useLocale();
   const t = useTranslations("nav");
@@ -20,6 +19,10 @@ export function LanguageSwitcher() {
   ];
   const currentName =
     options.find((o) => o.loc === locale)?.name ?? "English";
+
+  // Pathname App Router menyertakan prefix locale bila ada — buang
+  // untuk mendapatkan path dasar, lalu rakit URL target per locale.
+  const base = pathname.replace(/^\/(en|id)(?=\/|$)/, "") || "/";
 
   return (
     <div
@@ -39,16 +42,14 @@ export function LanguageSwitcher() {
               {o.label}
             </span>
           ) : (
-            <Link
-              href={pathname}
-              locale={o.loc}
-              scroll={false}
+            <a
+              href={o.loc === "en" ? base : `/id${base}`}
               hrefLang={o.loc}
               aria-label={o.name}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
               {o.label}
-            </Link>
+            </a>
           )}
         </span>
       ))}

@@ -1,15 +1,13 @@
-import { Link } from "@/i18n/navigation";
 import type { PostLocale } from "@/lib/blog";
 
 // Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
-// bergantung pada switcher global di sidebar. Server component —
-// tautan memakai Link next-intl dengan prop locale (jalur navigasi
-// yang sama dengan link nav situs) + scroll:false agar posisi baca
-// dipertahankan. Router next-intl (replace) dihindari: ia membangun
-// URL RSC /en/... yang kena redirect 307 di prod lalu gagal
-// soft-navigate. Locale yang terjemahannya belum terbit tampil
-// disabled (bukan tautan ke konten fallback) supaya pembaca tahu
-// versi itu belum ada.
+// bergantung pada switcher global di sidebar. Server component
+// dengan <a> dokumen biasa — soft navigation antar-locale tidak
+// andal di prod: fetch RSC ke locale default berprefix (/en/…)
+// kena redirect 307 (prefix as-needed) lalu gagal dan jatuh ke
+// full-reload. Tautan dokumen selalu benar di kedua arah.
+// Locale yang terjemahannya belum terbit tampil disabled (bukan
+// tautan ke konten fallback) supaya pembaca tahu versi itu belum ada.
 interface BlogLanguageSwitcherProps {
   slug: string;
   /** Bahasa konten yang sedang ditampilkan. */
@@ -73,17 +71,15 @@ export function BlogLanguageSwitcher({
           );
         }
         return (
-          <Link
+          <a
             key={locale}
-            href={`/blog/${slug}`}
-            locale={locale}
+            href={locale === "en" ? `/blog/${slug}` : `/id/blog/${slug}`}
             hrefLang={locale}
-            scroll={false}
             aria-label={ariaLabel}
             className={className}
           >
             {label}
-          </Link>
+          </a>
         );
       })}
     </div>
