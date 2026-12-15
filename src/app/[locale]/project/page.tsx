@@ -21,7 +21,8 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <MainLayout>
       <div className="flex flex-col gap-8">
-        <div>
+        {/* Judul rata tengah sesuai preferensi pemilik. */}
+        <div className="text-center">
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
