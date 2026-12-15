@@ -45,3 +45,4 @@ next-env.d.ts
 # python (scripts parity)
 __pycache__/
 coverage.out
+coverage/
