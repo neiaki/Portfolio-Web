@@ -36,11 +36,41 @@ const STATIC_PREFIXES = [
   "/terms",
 ];
 
-function isStaticRoute(barePath: string): boolean {
+function blogPostPublished(slug: string, locale: "en" | "id"): boolean {
+  // Slug dari URL tidak dipercaya: hanya [a-z0-9-] yang boleh menyentuh fs.
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return false;
+  // Locale id memakai varian id bila terbit, fallback EN terbit.
+  const candidates =
+    locale === "id"
+      ? [`content/blog/id/${slug}.mdx`, `content/blog/${slug}.mdx`]
+      : [`content/blog/${slug}.mdx`];
+  for (const rel of candidates) {
+    try {
+      const head = readFileSync(join(process.cwd(), rel), "utf8").slice(0, 4000);
+      if (/^published:\s*true\s*$/m.test(head)) return true;
+    } catch {
+      // file tidak ada — lanjut kandidat berikut
+    }
+  }
+  return false;
+}
+
+function isStaticRoute(barePath: string, locale: "en" | "id"): boolean {
   if (barePath === "" || barePath === "/") return true;
-  return STATIC_PREFIXES.some(
-    (p) => barePath === p || barePath.startsWith(`${p}/`),
-  );
+  for (const prefix of STATIC_PREFIXES) {
+    if (barePath === prefix) return true;
+    if (barePath.startsWith(`${prefix}/`)) {
+      // Subpath di bawah prefix statis umumnya 404 (flight 404 unik per
+      // URL sehingga mustahil di-hash) — nonce untuk itu. Satu-satunya
+      // pengecualian: /blog/<slug> yang postnya terbit (prerendered SSG).
+      if (prefix === "/blog") {
+        const slug = barePath.slice("/blog/".length);
+        if (!slug.includes("/")) return blogPostPublished(slug, locale);
+      }
+      return false;
+    }
+  }
+  return false;
 }
 
 const intlMiddleware = createMiddleware(routing);
@@ -138,7 +168,10 @@ export function proxy(request: NextRequest) {
 
   const barePath =
     request.nextUrl.pathname.replace(/^\/(en|id)(?=\/|$)/, "") || "/";
-  const needsNonce = !isStaticRoute(barePath);
+  const urlLocale: "en" | "id" = /^\/(id)(\/|$)/.test(request.nextUrl.pathname)
+    ? "id"
+    : "en";
+  const needsNonce = !isStaticRoute(barePath, urlLocale);
   const nonce = needsNonce
     ? Buffer.from(crypto.randomUUID()).toString("base64")
     : undefined;
