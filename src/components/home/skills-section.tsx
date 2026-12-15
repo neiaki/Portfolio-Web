@@ -482,7 +482,7 @@ function MarqueeRow({
   );
 }
 
-function CategoryCard({ category }: { category: Category }) {
+function CategoryCard({ category, colored = false }: { category: Category; colored?: boolean }) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <div className="flex items-center justify-between">
@@ -501,7 +501,7 @@ function CategoryCard({ category }: { category: Category }) {
             >
               <Icon
                 className="h-3 w-3 shrink-0"
-                style={{ color: skill.color }}
+                style={colored ? { color: skill.color } : undefined}
                 aria-hidden="true"
               />
               {skill.name}
@@ -566,7 +566,7 @@ export function SkillsSection() {
         <div className="overflow-hidden" inert={!expanded}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CATEGORIES.map((cat) => (
-              <CategoryCard key={cat.name} category={cat} />
+              <CategoryCard key={cat.name} category={cat} colored={colored} />
             ))}
           </div>
         </div>
