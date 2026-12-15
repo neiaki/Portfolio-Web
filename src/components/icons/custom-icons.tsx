@@ -142,10 +142,16 @@ export function NiriIcon(props: IconProps) {
 /** OMP (Oh My Pi) — coding agent: prompt terminal. */
 export function OmpIcon(props: IconProps) {
   return (
-    <svg {...base(props)} fill="currentColor">
+    <svg {...base(props)} viewBox="0 0 120 90" fill="currentColor">
       <title>OMP</title>
-      <path d="M3.5 4.5 12 12l-8.5 7.5z" />
-      <rect x="14" y="9" width="7" height="6" rx="1.2" />
+      <rect x="10" y="8" width="100" height="12" rx="2" fill="#fafafa" />
+      <rect x="25" y="20" width="12" height="62" rx="2" fill="#fafafa" />
+      <rect x="75" y="20" width="12" height="45" rx="2" fill="#fafafa" />
+      <rect x="71" y="55" width="20" height="16" rx="3" fill="#f97316" />
+      <rect x="76" y="59" width="3" height="8" rx="1" fill="#0d0d0d" />
+      <rect x="82" y="59" width="3" height="8" rx="1" fill="#0d0d0d" />
+      <circle cx="18" cy="14" r="2" fill="#f97316" opacity="0.8" />
+      <circle cx="102" cy="14" r="2" fill="#f97316" opacity="0.8" />
     </svg>
   );
 }
@@ -153,10 +159,9 @@ export function OmpIcon(props: IconProps) {
 /** Grok (xAI) — cincin huruf G terbuka. */
 export function GrokIcon(props: IconProps) {
   return (
-    <svg {...base(props)} fill="currentColor">
+    <svg {...base(props)} viewBox="0 0 36 36" fill="currentColor">
       <title>Grok</title>
-      <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.6a6.4 6.4 0 1 0 0 12.8 6.4 6.4 0 0 0 0-12.8z" />
-      <rect x="11" y="10.8" width="9.5" height="3.4" rx="0.6" />
+      <path d="M0 7.71428C0 3.4538 3.4538 0 7.71429 0H28.2857C32.5462 0 36 3.4538 36 7.71429V28.2857C36 32.5462 32.5462 36 28.2857 36H7.71428C3.4538 36 0 32.5462 0 28.2857V7.71428ZM7.00488 14.6445L18.0771 30.4574H22.9984L11.9258 14.6445H7.00488ZM7 30.4575L11.9226 23.4272L14.3848 26.944L11.9246 30.4575H7ZM24.1238 6L15.6143 18.1529L18.0765 21.6693L29.0483 6H24.1238ZM25.0156 30.457V13.5188L29.0496 7.75793V30.457H25.0156Z" />
     </svg>
   );
 }
@@ -164,23 +169,30 @@ export function GrokIcon(props: IconProps) {
 /** Herdr — terminal multiplexer untuk agen: grid pane. */
 export function HerdrIcon(props: IconProps) {
   return (
-    <svg {...base(props)} fill="currentColor">
-      <title>Herdr</title>
-      <rect x="3" y="4" width="11" height="7" rx="1.6" />
-      <rect x="16" y="4" width="5" height="7" rx="1.6" fillOpacity="0.5" />
-      <rect x="3" y="13" width="11" height="7" rx="1.6" fillOpacity="0.5" />
-      <rect x="16" y="13" width="5" height="7" rx="1.6" />
-    </svg>
+    // Resmi dari herdr.dev/live/icons/herdr.png (160×160) — logo raster upstream.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/icons/herdr.png" alt="Herdr" className={props.className} style={props.style} width="1em" height="1em" />
   );
 }
 
 /** OpenClaw — personal AI assistant: capit lobster. */
 export function OpenClawIcon(props: IconProps) {
+  // Mascot resmi openclaw.ai/brand/openclaw-mascot.svg (path verbatim;
+  // id gradien "lobster-gradient" dideduplikasi browser antar-instance).
   return (
-    <svg {...base(props)} fill="currentColor">
+    <svg {...base(props)} viewBox="0 0 120 120">
       <title>OpenClaw</title>
-      <path d="M12 2.5c2.8 3.6 4.2 6.6 4.2 9.4a4.2 4.2 0 1 1-8.4 0c0-2.8 1.4-5.8 4.2-9.4z" transform="rotate(-24 12 17)" />
-      <path d="M12 2.5c2.8 3.6 4.2 6.6 4.2 9.4a4.2 4.2 0 1 1-8.4 0c0-2.8 1.4-5.8 4.2-9.4z" transform="rotate(24 12 17)" />
+      <defs>
+      <linearGradient id="lobster-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ff4d4d" />
+          <stop offset="100%" stopColor="#991b1b" />
+            </linearGradient>
+      </defs>
+      <path d="M60 10 C30 10 15 35 15 55 C15 75 30 95 45 100 L45 110 L55 110 L55 100 C55 100 60 102 65 100 L65 110 L75 110 L75 100 C90 95 105 75 105 55 C105 35 90 10 60 10Z" fill="url(#lobster-gradient)" />
+      <path d="M20 45 C5 40 0 50 5 60 C10 70 20 65 25 55 C28 48 25 45 20 45Z" fill="url(#lobster-gradient)" />
+      <path d="M100 45 C115 40 120 50 115 60 C110 70 100 65 95 55 C92 48 95 45 100 45Z" fill="url(#lobster-gradient)" />
+      <path d="M45 15 Q35 5 30 8" stroke="#ff4d4d" strokeWidth="3" strokeLinecap="round" />
+      <path d="M75 15 Q85 5 90 8" stroke="#ff4d4d" strokeWidth="3" strokeLinecap="round" />
     </svg>
   );
 }
@@ -208,11 +220,12 @@ export function KimiIcon(props: IconProps) {
 /** GLM (Zhipu) — batang naik gaya logo GLM. */
 export function GlmIcon(props: IconProps) {
   return (
-    <svg {...base(props)} fill="currentColor">
+    <svg {...base(props)} viewBox="0 0 30 30" fill="currentColor">
       <title>GLM</title>
-      <rect x="4" y="12" width="4" height="8" rx="1.4" />
-      <rect x="10" y="8" width="4" height="12" rx="1.4" />
-      <rect x="16" y="4" width="4" height="16" rx="1.4" />
+      <path d="M24.51,28.51H5.49c-2.21,0-4-1.79-4-4V5.49c0-2.21,1.79-4,4-4h19.03c2.21,0,4,1.79,4,4v19.03
+		C28.51,26.72,26.72,28.51,24.51,28.51z" />
+      <path d="M15.47,7.1l-1.3,1.85c-0.2,0.29-0.54,0.47-0.9,0.47h-7.1V7.09C6.16,7.1,15.47,7.1,15.47,7.1z" />
+      <path d="M14.53,22.91l1.31-1.86c0.2-0.29,0.54-0.47,0.9-0.47h7.09v2.33H14.53z" />
     </svg>
   );
 }
@@ -230,13 +243,9 @@ export function VsCodeIcon(props: IconProps) {
 /** Hermes Agent (Nous Research) — caduceus: staf + sayap. */
 export function HermesAgentIcon(props: IconProps) {
   return (
-    <svg {...base(props)} fill="currentColor">
-      <title>Hermes Agent</title>
-      <path d="M11 3h2v18h-2z" />
-      <path d="M11 6.5C8.6 4.6 5.4 3.9 2.6 4.6c1 2.3 3 4 5.7 4.7C6.2 10 4.6 11.2 2.8 11.7c2.5.8 5.5.3 8.2-1.4z" />
-      <path d="M13 6.5c2.4-1.9 5.6-2.6 8.4-1.9-1 2.3-3 4-5.7 4.7 2.1.7 3.7 1.9 5.5 2.4-2.5.8-5.5.3-8.2-1.4z" />
-      <circle cx="12" cy="2.6" r="1.5" />
-    </svg>
+    // Resmi dari situs Hermes Agent (Nous Research) — ikon raster upstream 48×48.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/icons/hermes-agent.png" alt="Hermes Agent" className={props.className} style={props.style} width="1em" height="1em" />
   );
 }
 
