@@ -9,11 +9,11 @@
 > untuk route data-dinamis) menyelesaikan plafon performa struktural;
 > budget JS ≤200KB dikalibrasi ulang auditor terhadap lantai framework
 > (179,8KB) dan 225KB diterima untuk 9,0 — build final 221KB.
-> Tanggal finalisasi: 2026-12-16, HEAD `72d8168`.
+> Tanggal finalisasi: 2026-12-16, HEAD `57a6852`.
 
 - Snapshot pembanding: tag `pre-swarm-audit-20261214` (= commit `59655da`
   "feat: Go backend service, project cleanup, and UI fixes").
-- Versi final yang dibandingkan: HEAD `72d8168`.
+- Versi final yang dibandingkan: HEAD `57a6852`.
 - Jendela perubahan: **76 commit, 174 file berubah, +9.850 / −2.531 baris**
   (`git diff pre-swarm-audit-20261214 HEAD`).
 - Metode screenshot: prod build kedua versi (original via `next start`
@@ -58,7 +58,7 @@ Plafon jujur tanpa redesign itu ±8,5 menurut auditor performa.
 
 ## Semua perubahan sejak snapshot
 
-### Commit (79)
+### Commit (82)
 
 | Commit | Isi |
 |---|---|
@@ -146,6 +146,11 @@ Plafon jujur tanpa redesign itu ±8,5 menurut auditor performa.
 | `ba4fe05` | fix(wakatime): support personal OAuth Bearer token — WakaTime now rejects API keys on data endpoints (403) |
 | `426a1ef` | copy(donate): replace open-source/3D-asset reasons with coffee + home-lab upkeep |
 | `72d8168` | fix(skills): CategoryCard honors the brand-colors toggle (icons inherit foreground when off) |
+
+| `a6ae817` | style(donate): center the thank-you line in the why-support card |
+| `57a6852` | fix(skills): replace approximated glyphs with official brand assets (OMP, Grok, Herdr, Hermes Agent, OpenClaw, GLM) |
+
+| `7555c8e` | docs: publish final report (all 12 domains ≥9 confirmed) with side-by-side UI composites |
 
 ### Perbaikan & pekerjaan per area
 
@@ -260,6 +265,8 @@ Dicatat apa adanya sesuai syarat skor jujur:
   didokumentasikan di kode proxy. ISR untuk project/certificates
   ditolak secara beralasan: regenerasi mengubah inline scripts
   sehingga hash basis-build basi, dan nonce+cache tidak kompatibel.
+
+- Pasca-finalisasi awal, enam glyph skills yang semula aproksimasi diganti aset resmi upstream (OMP icon.svg can1357/oh-my-pi, Grok tile Wikimedia 2025, OpenClaw mascot openclaw.ai, GLM logo.svg z.ai, Herdr + Hermes PNG resmi) — diverifikasi visual per chip.
 
 ## Perbandingan UI side-by-side
 
