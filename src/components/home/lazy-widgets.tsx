@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
-import BrilliantProgress from "@/components/widgets/brilliant-progress";
 
 function TitleBar() {
   return <div className="h-7 w-52 rounded-lg bg-muted" />;
@@ -203,10 +202,87 @@ export function LazyDuolingoProgress() {
   );
 }
 
-// BrilliantProgress diimpor statis di file ini (widget kecil) — wrapper ini
-// bukan lazy; nama Section agar tidak disangka dynamic-import seperti widget lain.
+// Skeleton generik section below-fold: judul + blok kartu. Tinggi
+// mendekati konten final (transient saat chunk dimuat / sebelum terlihat).
+function SectionSkeleton({ className = "h-72" }: { className?: string }) {
+  return (
+    <div className="flex flex-col gap-4 animate-pulse" aria-hidden>
+      <TitleBar />
+      <div className={`rounded-xl border border-border bg-card ${className}`} />
+    </div>
+  );
+}
+
+const BrilliantProgress = dynamic(
+  () => import("@/components/widgets/brilliant-progress"),
+  { ssr: false, loading: () => <SectionSkeleton className="h-56" /> },
+);
+
 export function BrilliantProgressSection() {
-  return <ErrorBoundary><BrilliantProgress /></ErrorBoundary>;
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<SectionSkeleton className="h-56" />}>
+        <BrilliantProgress />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
+}
+
+const ExperienceSection = dynamic(
+  () => import("@/components/home/experience-section").then((m) => m.ExperienceSection),
+  { ssr: false, loading: () => <SectionSkeleton className="h-96" /> },
+);
+const CoursesSection = dynamic(
+  () => import("@/components/home/courses-section").then((m) => m.CoursesSection),
+  { ssr: false, loading: () => <SectionSkeleton className="h-80" /> },
+);
+const EducationSection = dynamic(
+  () => import("@/components/home/education-section").then((m) => m.EducationSection),
+  { ssr: false, loading: () => <SectionSkeleton className="h-72" /> },
+);
+const ContactSection = dynamic(
+  () => import("@/components/home/contact-section").then((m) => m.ContactSection),
+  { ssr: false, loading: () => <SectionSkeleton className="h-80" /> },
+);
+
+export function LazyExperienceSection() {
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<SectionSkeleton className="h-96" />}>
+        <ExperienceSection />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
+}
+
+export function LazyCoursesSection() {
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<SectionSkeleton className="h-80" />}>
+        <CoursesSection />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
+}
+
+export function LazyEducationSection() {
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<SectionSkeleton className="h-72" />}>
+        <EducationSection />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
+}
+
+export function LazyContactSection() {
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<SectionSkeleton className="h-80" />}>
+        <ContactSection />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
 }
 
 export function LazyMonkeyTypeWidget() {

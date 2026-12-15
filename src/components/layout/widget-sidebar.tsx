@@ -2,11 +2,15 @@
 import { useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
-import { ClockWidget } from "@/components/widgets/clock-widget";
-import { WeatherWidget } from "@/components/widgets/weather-widget";
-import { SpotifyWidget } from "@/components/widgets/spotify-widget";
-import { NowReading } from "@/components/widgets/now-reading";
-import { RouterUsageWidget } from "@/components/widgets/router-usage-widget";
+import dynamic from "next/dynamic";
+
+// Widget sidebar dimuat malas (chunk async): kode mereka tidak masuk
+// JS awal. Fallback loading mempertahankan tinggi kartu final.
+const ClockWidget = dynamic(() => import("@/components/widgets/clock-widget").then((m) => m.ClockWidget), { ssr: false, loading: () => <Skeleton className="h-28 w-full rounded-xl" /> });
+const WeatherWidget = dynamic(() => import("@/components/widgets/weather-widget").then((m) => m.WeatherWidget), { ssr: false, loading: () => <Skeleton className="h-28 w-full rounded-xl" /> });
+const SpotifyWidget = dynamic(() => import("@/components/widgets/spotify-widget").then((m) => m.SpotifyWidget), { ssr: false, loading: () => <Skeleton className="h-20 w-full rounded-xl" /> });
+const NowReading = dynamic(() => import("@/components/widgets/now-reading").then((m) => m.NowReading), { ssr: false, loading: () => <Skeleton className="h-36 w-full rounded-xl" /> });
+const RouterUsageWidget = dynamic(() => import("@/components/widgets/router-usage-widget").then((m) => m.RouterUsageWidget), { ssr: false, loading: () => <Skeleton className="h-44 w-full rounded-xl" /> });
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 

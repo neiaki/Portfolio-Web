@@ -192,11 +192,8 @@ export function proxy(request: NextRequest) {
   // locale hanya akan membuatnya 404.
   if (/\.(?:xml|txt|json|webmanifest|map)$/.test(request.nextUrl.pathname)) {
     const response = NextResponse.next();
-    response.headers.set("Content-Security-Policy", csp);
-  // Catatan: x-middleware-request-* (carrier nonce) tetap terlihat di
-  // respons standalone — perilaku server Next, kecil (~900B) dan hanya
-  // di route dinamis. Route statis tidak menyetel request CSP sama
-  // sekali sehingga tidak ada carrier CSP yang bocor di sana.
+    // File data tidak butuh nonce/hash script — CSP statis polos cukup.
+    response.headers.set("Content-Security-Policy", buildCSP(undefined, []));
     return response;
   }
 
@@ -235,12 +232,17 @@ export function proxy(request: NextRequest) {
   });
 
   response.headers.set("Content-Security-Policy", csp);
-  // Route statis: cache browser eksplisit (di samping s-maxage bawaan
-  // Next) — HTML hash-CSP aman dibagikan karena kontennya tetap.
+  // Catatan: x-middleware-request-* (carrier nonce) tetap terlihat di
+  // respons standalone — perilaku server Next, kecil (~900B) dan hanya
+  // di route dinamis. Route statis tidak menyetel request CSP sama
+  // sekali sehingga tidak ada carrier CSP yang bocor di sana.
+  // Route statis: cache eksplisit — max-age=0 agar browser selalu
+  // revalidasi (deploy baru langsung terlihat; 304 murah), s-maxage
+  // besar menghemat di CDN/kache bersama.
   if (!nonce) {
     response.headers.set(
       "Cache-Control",
-      "public, max-age=31536000, s-maxage=31536000, stale-while-revalidate=604800",
+      "public, max-age=0, s-maxage=31536000, stale-while-revalidate=604800",
     );
   }
 

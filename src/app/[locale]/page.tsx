@@ -2,17 +2,16 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { FadeSection } from "@/components/layout/page-transition";
 import { HeroSection } from "@/components/home/hero-section";
 import { AboutSection } from "@/components/home/about-section";
-import { ExperienceSection } from "@/components/home/experience-section";
-import { CoursesSection } from "@/components/home/courses-section";
-import { EducationSection } from "@/components/home/education-section";
-import { ContactSection } from "@/components/home/contact-section";
 import {
-
   LazySkillsSection,
+  LazyExperienceSection,
+  LazyCoursesSection,
+  LazyEducationSection,
   LazyCodingProgress,
   LazyDuolingoProgress,
   BrilliantProgressSection,
   LazyMonkeyTypeWidget,
+  LazyContactSection,
 } from "@/components/home/lazy-widgets";
 
 // Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
@@ -29,14 +28,14 @@ export default function HomePage() {
         </FadeSection>
 
         <FadeSection><LazySkillsSection /></FadeSection>
-        <FadeSection><ExperienceSection /></FadeSection>
-        <FadeSection><CoursesSection /></FadeSection>
-        <FadeSection><EducationSection /></FadeSection>
+        <FadeSection><LazyExperienceSection /></FadeSection>
+        <FadeSection><LazyCoursesSection /></FadeSection>
+        <FadeSection><LazyEducationSection /></FadeSection>
         <FadeSection><LazyCodingProgress /></FadeSection>
         <FadeSection><LazyDuolingoProgress /></FadeSection>
         <FadeSection><BrilliantProgressSection /></FadeSection>
         <FadeSection><LazyMonkeyTypeWidget /></FadeSection>
-        <FadeSection><ContactSection /></FadeSection>
+        <FadeSection><LazyContactSection /></FadeSection>
       </div>
     </MainLayout>
   );
