@@ -700,6 +700,36 @@
   animation: spin-slow 4s linear infinite;
 }
 
+/* Progress loader sinkron sejak paint pertama: bar & angka % memakai
+   animasi CSS yang sama timelinenya dengan baris terminal, bukan
+   interval JS yang baru mulai saat hidrasi (dulu baris sudah "ready"
+   saat counter masih 0%). */
+@property --loader-pct {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+@keyframes loader-pct {
+  from { --loader-pct: 0; }
+  to { --loader-pct: 100; }
+}
+.loader-progress-sync {
+  --loader-pct: 0;
+  animation: loader-pct 400ms linear forwards;
+  counter-reset: loaderp var(--loader-pct);
+}
+.loader-progress-sync::after {
+  content: counter(loaderp) "%";
+}
+@keyframes loader-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.loader-bar-sync {
+  transform-origin: left;
+  animation: loader-bar 400ms linear forwards;
+}
+
 /* Failsafe loader tinggal di <style> inline <head> src/app/layout.tsx
    (sumber tunggal, bersama aturan was-booted). Salinan di sini dihapus
    pada wrap-up wave-6: dua salinan identik berisiko desync diam-diam. */

@@ -152,16 +152,12 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
                     aria-label={loadingLabel}
                     className="h-1 w-full rounded-full bg-muted overflow-hidden"
                   >
-                    <m.div
-                      className="h-full rounded-full bg-primary"
-                      initial={{ width: "0%" }}
-                      animate={{ width: `${progress}%` }}
-                      transition={{ duration: 0.1 }}
-                    />
+                    <div className="loader-bar-sync h-full w-full rounded-full bg-primary" />
                   </div>
-                  <p className="font-mono text-[10px] text-muted-foreground text-right">
-                    {progress}%
-                  </p>
+                  <p
+                    aria-hidden="true"
+                    className="loader-progress-sync text-right font-mono text-[10px] text-muted-foreground"
+                  />
                 </div>
               </div>
             </m.div>

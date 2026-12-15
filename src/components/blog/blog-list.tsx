@@ -55,7 +55,7 @@ function ArticleCard({ article }: { article: Article }) {
             }}
             className={`object-cover object-center transition-transform duration-300 ${
               strip
-                ? "scale-[2.2] group-hover:scale-[2.35]"
+                ? "scale-[3.2] group-hover:scale-[3.35]"
                 : "scale-[1.15] group-hover:scale-[1.22]"
             }`}
           />
