@@ -5,18 +5,18 @@ import { m, AnimatePresence, LazyMotion, domAnimation, MotionConfig } from "fram
 
 const LINES = [
   { text: "$ boot nateeki.dev", delay: 0 },
-  { text: "  → loading modules...", delay: 80 },
-  { text: "  → mounting filesystem...", delay: 170 },
-  { text: "  → starting services...", delay: 260 },
-  { text: "  ✓ ready", delay: 350 },
+  { text: "  → loading modules...", delay: 50 },
+  { text: "  → mounting filesystem...", delay: 100 },
+  { text: "  → starting services...", delay: 150 },
+  { text: "  ✓ ready", delay: 200 },
 ];
 
 const LINES_ID = [
   { text: "$ boot nateeki.dev", delay: 0 },
-  { text: "  → memuat modul...", delay: 80 },
-  { text: "  → memasang sistem berkas...", delay: 170 },
-  { text: "  → memulai layanan...", delay: 260 },
-  { text: "  ✓ siap", delay: 350 },
+  { text: "  → memuat modul...", delay: 50 },
+  { text: "  → memasang sistem berkas...", delay: 100 },
+  { text: "  → memulai layanan...", delay: 150 },
+  { text: "  ✓ siap", delay: 200 },
 ];
 
 function TerminalLine({ text, delay }: { text: string; delay: number }) {
@@ -28,7 +28,7 @@ function TerminalLine({ text, delay }: { text: string; delay: number }) {
   // sebelum hidrasi — tidak ada lagi kartu loader kosong sesaat.
   return (
     <p
-      className={`font-mono text-xs leading-relaxed opacity-0 [animation-fill-mode:backwards] animate-in fade-in-0 slide-in-from-left-1 duration-200 ${
+      className={`font-mono text-xs leading-relaxed [animation-fill-mode:backwards] animate-in fade-in-0 slide-in-from-left-1 duration-200 ${
         isCmd  ? "text-primary font-semibold" :
         isOk   ? "text-green-400" :
         isStep ? "text-muted-foreground" :

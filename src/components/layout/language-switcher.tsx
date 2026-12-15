@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter, usePathname } from "@/i18n/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 export function LanguageSwitcher() {
   const locale = useLocale();
@@ -11,7 +11,13 @@ export function LanguageSwitcher() {
 
   const toggle = () => {
     const next = locale === "en" ? "id" : "en";
-    router.replace(pathname, { locale: next, scroll: false });
+    // URL eksplisit via router App Router: router next-intl membangun
+    // /en/...?_rsc yang kena redirect 307 (prefix as-needed) di prod
+    // lalu gagal soft-navigate (full-reload, scroll hilang).
+    const base = pathname.replace(/^\/(en|id)(?=\/|$)/, "");
+    router.replace(next === "en" ? base || "/" : `/id${base}`, {
+      scroll: false,
+    });
   };
 
   return (

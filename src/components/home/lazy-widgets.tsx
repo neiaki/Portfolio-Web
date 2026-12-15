@@ -121,12 +121,20 @@ function LazyOnView({
     );
     io.observe(el);
     // Screen-reader/kursus keyboard tidak selalu meng-scroll viewport:
-    // pasang konten maksimal 3 dtk kemudian agar tetap masuk pohon
-    // aksesibilitas (chunk tetap ter-defer dari paint awal).
-    const timer = window.setTimeout(() => setShow(true), 3000);
+    // pasang konten saat idle (maks 3 dtk) agar tetap masuk pohon
+    // aksesibilitas tanpa longtask saat halaman sibuk.
+    let idleId: number | undefined;
+    let timer: number | undefined;
+    const ric = window.requestIdleCallback?.bind(window);
+    if (ric) {
+      idleId = ric(() => setShow(true), { timeout: 3000 });
+    } else {
+      timer = window.setTimeout(() => setShow(true), 3000);
+    }
     return () => {
       io.disconnect();
-      window.clearTimeout(timer);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+      if (timer !== undefined) window.clearTimeout(timer);
     };
   }, []);
 

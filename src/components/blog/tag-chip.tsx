@@ -1,25 +1,30 @@
-import type { IconType } from "react-icons";
-import {
-  SiNextdotjs,
-  SiTypescript,
-  SiTailwindcss,
-  SiArchlinux,
-  SiHyprland,
-  SiLinux,
-} from "react-icons/si";
 import { Badge } from "@/components/ui/badge";
+import {
+  SiArchlinuxIcon,
+  SiHyprlandIcon,
+  SiLinuxIcon,
+  SiNextdotjsIcon,
+  SiTailwindcssIcon,
+  SiTypescriptIcon,
+  type TagIconProps,
+} from "@/components/blog/tag-icons";
 
 // Logo + warna official per tag teknologi (hex mengikuti simpleicons,
-// sama dengan data skills di home). Next.js memakai currentColor
-// seperti di skills: logonya hitam di mode terang / putih di gelap,
-// mengikuti tema seperti pemakaian official-nya.
-const TAG_BRANDS: Record<string, { icon: IconType; color: string }> = {
-  "next.js": { icon: SiNextdotjs, color: "currentColor" },
-  typescript: { icon: SiTypescript, color: "#3178C6" },
-  "tailwind css": { icon: SiTailwindcss, color: "#06B6D4" },
-  "arch linux": { icon: SiArchlinux, color: "#1793D1" },
-  hyprland: { icon: SiHyprland, color: "#58E1FF" },
-  linux: { icon: SiLinux, color: "#FCC624" },
+// sama dengan data skills di home). Ikon digambar dari path data
+// lokal (tag-icons.tsx) — mengimpor barrel react-icons/si di sini
+// menarik seluruh set ikon (~198KB) ke halaman blog hanya untuk
+// 6 ikon kecil. Next.js memakai currentColor seperti di skills:
+// logonya hitam di mode terang / putih di gelap mengikuti tema.
+const TAG_BRANDS: Record<
+  string,
+  { icon: (props: TagIconProps) => React.JSX.Element; color: string }
+> = {
+  "next.js": { icon: SiNextdotjsIcon, color: "currentColor" },
+  typescript: { icon: SiTypescriptIcon, color: "#3178C6" },
+  "tailwind css": { icon: SiTailwindcssIcon, color: "#06B6D4" },
+  "arch linux": { icon: SiArchlinuxIcon, color: "#1793D1" },
+  hyprland: { icon: SiHyprlandIcon, color: "#58E1FF" },
+  linux: { icon: SiLinuxIcon, color: "#FCC624" },
 };
 
 export function TagBrandIcon({

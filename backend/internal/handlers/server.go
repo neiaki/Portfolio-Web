@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"time"
 
 	"ekiportfolio/backend/internal/blog"
@@ -53,6 +54,14 @@ type Server struct {
 	fmpBase            string
 	web3FormsURL       string
 	openRouterBase     string
+
+	// Cache token Spotify (umur ~1 jam dari Spotify; dipakai ulang
+	// sampai 60 dtk sebelum kedaluwarsa agar poll 30 dtk tidak selalu
+	// menembak endpoint token).
+	tokenMu      sync.Mutex
+	spotToken    string
+	spotTokenFor string // refresh_token pemilik token (kunci cache)
+	spotExpiry   time.Time
 }
 
 // New membuat Server dengan base URL upstream bawaan.

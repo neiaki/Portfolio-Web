@@ -21,7 +21,14 @@ type SpotifyResponse =
       duration: number;
     };
 
+// Cache token Spotify (umur ~1 jam): poll now-playing 30 dtk tidak
+// perlu menembak endpoint token tiap request.
+let cachedToken: { value: string; expiresAt: number } | null = null;
+
 async function getAccessToken(clientId: string, clientSecret: string, refreshToken: string): Promise<string> {
+  if (cachedToken && cachedToken.expiresAt > Date.now()) {
+    return cachedToken.value;
+  }
   const res = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
     headers: {
@@ -33,10 +40,18 @@ async function getAccessToken(clientId: string, clientSecret: string, refreshTok
     signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Spotify token request failed (${res.status})`);
-  const data = await res.json() as { access_token?: unknown };
+  const data = await res.json() as { access_token?: unknown; expires_in?: unknown };
   if (typeof data.access_token !== "string" || !data.access_token) {
     throw new Error("Spotify token response is invalid");
   }
+  const expiresIn =
+    typeof data.expires_in === "number" && data.expires_in > 60
+      ? data.expires_in
+      : 3600;
+  cachedToken = {
+    value: data.access_token,
+    expiresAt: Date.now() + Math.max(0, expiresIn - 60) * 1000,
+  };
   return data.access_token;
 }
 

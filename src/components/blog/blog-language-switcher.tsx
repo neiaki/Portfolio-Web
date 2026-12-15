@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { PostLocale } from "@/lib/blog";
 
 // Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
@@ -79,7 +79,15 @@ export function BlogLanguageSwitcher({
             key={locale}
             type="button"
             aria-label={ariaLabel}
-            onClick={() => router.replace(pathname, { locale, scroll: false })}
+            onClick={() => {
+              // URL eksplisit tanpa prefix locale default: router
+              // next-intl membangun /en/...?_rsc yang kena redirect
+              // 307 di prod lalu gagal soft-navigate (scroll hilang).
+              const base = pathname.replace(/^\/(en|id)(?=\/|$)/, "");
+              router.replace(locale === "en" ? base : `/id${base}`, {
+                scroll: false,
+              });
+            }}
             className={className}
           >
             {label}

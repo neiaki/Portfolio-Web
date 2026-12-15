@@ -30,6 +30,9 @@ function formatDate(date: string, locale = "en-US") {
 function ArticleCard({ article }: { article: Article }) {
   const t = useTranslations("blog");
   const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
+  // Cover strip lebar (aspek >3, mis. thumbnail Medium) berpadding
+  // putih internal: zoom ekstra memotong padding agar tak letterbox.
+  const [strip, setStrip] = useState(false);
 
   // url kosong/"#" tidak pernah menjadi tautan mati: kartu dirender
   // sebagai div biasa tanpa perilaku tautan.
@@ -46,7 +49,15 @@ function ArticleCard({ article }: { article: Article }) {
             alt={article.title}
             fill
             sizes="(max-width: 640px) 100vw, 50vw"
-            className="object-cover object-center scale-[1.15] transition-transform duration-300 group-hover:scale-[1.22]"
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (img.naturalWidth / img.naturalHeight > 3) setStrip(true);
+            }}
+            className={`object-cover object-center transition-transform duration-300 ${
+              strip
+                ? "scale-[2.2] group-hover:scale-[2.35]"
+                : "scale-[1.15] group-hover:scale-[1.22]"
+            }`}
           />
         ) : (
           <div className="flex h-full items-center justify-center">

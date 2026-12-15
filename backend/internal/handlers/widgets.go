@@ -916,6 +916,14 @@ func spotifyFields(t *spotifyTrack) (title, album string, art *string, song stri
 }
 
 func (s *Server) spotifyAccessToken(ctx context.Context, clientID, clientSecret, refreshToken string) (string, error) {
+	s.tokenMu.Lock()
+	if s.spotToken != "" && s.spotTokenFor == refreshToken && time.Now().Before(s.spotExpiry) {
+		tok := s.spotToken
+		s.tokenMu.Unlock()
+		return tok, nil
+	}
+	s.tokenMu.Unlock()
+
 	form := url.Values{}
 	form.Set("grant_type", "refresh_token")
 	form.Set("refresh_token", refreshToken)
@@ -937,10 +945,20 @@ func (s *Server) spotifyAccessToken(ctx context.Context, clientID, clientSecret,
 	}
 	var tok struct {
 		AccessToken *string `json:"access_token"`
+		ExpiresIn   *int    `json:"expires_in"`
 	}
 	if err := json.Unmarshal(body, &tok); err != nil || tok.AccessToken == nil || *tok.AccessToken == "" {
 		return "", fmt.Errorf("spotify token response invalid")
 	}
+	expiresIn := 3600
+	if tok.ExpiresIn != nil && *tok.ExpiresIn > 60 {
+		expiresIn = *tok.ExpiresIn
+	}
+	s.tokenMu.Lock()
+	s.spotToken = *tok.AccessToken
+	s.spotTokenFor = refreshToken
+	s.spotExpiry = time.Now().Add(time.Duration(expiresIn-60) * time.Second)
+	s.tokenMu.Unlock()
 	return *tok.AccessToken, nil
 }
 
