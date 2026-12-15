@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 
 // LoadingScreen dirender root layout di LUAR NextIntlClientProvider —
@@ -8,6 +8,12 @@ import { LoadingScreen } from "@/components/ui/loading-screen";
 // (throw di SSR, semua halaman 500). Test ini mengunci: render tanpa
 // provider tidak boleh throw, label mengikuti prop locale.
 describe("LoadingScreen (di luar NextIntlClientProvider)", () => {
+  // __booted dari mount test sebelumnya tidak boleh menyembunyikan
+  // loader di test berikutnya.
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
   it("render tanpa provider dengan label Inggris secara default", () => {
     render(<LoadingScreen />);
     expect(screen.getByLabelText("Loading")).toBeInTheDocument();

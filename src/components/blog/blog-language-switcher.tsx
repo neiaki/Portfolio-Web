@@ -1,6 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import type { PostLocale } from "@/lib/blog";
+import {
+  restoreScrollPosition,
+  saveScrollPosition,
+} from "@/lib/scroll-position";
 
 // Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
 // bergantung pada switcher global di sidebar. Tautan dokumen biasa
@@ -35,12 +41,19 @@ export function BlogLanguageSwitcher({
   unavailableTitle,
   currentLabel,
 }: BlogLanguageSwitcherProps) {
+  const pathname = usePathname();
+  // Pulihkan posisi scroll yang disimpan sebelum pindah bahasa.
+  useEffect(() => {
+    restoreScrollPosition(pathname);
+  }, [pathname]);
+
   // Cookie locale harus mengikuti tujuan: tanpa ini, middleware
   // locale-detection mengembalikan request tanpa prefix ke locale
   // cookie sebelumnya (/id). auxclick/contextmenu ikut disetel agar
   // buka-di-tab-baru tidak mental kembali.
-  const rememberLocale = (loc: PostLocale) => () => {
+  const rememberLocale = (loc: PostLocale, target: string) => () => {
     document.cookie = `NEXT_LOCALE=${loc}; path=/; max-age=31536000; SameSite=Lax`;
+    saveScrollPosition(target);
   };
 
   return (
@@ -50,6 +63,8 @@ export function BlogLanguageSwitcher({
       className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-card p-0.5"
     >
       {OPTIONS.map(({ locale, label, ariaLabel }) => {
+        const target =
+          locale === "en" ? `/blog/${slug}` : `/id/blog/${slug}`;
         const active = locale === activeLocale;
         const available = availableLocales.includes(locale);
         const className = `rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
@@ -84,13 +99,13 @@ export function BlogLanguageSwitcher({
         return (
           <a
             key={locale}
-            href={locale === "en" ? `/blog/${slug}` : `/id/blog/${slug}`}
+            href={target}
             hrefLang={locale}
             aria-label={ariaLabel}
             className={className}
-            onClick={rememberLocale(locale)}
-            onAuxClick={rememberLocale(locale)}
-            onContextMenu={rememberLocale(locale)}
+            onClick={rememberLocale(locale, target)}
+            onAuxClick={rememberLocale(locale, target)}
+            onContextMenu={rememberLocale(locale, target)}
           >
             {label}
           </a>

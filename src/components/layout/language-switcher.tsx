@@ -2,6 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import {
+  restoreScrollPosition,
+  saveScrollPosition,
+} from "@/lib/scroll-position";
 
 // Dua tautan locale sebagai <a> dokumen biasa: soft navigation
 // router dari locale berprefix (ID) ke locale default (EN) membangun
@@ -17,9 +22,15 @@ export function LanguageSwitcher() {
   // Cookie locale mengikuti tujuan (lihat blog switcher): klik tengah /
   // menu konteks juga harus menyetelnya, kalau tidak tab baru mental
   // kembali ke locale lama lewat middleware locale-detection.
-  const rememberLocale = (loc: "en" | "id") => () => {
+  const rememberLocale = (loc: "en" | "id", target: string) => () => {
     document.cookie = `NEXT_LOCALE=${loc}; path=/; max-age=31536000; SameSite=Lax`;
+    saveScrollPosition(target);
   };
+
+  // Pulihkan posisi scroll yang disimpan sebelum pindah bahasa.
+  useEffect(() => {
+    restoreScrollPosition(pathname);
+  }, [pathname]);
 
   const options = [
     { loc: "en" as const, label: "EN", name: "English" },
@@ -54,9 +65,9 @@ export function LanguageSwitcher() {
               href={o.loc === "en" ? base : `/id${base}`}
               hrefLang={o.loc}
               aria-label={o.name}
-              onClick={rememberLocale(o.loc)}
-              onAuxClick={rememberLocale(o.loc)}
-              onContextMenu={rememberLocale(o.loc)}
+              onClick={rememberLocale(o.loc, o.loc === "en" ? base : `/id${base}`)}
+              onAuxClick={rememberLocale(o.loc, o.loc === "en" ? base : `/id${base}`)}
+              onContextMenu={rememberLocale(o.loc, o.loc === "en" ? base : `/id${base}`)}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
               {o.label}

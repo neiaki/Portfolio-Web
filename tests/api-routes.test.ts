@@ -19,6 +19,25 @@ vi.mock("@/lib/api-cache", () => ({
   ) => fn(),
 }));
 
+// Mock Supabase untuk jalur DB views: server client membaca count,
+// admin client menjalankan RPC increment.
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          single: async () => ({ data: { views: 42 }, error: null }),
+        }),
+      }),
+    }),
+  }),
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    rpc: async () => ({ data: 43, error: null }),
+  }),
+}));
+
 function mockFetchJson(body: unknown, ok = true, status = 200) {
   vi.stubGlobal(
     "fetch",
@@ -197,5 +216,159 @@ describe("POST /api/contact", () => {
     expect(await res.json()).toEqual({
       error: "Contact form not configured",
     });
+  });
+
+  it("sukses: meneruskan payload ke Web3Forms dengan access_key env", async () => {
+    vi.stubEnv("WEB3FORMS_ACCESS_KEY", "test-key-123");
+    let sentBody = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: { body?: string }) => {
+        sentBody = init?.body ?? "";
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ success: true }),
+        };
+      }),
+    );
+    const res = await contactPOST(
+      new NextRequest("http://localhost/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Jane",
+          email: "jane@example.com",
+          message: "Hello there",
+        }),
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true });
+    const parsed = JSON.parse(sentBody) as Record<string, string>;
+    expect(parsed.access_key).toBe("test-key-123");
+    expect(parsed.subject).toContain("Jane");
+  });
+});
+
+describe("GET /api/spotify sukses + cache token", () => {
+  it("token diambil sekali untuk dua request berurutan", async () => {
+    vi.stubEnv("SPOTIFY_CLIENT_ID", "cid");
+    vi.stubEnv("SPOTIFY_CLIENT_SECRET", "secret");
+    vi.stubEnv("SPOTIFY_REFRESH_TOKEN", "refresh123");
+    let tokenCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("accounts.spotify.com")) {
+          tokenCalls++;
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ access_token: "tok", expires_in: 3600 }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              is_playing: true,
+              progress_ms: 5,
+              item: {
+                name: "Lagu",
+                duration_ms: 1000,
+                artists: [{ name: "A" }],
+                album: { name: "Alb", images: [] },
+                external_urls: { spotify: "https://open.spotify.com/track/1" },
+              },
+            }),
+        };
+      }),
+    );
+    vi.resetModules();
+    const { GET } = await import("@/app/api/spotify/route");
+    const r1 = await GET();
+    const r2 = await GET();
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    const body = (await r2.json()) as { title?: string };
+    expect(body.title).toBe("Lagu");
+    expect(tokenCalls).toBe(1);
+  });
+});
+
+describe("GET|POST /api/views/[slug] jalur DB (mock Supabase)", () => {
+  it("GET membaca count; POST pertama increment, kedua kena rate-limit", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service");
+    vi.resetModules();
+    const { GET, POST } = await import("@/app/api/views/[slug]/route");
+    const params = { params: Promise.resolve({ slug: "building-this-portfolio" }) };
+
+    const getRes = await GET(new NextRequest("http://localhost/api/views/x"), params);
+    expect(getRes.status).toBe(200);
+    expect(await getRes.json()).toEqual({ views: 42, configured: true });
+
+    const post1 = await POST(new NextRequest("http://localhost/api/views/x", { method: "POST" }), params);
+    expect(await post1.json()).toEqual({ views: 43, configured: true });
+
+    const post2 = await POST(new NextRequest("http://localhost/api/views/x", { method: "POST" }), params);
+    expect(await post2.json()).toEqual({ views: 42, configured: true });
+  });
+});
+
+describe("GET /api/wakatime sukses", () => {
+  it("memetakan ringkasan + field numerik detik", async () => {
+    vi.stubEnv("WAKATIME_API_KEY", "waka-test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("all_time_since_today")) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              data: { text: "100 hrs 0 mins", total_seconds: 360000 },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            start: "2026-05-09T00:00:00Z",
+            end: "2026-05-15T00:00:00Z",
+            data: [
+              {
+                range: { date: "2026-05-09" },
+                grand_total: { total_seconds: 3600 },
+                languages: [{ name: "TypeScript", percent: 100 }],
+                categories: [{ name: "Coding", percent: 100 }],
+              },
+              {
+                range: { date: "2026-05-10" },
+                grand_total: { total_seconds: 7200 },
+                languages: [
+                  { name: "TypeScript", percent: 50 },
+                  { name: "Go", percent: 50 },
+                ],
+                categories: [{ name: "Coding", percent: 100 }],
+              },
+            ],
+          }),
+        };
+      }),
+    );
+    const res = await wakatimeGET();
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.daily_avg_seconds).toBe(5400);
+    expect(body.this_week_seconds).toBe(10800);
+    expect(body.all_time_seconds).toBe(360000);
+    const best = body.best_day as Record<string, unknown>;
+    expect(best.seconds).toBe(7200);
+    expect(best.date_iso).toBe("2026-05-10");
   });
 });

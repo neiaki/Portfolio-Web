@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { m, AnimatePresence, LazyMotion, domAnimation, MotionConfig } from "framer-motion";
+// Tanpa framer-motion: loader adalah satu-satunya konsumen framer di
+// root layout dan memicu chunk ganda di halaman blog — animasinya
+// murni CSS + state React, reduced-motion ditangani kill-switch CSS
+// global dan deteksi di effect bawah.
 
 const LINES = [
   { text: "$ boot nateeki.dev", delay: 0 },
@@ -54,6 +57,7 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
   const [active, setActive]   = useState(true); // true = terminal ada di SSR HTML
   const [progress, setProgress] = useState(0);
   const [done, setDone]         = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     // Sudah pernah boot → sembunyikan terminal (CSS sudah handle sebelum ini)
@@ -78,12 +82,14 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
     const start = Date.now();
     let finished = false;
 
+    let exitTimer: number | undefined;
     const finish = () => {
       if (finished) return;
       finished = true;
       clearInterval(tick);
       setProgress(100);
-      setDone(true);
+      setLeaving(true);
+      exitTimer = window.setTimeout(() => setDone(true), 250);
     };
 
     const tick = setInterval(() => {
@@ -101,34 +107,24 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
 
     return () => {
       clearInterval(tick);
+      if (exitTimer !== undefined) window.clearTimeout(exitTimer);
       window.removeEventListener("keydown", skip);
       window.removeEventListener("click", skipClick);
     };
   }, []);
 
   return (
-    <LazyMotion features={domAnimation}>
-      {/* Loader di luar MotionProvider aplikasi — pasang reducedMotion sendiri
-          agar pengguna reduced-motion tidak dipaksa animasi JS loader. */}
-      <MotionConfig reducedMotion="user">
-      <AnimatePresence>
-        {active && !done && (
-          <m.div
-            key="loader"
-            data-loader
-            initial={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25, ease: "easeOut" }}
-            className="fixed inset-0 z-[99999] flex items-center justify-center bg-background"
-          >
-            <div className="absolute inset-0 dot-bg opacity-40" />
+    <>
+      {active && !done && (
+        <div
+          data-loader
+          className={`fixed inset-0 z-[99999] flex items-center justify-center bg-background transition-opacity duration-250 ease-out ${
+            leaving ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className="absolute inset-0 dot-bg opacity-40" />
 
-            <m.div
-              initial={{ opacity: 1, scale: 0.95, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-              className="relative w-full max-w-sm rounded-xl border border-border bg-card shadow-2xl overflow-hidden"
-            >
+          <div className="animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-400 relative w-full max-w-sm rounded-xl border border-border bg-card shadow-2xl overflow-hidden">
               <div className="flex items-center gap-1.5 border-b border-border px-4 py-2.5 bg-muted/40">
                 <span className="h-2.5 w-2.5 rounded-full bg-red-500/70" />
                 <span className="h-2.5 w-2.5 rounded-full bg-yellow-500/70" />
@@ -160,11 +156,9 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
                   />
                 </div>
               </div>
-            </m.div>
-          </m.div>
-        )}
-      </AnimatePresence>
-      </MotionConfig>
-    </LazyMotion>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
