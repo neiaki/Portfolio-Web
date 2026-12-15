@@ -44,6 +44,13 @@ export function LocalBlogList({ locale, initialPosts }: LocalBlogListProps) {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Post SSR dipercaya pada mount pertama: jangan ganti dengan
+    // skeleton lalu fetch ulang dataset yang sama. Fetch hanya untuk
+    // retry (attempt > 0) atau saat locale berubah.
+    if (attempt === 0 && initialPosts?.length) {
+      setLoading(false);
+      return;
+    }
     // Reset di awal effect (konsisten blog-list): percobaan baru selalu
     // mulai dari skeleton, bukan dari status gagal percobaan lalu.
     setFailed(false);
@@ -62,7 +69,7 @@ export function LocalBlogList({ locale, initialPosts }: LocalBlogListProps) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, locale, initialPosts]);
 
   if (loading) {
     return (

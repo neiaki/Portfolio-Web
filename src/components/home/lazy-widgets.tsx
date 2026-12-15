@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import BrilliantProgress from "@/components/widgets/brilliant-progress";
 
@@ -75,24 +76,61 @@ function MonkeySkeleton() {
   );
 }
 
+function SkillsSkeleton() {
+  return (
+    <div className="flex flex-col gap-4 animate-pulse">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Blok judul mobile wrap ±96px di final; desktop sebaris h-6. */}
+        <div className="h-24 w-52 rounded-lg bg-muted sm:h-6" />
+        <div className="h-9 w-28 rounded-full bg-muted" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <div className="h-[30px] rounded-full bg-muted" />
+        <div className="h-[30px] rounded-full bg-muted" />
+        <div className="h-[30px] rounded-full bg-muted" />
+      </div>
+    </div>
+  );
+}
+
+// Gate mount berbasis viewport: chunk widget di bawah fold tidak
+// diunduh/dihidrasi sampai mendekati viewport (rootMargin 200px
+// memuat lebih dulu agar transisi tak terlihat). Skeleton fallback
+// menjaga CLS sama seperti loading skeleton milik dynamic() sendiri.
+function LazyOnView({
+  children,
+  fallback,
+}: {
+  children: ReactNode;
+  fallback: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setShow(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return <div ref={ref}>{show ? children : fallback}</div>;
+}
+
 const SkillsSection = dynamic(
   () => import("@/components/home/skills-section").then((m) => m.SkillsSection),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex flex-col gap-4 animate-pulse">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Blok judul mobile wrap ±96px di final; desktop sebaris h-6. */}
-          <div className="h-24 w-52 rounded-lg bg-muted sm:h-6" />
-          <div className="h-9 w-28 rounded-full bg-muted" />
-        </div>
-        <div className="flex flex-col gap-2">
-          <div className="h-[30px] rounded-full bg-muted" />
-          <div className="h-[30px] rounded-full bg-muted" />
-          <div className="h-[30px] rounded-full bg-muted" />
-        </div>
-      </div>
-    ),
+    loading: () => <SkillsSkeleton />,
   }
 );
 
@@ -112,15 +150,33 @@ const MonkeyTypeWidget = dynamic(
 );
 
 export function LazySkillsSection() {
-  return <ErrorBoundary><SkillsSection /></ErrorBoundary>;
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<SkillsSkeleton />}>
+        <SkillsSection />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
 }
 
 export function LazyCodingProgress() {
-  return <ErrorBoundary><CodingProgress /></ErrorBoundary>;
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<CodingSkeleton />}>
+        <CodingProgress />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
 }
 
 export function LazyDuolingoProgress() {
-  return <ErrorBoundary><DuolingoProgress /></ErrorBoundary>;
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<DuolingoSkeleton />}>
+        <DuolingoProgress />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
 }
 
 // BrilliantProgress diimpor statis di file ini (widget kecil) — wrapper ini
@@ -130,5 +186,11 @@ export function BrilliantProgressSection() {
 }
 
 export function LazyMonkeyTypeWidget() {
-  return <ErrorBoundary><MonkeyTypeWidget /></ErrorBoundary>;
+  return (
+    <ErrorBoundary>
+      <LazyOnView fallback={<MonkeySkeleton />}>
+        <MonkeyTypeWidget />
+      </LazyOnView>
+    </ErrorBoundary>
+  );
 }

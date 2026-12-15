@@ -54,7 +54,13 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
           )}
           onClick={(e) => {
             e.preventDefault();
-            document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById(id)?.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                .matches
+                ? "auto"
+                : "smooth",
+              block: "start",
+            });
           }}
         >
           {text}

@@ -97,6 +97,7 @@ export function NavSidebar() {
               <Link
                 key={href}
                 href={href}
+                aria-current={isActive(href) ? "page" : undefined}
                 title={`${t(labelKey as Parameters<typeof t>[0])} (⌘${shortcut})`}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
@@ -124,6 +125,7 @@ export function NavSidebar() {
       <div className="flex flex-col gap-3 mb-2">
         <Link
           href="/tools"
+          aria-current={isActive("/tools") ? "page" : undefined}
           title={t("tools")}
           className={cn(
             "mx-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",

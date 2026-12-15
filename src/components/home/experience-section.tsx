@@ -164,6 +164,8 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
         {/* Highlights toggle */}
         <button
           onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls={`exp-highlights-${index}`}
           className="flex items-center gap-1 w-fit text-[11px] text-muted-foreground hover:text-foreground transition-colors mt-0.5"
         >
           {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -172,6 +174,7 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
 
         {open && (
           <m.ul
+            id={`exp-highlights-${index}`}
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}

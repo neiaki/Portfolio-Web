@@ -17,12 +17,17 @@ function VimKeys() {
       const editable = (e.target as HTMLElement)?.isContentEditable;
       if (tag === "input" || tag === "textarea" || tag === "select" || editable) return;
 
+      const behavior: ScrollBehavior = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches
+        ? "auto"
+        : "smooth";
       if (e.key === "j") {
         e.preventDefault();
-        window.scrollBy({ top: SCROLL_STEP, behavior: "smooth" });
+        window.scrollBy({ top: SCROLL_STEP, behavior });
       } else if (e.key === "k") {
         e.preventDefault();
-        window.scrollBy({ top: -SCROLL_STEP, behavior: "smooth" });
+        window.scrollBy({ top: -SCROLL_STEP, behavior });
       } else if (e.key === "/") {
         // Buka command palette langsung di mode pemilih tema.
         e.preventDefault();

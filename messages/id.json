@@ -133,6 +133,7 @@
     "copyCode": "Salin kode",
     "relatedPosts": "Artikel Terkait",
     "translationNotAvailable": "Terjemahan belum tersedia",
+    "currentLanguage": "bahasa saat ini",
     "views": "{count} kali dilihat"
   },
   "tools": {

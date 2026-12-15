@@ -26,8 +26,14 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.add("hydrated");
   }, []);
+  // Baca Set di render, mutasi hanya di effect (client): mutasi saat
+  // render bisa bocor lintas request di server dan meracuni render
+  // yang dibuang React (concurrent) — kunjungan pertama tetap
+  // terdeteksi dari pembacaan sebelum effect berjalan.
   const isFirstVisit = !visited.has(pathname);
-  if (isFirstVisit) visited.add(pathname);
+  useEffect(() => {
+    visited.add(pathname);
+  }, [pathname]);
 
   return (
     <AnimatePresence mode="wait" initial={false}>

@@ -72,7 +72,7 @@ export function HeroSection() {
       {/* Status badge "Open to Work" — tampil hanya jika SHOW_OPEN_TO_WORK aktif */}
       {SHOW_OPEN_TO_WORK && (
         <m.div
-          initial={{ opacity: 0, y: -8 }}
+          initial={{ opacity: 1, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.0 }}
         >
@@ -88,7 +88,7 @@ export function HeroSection() {
 
       {/* Heading + typewriter */}
       <m.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 1, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.08 }}
         className="flex flex-col gap-2"
@@ -105,9 +105,10 @@ export function HeroSection() {
         </p>
       </m.div>
 
-      {/* Description */}
+      {/* Description — elemen LCP: tanpa opacity-0 awal agar teks
+          langsung terpaint SSR; animasi geser saja yang tersisa. */}
       <m.p
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 1, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.15 }}
         className="text-sm text-muted-foreground leading-relaxed"
@@ -117,7 +118,7 @@ export function HeroSection() {
 
       {/* Action buttons */}
       <m.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 1, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.22 }}
         className="flex flex-wrap gap-3"
@@ -138,7 +139,7 @@ export function HeroSection() {
 
       {/* Social links — staggered */}
       <m.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 1, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.3 }}
         className="flex items-center gap-3 flex-wrap"

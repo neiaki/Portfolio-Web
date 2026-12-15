@@ -169,6 +169,7 @@ export default async function BlogPostPage({ params }: Props) {
               availableLocales={post.availableLocales ?? [contentLocale as PostLocale]}
               groupLabel={tNav("language")}
               unavailableTitle={t("translationNotAvailable")}
+              currentLabel={t("currentLanguage")}
             />
           </div>
 

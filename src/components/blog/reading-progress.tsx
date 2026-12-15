@@ -1,33 +1,51 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef } from "react";
 
+// Pola sama dengan ScrollProgress global: rAF-throttle + transform
+// scaleX langsung ke DOM — tanpa setState per event scroll.
 export function ReadingProgress() {
-  const [progress, setProgress] = useState(0);
-  const articleRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const article = document.querySelector("article");
     if (!article) return;
 
+    let raf = 0;
+    let scheduled = false;
+
     function update() {
+      scheduled = false;
       const rect = article!.getBoundingClientRect();
       const articleTop = rect.top + window.scrollY;
       const articleH = article!.clientHeight;
       const scrolled = window.scrollY - articleTop;
       const pct = Math.min(100, Math.max(0, (scrolled / articleH) * 100));
-      setProgress(pct);
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${pct / 100})`;
+      }
     }
 
-    window.addEventListener("scroll", update, { passive: true });
+    function onScroll() {
+      if (!scheduled) {
+        scheduled = true;
+        raf = requestAnimationFrame(update);
+      }
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
     update();
-    return () => window.removeEventListener("scroll", update);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   return (
     <div
-      className="fixed top-[2px] left-0 z-[9998] h-[2px] bg-purple-400/70 transition-[width] duration-75 ease-out pointer-events-none"
-      style={{ width: `${progress}%` }}
+      ref={barRef}
+      className="fixed top-[2px] left-0 z-[9998] h-[2px] w-full origin-left bg-purple-400/70 pointer-events-none"
+      style={{ transform: "scaleX(0)" }}
     />
   );
 }

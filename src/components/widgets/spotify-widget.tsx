@@ -1,6 +1,7 @@
 "use client";
 
 import { fetchJson } from "@/lib/fetch-json";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Music2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -98,8 +99,13 @@ export function SpotifyWidget() {
       {/* Album art */}
       <div className="relative h-12 w-12 shrink-0 rounded-lg overflow-hidden bg-muted">
         {data?.albumArt ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={data.albumArt} alt={data.album} className="h-full w-full object-cover" loading="lazy" decoding="async" />
+          <Image
+            src={data.albumArt}
+            alt={data.album ?? ""}
+            fill
+            sizes="48px"
+            className="object-cover"
+          />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <Music2 className="h-5 w-5 text-muted-foreground" />

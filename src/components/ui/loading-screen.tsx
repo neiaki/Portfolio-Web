@@ -62,12 +62,19 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
       return;
     }
 
+    // Reduced-motion: loader dilewati sepenuhnya (bukan dipercepat).
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      sessionStorage.setItem("__booted", "1");
+      setActive(false);
+      return;
+    }
+
     sessionStorage.setItem("__booted", "1");
 
-    // Timeline singkat maks 800ms (sebelumnya 3 detik — membunuh LCP
+    // Timeline singkat maks 400ms (sebelumnya 3 detik — membunuh LCP
     // kunjungan pertama). Progress mengikuti waktu nyata, bukan ditahan.
     // Klik / Escape melewati loader kapan pun.
-    const TOTAL_MS = 800;
+    const TOTAL_MS = 400;
     const start = Date.now();
     let finished = false;
 

@@ -23,6 +23,9 @@ export function LanguageSwitcher() {
       <span className={locale === "en" ? "text-foreground font-semibold" : ""}>EN</span>
       <span className="text-muted-foreground/40">/</span>
       <span className={locale === "id" ? "text-foreground font-semibold" : ""}>ID</span>
+      <span className="sr-only">
+        ({locale === "en" ? "English" : "Bahasa Indonesia"})
+      </span>
     </button>
   );
 }

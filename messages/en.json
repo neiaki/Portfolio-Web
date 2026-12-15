@@ -133,6 +133,7 @@
     "copyCode": "Copy code",
     "relatedPosts": "Related Posts",
     "translationNotAvailable": "Translation not yet available",
+    "currentLanguage": "current language",
     "views": "{count} views"
   },
   "tools": {

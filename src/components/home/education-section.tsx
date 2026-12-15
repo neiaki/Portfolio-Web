@@ -54,6 +54,7 @@ export function EducationSection() {
                   alt={edu.institution}
                   width={40}
                   height={40}
+                  sizes="40px"
                   className="h-10 w-10 object-contain p-0.5"
                 />
               ) : (

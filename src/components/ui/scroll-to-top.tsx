@@ -35,7 +35,15 @@ export function ScrollToTop() {
     <>
       <button
         tabIndex={shown ? 0 : -1}
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        onClick={() =>
+          window.scrollTo({
+            top: 0,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+              .matches
+              ? "auto"
+              : "smooth",
+          })
+        }
         aria-label={t("scrollToTop")}
         className={cn(
           // Di bawah lg ada bottom-nav mobile (≈65px) — FAB dinaikkan

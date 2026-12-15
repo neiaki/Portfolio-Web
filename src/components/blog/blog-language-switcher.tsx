@@ -13,6 +13,7 @@ interface BlogLanguageSwitcherProps {
   availableLocales: PostLocale[];
   groupLabel: string;
   unavailableTitle: string;
+  currentLabel: string;
 }
 
 const OPTIONS: { locale: PostLocale; label: string; ariaLabel: string }[] = [
@@ -26,6 +27,7 @@ export function BlogLanguageSwitcher({
   availableLocales,
   groupLabel,
   unavailableTitle,
+  currentLabel,
 }: BlogLanguageSwitcherProps) {
   return (
     <div
@@ -36,7 +38,7 @@ export function BlogLanguageSwitcher({
       {OPTIONS.map(({ locale, label, ariaLabel }) => {
         const active = locale === activeLocale;
         const available = availableLocales.includes(locale);
-        const className = `rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+        const className = `rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
           active
             ? "bg-foreground text-background"
             : available
@@ -47,6 +49,7 @@ export function BlogLanguageSwitcher({
           return (
             <span key={locale} aria-current="true" aria-label={ariaLabel} className={className}>
               {label}
+              <span className="sr-only"> ({currentLabel})</span>
             </span>
           );
         }
@@ -60,6 +63,7 @@ export function BlogLanguageSwitcher({
               className={className}
             >
               {label}
+              <span className="sr-only"> — {unavailableTitle}</span>
             </span>
           );
         }
@@ -68,6 +72,7 @@ export function BlogLanguageSwitcher({
             key={locale}
             href={`/${locale}/blog/${slug}`}
             hrefLang={locale}
+            scroll={false}
             aria-label={ariaLabel}
             className={className}
           >

@@ -420,11 +420,17 @@ function MarqueeRow({
       }}
       onTouchEnd={() => {
         window.clearTimeout(touchTimerRef.current);
-        touchTimerRef.current = window.setTimeout(() => setTouchPaused(false), 1200);
+        // Hover dari event mouse kompatibilitas sentuhan juga dibersihkan
+        // agar baris tidak macet paused setelah timer sentuh selesai.
+        touchTimerRef.current = window.setTimeout(() => {
+          setTouchPaused(false);
+          setHoverPaused(false);
+        }, 1200);
       }}
       onTouchCancel={() => {
         window.clearTimeout(touchTimerRef.current);
         setTouchPaused(false);
+        setHoverPaused(false);
       }}
     >
       <div className={`flex shrink-0 gap-2 ${cls}`} style={trackStyle}>

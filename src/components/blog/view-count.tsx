@@ -18,13 +18,18 @@ export function ViewCount({ slug }: { slug: string }) {
     // Session ditandai SETELAH request berhasil — kegagalan jaringan
     // tidak boleh menghilangkan increment selamanya dalam sesi ini.
     const method = alreadySeen ? "GET" : "POST";
+    const controller = new AbortController();
 
-    fetchJson<{ views: number; configured: boolean }>(`/api/views/${slug}`, { method })
+    fetchJson<{ views: number; configured: boolean }>(`/api/views/${slug}`, {
+      method,
+      signal: controller.signal,
+    })
       .then((d) => {
         if (method === "POST") sessionStorage.setItem(key, "1");
         if (d.configured) setViews(d.views);
       })
       .catch(() => {});
+    return () => controller.abort();
   }, [slug]);
 
   if (views === null) return null;
