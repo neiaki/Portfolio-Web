@@ -14,7 +14,7 @@
 - Snapshot pembanding: tag `pre-swarm-audit-20261214` (= commit `59655da`
   "feat: Go backend service, project cleanup, and UI fixes").
 - Versi final yang dibandingkan: HEAD `57a6852`.
-- Jendela perubahan: **76 commit, 174 file berubah, +9.850 / −2.531 baris**
+- Jendela perubahan: **86 commit. 197 file berubah. +10.536 / −2.560 baris**
   (`git diff pre-swarm-audit-20261214 HEAD`).
 - Metode screenshot: prod build kedua versi (original via `next start`
   karena snapshot belum punya output standalone; final via standalone),
@@ -58,7 +58,7 @@ Plafon jujur tanpa redesign itu ±8,5 menurut auditor performa.
 
 ## Semua perubahan sejak snapshot
 
-### Commit (82)
+### Commit (86)
 
 | Commit | Isi |
 |---|---|
@@ -151,6 +151,8 @@ Plafon jujur tanpa redesign itu ±8,5 menurut auditor performa.
 | `57a6852` | fix(skills): replace approximated glyphs with official brand assets (OMP, Grok, Herdr, Hermes Agent, OpenClaw, GLM) |
 
 | `7555c8e` | docs: publish final report (all 12 domains ≥9 confirmed) with side-by-side UI composites |
+
+| `5dbce57` | fix(skills): full swarm re-audit — official paths for outdated icons, hex corrections, presentation fixes |
 
 ### Perbaikan & pekerjaan per area
 
@@ -267,6 +269,8 @@ Dicatat apa adanya sesuai syarat skor jujur:
   sehingga hash basis-build basi, dan nonce+cache tidak kompatibel.
 
 - Pasca-finalisasi awal, enam glyph skills yang semula aproksimasi diganti aset resmi upstream (OMP icon.svg can1357/oh-my-pi, Grok tile Wikimedia 2025, OpenClaw mascot openclaw.ai, GLM logo.svg z.ai, Herdr + Hermes PNG resmi) — diverifikasi visual per chip.
+
+- Audit swarm kedua (164 skills, 9 agent): bentuk simple-icons usang diganti path terkini (Docker, Git, Apache, Netlify, Express, Python, Vitest, Vite, pnpm, Cursor, AWS); bug presentasi embed resmi diperbaiki (GLM elemen putih hilang, Grok fill-rule, OpenClaw mata+fill antenna, OMP tak terlihat di tema terang); Figma multicolor; ±20 hex diselaraskan ke data brand terkini. Diverifikasi visual per kartu.
 
 ## Perbandingan UI side-by-side
 
@@ -440,8 +444,8 @@ digest-pinned + standalone + stempel revisi, suite test baru
 (Go 115 test race, Vitest 67 + coverage gate), paritas i18n 244/247 dengan nol orphan,
 canonical/hreflang/sitemap/feed/JSON-LD, dan seluruh perbaikan
 strictness data widget/market. Daftar lengkap per commit ada di tabel
-76 commit di atas; diff penuh tersedia via
-`git diff pre-swarm-audit-20261214 HEAD --stat` (174 file).
+86 commit di atas; diff penuh tersedia via
+`git diff pre-swarm-audit-20261214 HEAD --stat` (197 file termasuk folder laporan).
 
 ## Yang masih menunggu pemilik proyek
 
