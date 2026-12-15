@@ -129,7 +129,8 @@
     "publishedOn": "Published on",
     "tocLabel": "Table of contents",
     "copyCode": "Copy code",
-    "relatedPosts": "Related Posts"
+    "relatedPosts": "Related Posts",
+    "views": "{count} views"
   },
   "tools": {
     "description": "Market conditions over the last 7 days — crypto, US stocks, and Indonesian stocks."

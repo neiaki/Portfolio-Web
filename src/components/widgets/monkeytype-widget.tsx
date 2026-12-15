@@ -136,7 +136,7 @@ export function MonkeyTypeWidget() {
           <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <StatCard icon={Zap}      numericValue={data.bestWpm}         suffix=""  label={t("bestWpm")}          sub={t("avgWpm", { avg: data.avgWpm })}              color="text-primary"          started={animStarted} />
-              <StatCard icon={Target}   numericValue={data.bestAcc}          suffix="%" label={t("bestAccuracy")}     sub={t("consistencyLabel", { value: data.bestConsistency })} color="text-primary"          started={animStarted} />
+              <StatCard icon={Target}   numericValue={data.bestAcc}          suffix="%" label={t("bestAccuracy")}     sub={t("consistencyLabel", { value: data.bestConsistency.toLocaleString(localeTag, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })} color="text-primary"          started={animStarted} decimals={1} />
               <StatCard icon={Keyboard} numericValue={data.completedTests}   suffix=""  label={t("testsCompleted")}  sub={t("startedCount", { count: data.startedTests.toLocaleString(localeTag) })} color="text-foreground" started={animStarted} />
               <StatCard icon={Clock}    staticValue={data.timeTyping}                   label={t("timeTyping")}                                                       color="text-foreground"       started={animStarted} />
               <StatCard icon={Zap}      numericValue={data.bestRaw}          suffix=""  label={t("bestRaw")}     sub={t("uncorrectedSpeed")}                        color="text-foreground"       started={animStarted} />

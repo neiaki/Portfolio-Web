@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "next-intl";
 import { Clock } from "lucide-react";
 
 const TZ = "Asia/Jakarta";
@@ -10,6 +11,7 @@ function getJakartaTime() {
 }
 
 export function ClockWidget() {
+  const locale = useLocale();
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -33,7 +35,9 @@ export function ClockWidget() {
   const mm = String(now.getMinutes()).padStart(2, "0");
   const ss = String(now.getSeconds()).padStart(2, "0");
 
-  const dateStr = now.toLocaleDateString("id-ID", {
+  // Tanggal mengikuti locale UI (sebelumnya selalu id-ID, bocor ke /en).
+  // Trik parsing en-US di getJakartaTime() murni internal, tidak tampil.
+  const dateStr = now.toLocaleDateString(locale === "id" ? "id-ID" : "en-US", {
     weekday: "long",
     day: "numeric",
     month: "long",

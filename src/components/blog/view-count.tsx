@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Eye } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 
 export function ViewCount({ slug }: { slug: string }) {
+  const t = useTranslations("blog");
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const [views, setViews] = useState<number | null>(null);
 
   useEffect(() => {
@@ -29,7 +32,7 @@ export function ViewCount({ slug }: { slug: string }) {
   return (
     <span className="flex items-center gap-1 text-xs text-muted-foreground">
       <Eye className="h-3.5 w-3.5" />
-      {views.toLocaleString()} views
+      {t("views", { count: views.toLocaleString(localeTag) })}
     </span>
   );
 }

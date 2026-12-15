@@ -21,7 +21,8 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Main content */}
-        <main id="main-content" className="flex-1 min-w-0 flex flex-col">
+        {/* tabIndex -1: target skip-link agar fokus langsung mendarat di konten */}
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 flex flex-col outline-none">
           <div className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-20 lg:pb-8">
             <PageTransition>{children}</PageTransition>
           </div>

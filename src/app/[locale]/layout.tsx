@@ -38,6 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       type: "website",
       locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? "en_US" : "id_ID",
       url: canonicalUrl(locale, "/"),
       siteName: "Febiyanto Rizki Qurbandi",
       title: "Febiyanto Rizki Qurbandi — Software Engineer",

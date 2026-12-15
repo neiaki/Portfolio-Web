@@ -46,6 +46,7 @@ export function pageMetadata(
     openGraph: {
       type: "website",
       locale: locale === "id" ? "id_ID" : "en_US",
+      alternateLocale: locale === "id" ? "en_US" : "id_ID",
       url: canonicalUrl(locale, path),
       title,
       description,

@@ -134,11 +134,16 @@ func TestSpotifyNegCacheSaatTokenGagal(t *testing.T) {
 	srv.spotifyAccountBase = mock.URL
 	srv.spotifyAPIBase = mock.URL
 
+	var last *httptest.ResponseRecorder
 	for i := 0; i < 2; i++ {
 		rec := do(t, srv, http.MethodGet, "/api/spotify", nil, nil)
-		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `"configured":true`) {
-			t.Fatalf("request %d: harus fallback configured:false, dapat %d %s", i, rec.Code, rec.Body.String())
+		last = rec
+		if rec.Code != http.StatusOK || rec.Body.String() != `{"isPlaying":false,"configured":false}` {
+			t.Fatalf("request %d: harus fallback persis configured:false, dapat %d %s", i, rec.Code, rec.Body.String())
 		}
+	}
+	if cc := last.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("fallback neg-cache spotify harus no-store, dapat %q", cc)
 	}
 	if got := tokenCalls.Load(); got != 1 {
 		t.Errorf("token upstream harus dipanggil sekali (neg-cache), dapat %d", got)
@@ -506,5 +511,92 @@ func TestMediumFallbackDanNegCache(t *testing.T) {
 	}
 	if got := hits.Load(); got != 1 {
 		t.Errorf("upstream medium harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
+	}
+}
+
+// Neg-cache untuk handler yang ditambahkan di dc73df7 (wave-16 gap test):
+// upstream 500 → request kedua tidak menembak upstream lagi selama jendela
+// neg 30 dtk, dan status/body fallback-nya persis jalur error lama.
+func TestDuolingoNegCache(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(500)
+	}))
+	defer mock.Close()
+	srv := newTestServer(t, config.Config{DuolingoUsername: "EKI"})
+	srv.duolingoBase = mock.URL
+	for i := 0; i < 2; i++ {
+		rec := do(t, srv, http.MethodGet, "/api/duolingo", nil, nil)
+		if rec.Code != 500 || rec.Body.String() != `{"error":true}` {
+			t.Fatalf("request %d: harus fallback 500 error persis, dapat %d %s", i, rec.Code, rec.Body.String())
+		}
+	}
+	if got := hits.Load(); got != 1 {
+		t.Errorf("upstream duolingo harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
+	}
+}
+
+func TestMonkeytypeNegCache(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(500)
+	}))
+	defer mock.Close()
+	srv := newTestServer(t, config.Config{MonkeytypeUsername: "NeiaKI"})
+	srv.monkeytypeBase = mock.URL
+	for i := 0; i < 2; i++ {
+		rec := do(t, srv, http.MethodGet, "/api/monkeytype", nil, nil)
+		if rec.Code != 500 || rec.Body.String() != `{"error":true}` {
+			t.Fatalf("request %d: harus fallback 500 error persis, dapat %d %s", i, rec.Code, rec.Body.String())
+		}
+	}
+	if got := hits.Load(); got != 1 {
+		t.Errorf("upstream monkeytype harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
+	}
+}
+
+func TestWeatherNegCache(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(500)
+	}))
+	defer mock.Close()
+	srv := newTestServer(t, config.Config{WeatherLocation: "Jakarta"})
+	srv.weatherBase = mock.URL
+	for i := 0; i < 2; i++ {
+		rec := do(t, srv, http.MethodGet, "/api/weather", nil, nil)
+		if rec.Code != 503 || rec.Body.String() != `{"error":"unavailable"}` {
+			t.Fatalf("request %d: harus fallback 503 unavailable persis, dapat %d %s", i, rec.Code, rec.Body.String())
+		}
+	}
+	if got := hits.Load(); got != 1 {
+		t.Errorf("upstream weather harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
+	}
+}
+
+func TestRouterUsageNegCache(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(500)
+	}))
+	defer mock.Close()
+	srv := newTestServer(t, config.Config{OpenRouterManagementKey: "test-key"})
+	srv.openRouterBase = mock.URL
+	for i := 0; i < 2; i++ {
+		rec := do(t, srv, http.MethodGet, "/api/router-usage", nil, nil)
+		if rec.Code != 200 {
+			t.Fatalf("request %d: harus fallback 200 unconfigured, dapat %d %s", i, rec.Code, rec.Body.String())
+		}
+		got := decodeJSON[routerUsage](t, rec)
+		if got.Configured || got.Days != routerUsageDays {
+			t.Fatalf("request %d: fallback harus unconfigured %d hari, dapat %+v", i, routerUsageDays, got)
+		}
+	}
+	if got := hits.Load(); got != 1 {
+		t.Errorf("upstream openrouter harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
 	}
 }

@@ -220,7 +220,7 @@ export default async function BlogPostPage({ params }: Props) {
                 {related.map((p) => (
                   <Link
                     key={p.slug}
-                    href={`/blog/${p.slug}`}
+                    href={`/${locale}/blog/${p.slug}`}
                     className="group flex flex-col gap-1 rounded-lg border border-border/40 bg-card px-4 py-3 transition-all hover:border-primary/30 hover:-translate-y-0.5"
                   >
                     <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
