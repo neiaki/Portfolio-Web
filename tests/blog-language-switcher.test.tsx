@@ -40,10 +40,10 @@ describe("BlogLanguageSwitcher", () => {
     fireEvent.click(link);
     expect(pushMock).toHaveBeenCalledWith("/blog/post-uji/id", { scroll: false });
     // UI locale TIDAK disentuh: tanpa cookie NEXT_LOCALE. Scroll
-    // disimpan per-path tujuan (jsdom scrollY=0) untuk dipulihkan
-    // efek switcher global di halaman varian.
+    // disimpan di kunci sesi khusus artikel (jsdom scrollY=0) untuk
+    // dipulihkan efek switcher di halaman varian.
     expect(document.cookie).not.toContain("NEXT_LOCALE");
-    expect(sessionStorage.getItem("scroll:/blog/post-uji/id")).toBe("0");
+    expect(sessionStorage.getItem("scroll-article:/blog/post-uji/id")).toBe("0");
   });
 
   it("konten ID aktif di UI Inggris: EN menautkan ke URL default tanpa sufiks", () => {

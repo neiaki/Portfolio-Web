@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import type { PostLocale } from "@/lib/blog";
-import { saveScrollPosition } from "@/lib/scroll-position";
 
 // Switcher bahasa KONTEN artikel saja: UI (sidebar, nav, footer) tetap
 // dalam locale URL saat ini. Varian konten lain dijangkau lewat segmen
@@ -47,15 +47,47 @@ export function BlogLanguageSwitcher({
   const targetFor = (loc: PostLocale) =>
     loc === uiLocale ? `${prefix}/blog/${slug}` : `${prefix}/blog/${slug}/${loc}`;
 
-  // Klik kiri biasa: navigasi lunak; posisi scroll disimpan per-path
-  // tujuan dan dipulihkan efek switcher global di halaman baru
-  // (scroll:false pada push antar-route tidak selalu mempertahankannya).
-  // Klik tengah/modifier dibiarkan default browser (tab baru).
+  // Restore scroll artikel: disimpan saat klik di kunci sesi khusus
+  // switcher ini, dipulihkan efek di halaman tujuan setelah jeda singkat
+  // (Next me-reset scroll sesudah commit navigasi lunak — restore
+  // layout-effect terbukti tertimpa; timeout 60ms berjalan setelahnya).
+  useEffect(() => {
+    // Kunci TIDAK dihapus di badan efek: StrictMode dev menjalankan
+    // efek dua kali (mount → cleanup → mount) — penghapusan di badan
+    // efek akan memakan timeout restore pada mount pertama. Hapus di
+    // dalam callback setelah scroll benar-benar terjadi.
+    const key = `scroll-article:${window.location.pathname}`;
+    let saved: string | null = null;
+    try {
+      saved = sessionStorage.getItem(key);
+    } catch {
+      return;
+    }
+    if (saved == null) return;
+    const y = Number(saved);
+    if (!Number.isFinite(y) || y <= 0) return;
+    const t = window.setTimeout(() => {
+      try {
+        sessionStorage.removeItem(key);
+        window.scrollTo(0, y);
+      } catch {
+        // abaikan — posisi default browser tetap berlaku
+      }
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [activeLocale, slug]);
+
+  // Klik kiri biasa: navigasi lunak + simpan scroll. Klik tengah/
+  // modifier dibiarkan default browser (tab baru mulai dari atas).
   const pushSoft =
     (target: string) => (e: React.MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      saveScrollPosition(target);
+      try {
+        sessionStorage.setItem(`scroll-article:${target}`, String(window.scrollY));
+      } catch {
+        // sessionStorage tidak tersedia — navigasi tetap berjalan.
+      }
       router.push(target, { scroll: false });
     };
 
