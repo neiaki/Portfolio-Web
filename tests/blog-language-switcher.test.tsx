@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BlogLanguageSwitcher } from "@/components/blog/blog-language-switcher";
+
+const pushMock = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
 
 const base = {
   slug: "post-uji",
@@ -10,10 +15,12 @@ const base = {
 };
 
 describe("BlogLanguageSwitcher", () => {
-  it("locale aktif span aria-current + sr-only; locale lain tautan dokumen hrefLang + set cookie", () => {
+  it("UI Inggris: konten ID lewat sufiks di URL yang sama, klik kiri = push lunak tanpa cookie locale", () => {
+    pushMock.mockClear();
     const { container } = render(
       <BlogLanguageSwitcher
         {...base}
+        uiLocale="en"
         activeLocale="en"
         availableLocales={["en", "id"]}
       />,
@@ -26,22 +33,58 @@ describe("BlogLanguageSwitcher", () => {
     ).not.toBeInTheDocument();
 
     const link = screen.getByRole("link", { name: "Bahasa Indonesia" });
-    expect(link).toHaveAttribute("href", "/id/blog/post-uji");
+    // UI tetap Inggris: target bersufiks /id pada path yang sama.
+    expect(link).toHaveAttribute("href", "/blog/post-uji/id");
     expect(link).toHaveAttribute("hreflang", "id");
-    // Buka di tab baru (klik tengah/menu konteks) juga menyetel cookie:
-    fireEvent.contextMenu(link);
-    expect(document.cookie).toContain("NEXT_LOCALE=id");
-    // contextmenu tidak menyimpan scroll (hanya klik utama).
-    expect(sessionStorage.getItem("scroll:/id/blog/post-uji")).toBeNull();
+
     fireEvent.click(link);
-    expect(document.cookie).toContain("NEXT_LOCALE=id");
-    expect(sessionStorage.getItem("scroll:/id/blog/post-uji")).toBe("0");
+    expect(pushMock).toHaveBeenCalledWith("/blog/post-uji/id", { scroll: false });
+    // UI locale TIDAK disentuh: tanpa cookie NEXT_LOCALE. Scroll
+    // disimpan per-path tujuan (jsdom scrollY=0) untuk dipulihkan
+    // efek switcher global di halaman varian.
+    expect(document.cookie).not.toContain("NEXT_LOCALE");
+    expect(sessionStorage.getItem("scroll:/blog/post-uji/id")).toBe("0");
+  });
+
+  it("konten ID aktif di UI Inggris: EN menautkan ke URL default tanpa sufiks", () => {
+    const { container } = render(
+      <BlogLanguageSwitcher
+        {...base}
+        uiLocale="en"
+        activeLocale="id"
+        availableLocales={["en", "id"]}
+      />,
+    );
+    expect(container.querySelector('[aria-current="true"]')).toHaveTextContent(
+      "ID",
+    );
+    const link = screen.getByRole("link", { name: "English" });
+    expect(link).toHaveAttribute("href", "/blog/post-uji");
+    expect(link).toHaveAttribute("hreflang", "en");
+  });
+
+  it("UI Indonesia: konten EN lewat sufiks /en di bawah prefix /id", () => {
+    const { container } = render(
+      <BlogLanguageSwitcher
+        {...base}
+        uiLocale="id"
+        activeLocale="id"
+        availableLocales={["en", "id"]}
+      />,
+    );
+    expect(container.querySelector('[aria-current="true"]')).toHaveTextContent(
+      "ID",
+    );
+    const link = screen.getByRole("link", { name: "English" });
+    expect(link).toHaveAttribute("href", "/id/blog/post-uji/en");
+    expect(link).toHaveAttribute("hreflang", "en");
   });
 
   it("locale tanpa varian terbit disabled dengan alasan sr-only", () => {
     render(
       <BlogLanguageSwitcher
         {...base}
+        uiLocale="en"
         activeLocale="en"
         availableLocales={["en"]}
       />,
@@ -54,23 +97,5 @@ describe("BlogLanguageSwitcher", () => {
     expect(
       screen.queryByRole("link", { name: "Bahasa Indonesia" }),
     ).not.toBeInTheDocument();
-  });
-
-  it("di halaman ID, EN menautkan ke URL kanonis tanpa prefix dan ID yang aktif", () => {
-    const { container } = render(
-      <BlogLanguageSwitcher
-        {...base}
-        activeLocale="id"
-        availableLocales={["en", "id"]}
-      />,
-    );
-    expect(container.querySelector('[aria-current="true"]')).toHaveTextContent(
-      "ID",
-    );
-    const link = screen.getByRole("link", { name: "English" });
-    expect(link).toHaveAttribute("href", "/blog/post-uji");
-    expect(link).toHaveAttribute("hreflang", "en");
-    fireEvent.click(link);
-    expect(document.cookie).toContain("NEXT_LOCALE=en");
   });
 });

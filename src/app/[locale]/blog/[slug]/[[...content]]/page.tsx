@@ -20,29 +20,51 @@ import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
 
 // Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
 export const dynamic = "force-static";
-type Props = { params: Promise<{ locale: string; slug: string }> };
+type Props = { params: Promise<{ locale: string; slug: string; content?: string[] }> };
+
+// Bahasa konten artikel dipisah dari bahasa UI: segmen opsional
+// /{content} menunjuk varian konten eksplisit pada UI yang sama
+// (mis. /blog/<slug>/id = UI Inggris, isi Indonesia). Tanpa segmen,
+// konten mengikuti locale UI seperti sebelumnya.
+function requestedContentLocale(content: string[] | undefined, locale: string): PostLocale {
+  const c = content?.[0];
+  return c === "en" || c === "id" ? c : (locale as PostLocale);
+}
 
 export async function generateStaticParams() {
-  const posts = getAllPosts();
-  const locales = ["en", "id"];
-  return locales.flatMap((locale) =>
-    posts.map((p) => ({ locale, slug: p.slug }))
-  );
+  const enPosts = getAllPosts("en");
+  const idPosts = getAllPosts("id");
+  const slugs = [...new Set([...enPosts, ...idPosts].map((p) => p.slug))];
+  const enBySlug = new Map(enPosts.map((p) => [p.slug, p]));
+  const out: { locale: string; slug: string; content?: string[] }[] = [];
+  for (const locale of ["en", "id"] as const) {
+    const other = locale === "en" ? "id" : "en";
+    for (const slug of slugs) {
+      out.push({ locale, slug });
+      // Varian konten eksplisit hanya digenerate bila varian lain itu
+      // benar-benar terbit (hindari duplikat fallback EN di sufiks).
+      const enPost = enBySlug.get(slug);
+      const otherPublished =
+        other === "id"
+          ? (enPost?.availableLocales?.includes("id") ?? false)
+          : enPost !== undefined;
+      if (otherPublished) out.push({ locale, slug, content: [other] });
+    }
+  }
+  return out;
 }
 
 export const dynamicParams = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug, locale } = await params;
-  const post = getPostBySlug(slug, locale as PostLocale);
+  const { slug, locale, content } = await params;
+  const post = getPostBySlug(slug, requestedContentLocale(content, locale));
   // Draft/tidak ada: jangan bocorkan judul draft ke <title> soft-404.
   if (!post?.published) return { title: "Not Found" };
   const postPath = `/blog/${slug}`;
-  // Konten benar-benar berbahasa locale URL → canonical diri sendiri +
-  // hreflang berpasangan. Varian belum diterjemahkan (fallback EN di
-  // URL /id): canonical tetap EN dan hreflang id tidak dipasangkan.
-  const localized = post.locale === locale;
-  const canonical = canonicalUrl(localized ? locale : "en", postPath);
+  // Canonical selalu ke URL default bahasa KONTEN aktual (tanpa sufiks)
+  // — halaman sufiks adalah varian tampilan dari konten yang sama.
+  const canonical = canonicalUrl((post.locale ?? requestedContentLocale(content, locale)) as PostLocale, postPath);
   const languages: Record<string, string> = {
     en: canonicalUrl("en", postPath),
     "x-default": canonicalUrl("en", postPath),
@@ -78,17 +100,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BlogPostPage({ params }: Props) {
-  const { locale, slug } = await params;
+  const { locale, slug, content } = await params;
   const t = await getTranslations({ locale, namespace: "blog" });
-  const post = getPostBySlug(slug, locale as PostLocale);
+  const requestedContent = requestedContentLocale(content, locale);
+  const post = getPostBySlug(slug, requestedContent);
 
   if (!post || !post.published) notFound();
 
-  // Varian konten mengikuti locale URL; fallback EN di URL /id tetap
-  // disajikan di tempat (canonical EN di metadata). Redirect /id -> /en
-  // DILARANG: cookie NEXT_LOCALE=id membuat middleware redirect balik
-  // sehingga terjadi loop ERR_TOO_MANY_REDIRECTS.
-  const contentLocale = post.locale === locale ? locale : "en";
+  // Bahasa konten aktual post (bisa beda dari UI bila varian diminta
+  // via sufiks /{content} atau fallback tak tersedia). Canonical tetap
+  // URL default bahasa konten ini (metadata).
+  const contentLocale = (post.locale ?? requestedContent) as PostLocale;
   const tNav = await getTranslations({ locale: contentLocale, namespace: "nav" });
   const tBlogBase = await getTranslations({ locale: contentLocale, namespace: "blog" });
 
@@ -168,6 +190,7 @@ export default async function BlogPostPage({ params }: Props) {
             </Link>
             <BlogLanguageSwitcher
               slug={slug}
+              uiLocale={locale as PostLocale}
               activeLocale={(post.locale ?? contentLocale) as PostLocale}
               availableLocales={post.availableLocales ?? [contentLocale as PostLocale]}
               groupLabel={tNav("language")}
@@ -180,8 +203,12 @@ export default async function BlogPostPage({ params }: Props) {
           <div className="flex flex-col gap-3">
             <h1 className="text-2xl font-bold text-foreground leading-snug">{post.title}</h1>
             <p className="text-muted-foreground leading-relaxed">{post.description}</p>
-            {contentLocale !== locale && (
-              <p className="text-xs text-muted-foreground">Catatan: artikel ini ditulis dalam Bahasa Inggris.</p>
+            {requestedContent !== post.locale && (
+              <p className="text-xs text-muted-foreground">
+                {locale === "id"
+                  ? `Catatan: artikel ini ditulis dalam Bahasa ${post.locale === "id" ? "Indonesia" : "Inggris"}.`
+                  : `Note: this article is written in ${post.locale === "id" ? "Indonesian" : "English"}.`}
+              </p>
             )}
 
             <div className="flex items-center gap-4 text-xs text-muted-foreground">

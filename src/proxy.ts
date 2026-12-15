@@ -63,6 +63,21 @@ function blogPostPublished(slug: string, locale: "en" | "id"): boolean {
   return false;
 }
 
+// Varian konten eksplisit (/blog/<slug>/{content}): statis hanya bila
+// varian ITU yang terbit — tanpa fallback (fallback hanya untuk URL
+// default tanpa sufiks).
+function blogVariantPublished(slug: string, content: "en" | "id"): boolean {
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) return false;
+  const rel =
+    content === "id" ? `content/blog/id/${slug}.mdx` : `content/blog/${slug}.mdx`;
+  try {
+    const head = readFileSync(join(process.cwd(), rel), "utf8").slice(0, 4000);
+    return /^published:\s*true\s*$/m.test(head);
+  } catch {
+    return false;
+  }
+}
+
 function isStaticRoute(barePath: string, locale: "en" | "id"): boolean {
   if (barePath === "" || barePath === "/") return true;
   for (const prefix of STATIC_PREFIXES) {
@@ -72,8 +87,12 @@ function isStaticRoute(barePath: string, locale: "en" | "id"): boolean {
       // URL sehingga mustahil di-hash) — nonce untuk itu. Satu-satunya
       // pengecualian: /blog/<slug> yang postnya terbit (prerendered SSG).
       if (prefix === "/blog") {
-        const slug = barePath.slice("/blog/".length);
-        if (!slug.includes("/")) return blogPostPublished(slug, locale);
+        const rest = barePath.slice("/blog/".length);
+        const segs = rest.split("/");
+        if (segs.length === 1) return blogPostPublished(segs[0], locale);
+        if (segs.length === 2 && (segs[1] === "en" || segs[1] === "id")) {
+          return blogVariantPublished(segs[0], segs[1]);
+        }
       }
       return false;
     }

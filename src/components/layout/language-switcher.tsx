@@ -41,7 +41,13 @@ export function LanguageSwitcher() {
 
   // Pathname App Router menyertakan prefix locale bila ada — buang
   // untuk mendapatkan path dasar, lalu rakit URL target per locale.
-  const base = pathname.replace(/^\/(en|id)(?=\/|$)/, "") || "/";
+  // Sufiks konten artikel /blog/<slug>/{en|id} juga dibuang: switcher
+  // global mengganti bahasa UI (konten mengikuti UI target).
+  const base =
+    (pathname.replace(/^\/(en|id)(?=\/|$)/, "") || "/").replace(
+      /^(\/blog\/[^/]+)\/(en|id)$/,
+      "$1",
+    );
 
   return (
     <div

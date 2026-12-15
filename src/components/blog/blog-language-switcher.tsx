@@ -1,23 +1,21 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { PostLocale } from "@/lib/blog";
-import {
-  saveScrollPosition,
-  useRestoreScrollPosition,
-} from "@/lib/scroll-position";
+import { saveScrollPosition } from "@/lib/scroll-position";
 
-// Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
-// bergantung pada switcher global di sidebar. Tautan dokumen biasa
-// dengan cookie NEXT_LOCALE disetel ke locale tujuan saat klik —
-// soft navigation antar-locale tidak andal di prod (fetch RSC ke
-// locale default berprefix kena redirect 307 lalu gagal), dan
-// tanpa cookie yang diperbarui middleware mengembalikan request
-// tanpa prefix ke locale sebelumnya. Locale yang terjemahannya
-// belum terbit tampil disabled (bukan tautan ke konten fallback).
+// Switcher bahasa KONTEN artikel saja: UI (sidebar, nav, footer) tetap
+// dalam locale URL saat ini. Varian konten lain dijangkau lewat segmen
+// sufiks /{content} pada URL yang sama (mis. UI Inggris + konten ID di
+// /blog/<slug>/id) — navigasi lunak scroll:false, tanpa cookie locale
+// dan tanpa reload dokumen. Locale yang terjemahannya belum terbit
+// tampil disabled (bukan tautan ke konten fallback).
 
 interface BlogLanguageSwitcherProps {
   slug: string;
+  /** Locale UI halaman (dari segmen [locale] URL). */
+  uiLocale: PostLocale;
   /** Bahasa konten yang sedang ditampilkan. */
   activeLocale: PostLocale;
   /** Varian terbit yang tersedia untuk post ini. */
@@ -34,26 +32,31 @@ const OPTIONS: { locale: PostLocale; label: string; ariaLabel: string }[] = [
 
 export function BlogLanguageSwitcher({
   slug,
+  uiLocale,
   activeLocale,
   availableLocales,
   groupLabel,
   unavailableTitle,
   currentLabel,
 }: BlogLanguageSwitcherProps) {
-  const pathname = usePathname();
-  // Pulihkan posisi scroll yang disimpan sebelum pindah bahasa.
-  useRestoreScrollPosition(pathname);
+  const router = useRouter();
+  const prefix = uiLocale === "id" ? "/id" : "";
 
-  // Cookie locale harus mengikuti tujuan: tanpa ini, middleware
-  // locale-detection mengembalikan request tanpa prefix ke locale
-  // cookie sebelumnya (/id). auxclick/contextmenu ikut disetel agar
-  // buka-di-tab-baru tidak mental kembali.
-  const rememberLocale =
-    (loc: PostLocale, target: string, saveScroll: boolean) => () => {
-      document.cookie = `NEXT_LOCALE=${loc}; path=/; max-age=31536000; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
-      // Scroll hanya disimpan pada klik utama — auxclick/contextmenu
-      // yang dibatalkan (Esc) tidak boleh meninggalkan entri basi.
-      if (saveScroll) saveScrollPosition(target);
+  // Konten default mengikuti UI (tanpa sufiks); konten lain memakai
+  // sufiks /{locale} di URL yang sama agar UI tidak ikut berganti.
+  const targetFor = (loc: PostLocale) =>
+    loc === uiLocale ? `${prefix}/blog/${slug}` : `${prefix}/blog/${slug}/${loc}`;
+
+  // Klik kiri biasa: navigasi lunak; posisi scroll disimpan per-path
+  // tujuan dan dipulihkan efek switcher global di halaman baru
+  // (scroll:false pada push antar-route tidak selalu mempertahankannya).
+  // Klik tengah/modifier dibiarkan default browser (tab baru).
+  const pushSoft =
+    (target: string) => (e: React.MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      saveScrollPosition(target);
+      router.push(target, { scroll: false });
     };
 
   return (
@@ -63,8 +66,7 @@ export function BlogLanguageSwitcher({
       className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-card p-0.5"
     >
       {OPTIONS.map(({ locale, label, ariaLabel }) => {
-        const target =
-          locale === "en" ? `/blog/${slug}` : `/id/blog/${slug}`;
+        const target = targetFor(locale);
         const active = locale === activeLocale;
         const available = availableLocales.includes(locale);
         const className = `rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors ${
@@ -97,18 +99,16 @@ export function BlogLanguageSwitcher({
           );
         }
         return (
-          <a
+          <Link
             key={locale}
             href={target}
             hrefLang={locale}
             aria-label={ariaLabel}
             className={className}
-            onClick={rememberLocale(locale, target, true)}
-            onAuxClick={rememberLocale(locale, target, false)}
-            onContextMenu={rememberLocale(locale, target, false)}
+            onClick={pushSoft(target)}
           >
             {label}
-          </a>
+          </Link>
         );
       })}
     </div>
