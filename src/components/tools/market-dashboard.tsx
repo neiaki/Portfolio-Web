@@ -65,31 +65,36 @@ type EtfResp = { top: Etf[]; categories: EtfCategory[] };
 type GlobalResp = { asia: Quote[]; europe: Quote[] };
 type RatesResp = { treasury: Quote[]; vix: Quote | null };
 
-function fmtUSD(n: number): string {
-  if (n >= 1) return `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-  return `$${n.toLocaleString("en-US", { maximumFractionDigits: 6 })}`;
+function fmtUSD(n: number, localeTag = "en-US"): string {
+  if (n >= 1) return `$${n.toLocaleString(localeTag, { maximumFractionDigits: 2 })}`;
+  return `$${n.toLocaleString(localeTag, { maximumFractionDigits: 6 })}`;
 }
 function fmtIDR(n: number): string {
   return `Rp${n.toLocaleString("id-ID", { maximumFractionDigits: 0 })}`;
 }
-function fmtNum(n: number): string {
-  return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+function fmtNum(n: number, localeTag = "en-US"): string {
+  return n.toLocaleString(localeTag, { maximumFractionDigits: 2 });
 }
-function fmtForex(n: number): string {
-  if (n >= 1000) return n.toLocaleString("en-US", { maximumFractionDigits: 0 });
-  if (n >= 10) return n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  return n.toLocaleString("en-US", { maximumFractionDigits: 4 });
+function fmtForex(n: number, localeTag = "en-US"): string {
+  if (n >= 1000) return n.toLocaleString(localeTag, { maximumFractionDigits: 0 });
+  if (n >= 10) return n.toLocaleString(localeTag, { maximumFractionDigits: 2 });
+  return n.toLocaleString(localeTag, { maximumFractionDigits: 4 });
 }
-function fmtPct(n: number): string {
-  return `${n.toFixed(2)}%`;
+function fmtPct(n: number, localeTag = "en-US"): string {
+  return `${n.toLocaleString(localeTag, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
-function fmtMcap(n: number | null): string | null {
+function fmtMcap(n: number | null, localeTag = "en-US"): string | null {
   if (n == null || n <= 0) return null;
-  if (n >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
-  if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
-  if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`;
-  if (n >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
-  return `$${n.toFixed(0)}`;
+  const scaled = (v: number) =>
+    v.toLocaleString(localeTag, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  if (n >= 1e12) return `$${scaled(n / 1e12)}T`;
+  if (n >= 1e9) return `$${scaled(n / 1e9)}B`;
+  if (n >= 1e6) return `$${scaled(n / 1e6)}M`;
+  if (n >= 1e3) return `$${scaled(n / 1e3)}K`;
+  return `$${n.toLocaleString(localeTag, { maximumFractionDigits: 0 })}`;
 }
 
 function Change({ value }: { value: number }) {
@@ -212,14 +217,15 @@ function RowSkeleton() {
 
 function GlobalOverview({ g, locale }: { g: GlobalData; locale: string }) {
   const id = locale === "id";
+  const loc = id ? "id-ID" : "en-US";
   const othersDom = Math.max(0, 100 - g.btcDom - g.ethDom);
   const stats: { label: string; value: string; change?: number }[] = [
-    { label: "Total Market Cap", value: fmtMcap(g.totalMcap) ?? "—", change: g.mcapChange24h },
-    { label: id ? "Volume 24j" : "24h Volume", value: fmtMcap(g.vol24h) ?? "—" },
-    { label: "BTC Dominance", value: `${g.btcDom.toFixed(1)}%` },
-    { label: "ETH Dominance", value: `${g.ethDom.toFixed(1)}%` },
+    { label: "Total Market Cap", value: fmtMcap(g.totalMcap, loc) ?? "—", change: g.mcapChange24h },
+    { label: id ? "Volume 24j" : "24h Volume", value: fmtMcap(g.vol24h, loc) ?? "—" },
+    { label: "BTC Dominance", value: `${g.btcDom.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` },
+    { label: "ETH Dominance", value: `${g.ethDom.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` },
     { label: id ? "Dominasi Lainnya" : "Others Dominance", value: `${othersDom.toFixed(1)}%` },
-    { label: id ? "Koin Aktif" : "Active Coins", value: g.activeCoins.toLocaleString("en-US") },
+    { label: id ? "Koin Aktif" : "Active Coins", value: g.activeCoins.toLocaleString(loc) },
   ];
   return (
     <div className="grid h-full auto-rows-fr grid-cols-2 gap-px overflow-hidden bg-border/40 sm:grid-cols-3">
@@ -483,6 +489,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
+  const loc = locale === "id" ? "id-ID" : "en-US";
   const t = (en: string, idText: string) => (locale === "id" ? idText : en);
   const sevenDay = t("7-day change", "perubahan 7 hari");
   const unavailable = <p className="px-4 py-6 text-center text-xs text-muted-foreground">{t("Unavailable", "Tidak tersedia")}</p>;
@@ -543,7 +550,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
           ? Array.from({ length: 10 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.top?.length
             ? crypto.top.map((c, i) => (
-                <Row key={c.id} rank={i + 1} img={c.image} symbol={c.symbol} name={c.name} mcap={fmtMcap(c.marketCap)} price={fmtUSD(c.price)} change7d={c.change7d} spark={c.spark} />
+                <Row key={c.id} rank={i + 1} img={c.image} symbol={c.symbol} name={c.name} mcap={fmtMcap(c.marketCap, loc)} price={fmtUSD(c.price, loc)} change7d={c.change7d} spark={c.spark} />
               ))
             : unavailable}
       </Section>
@@ -561,8 +568,8 @@ export function MarketDashboard({ locale }: { locale: string }) {
                   img={c.thumb}
                   symbol={c.symbol}
                   name={c.name}
-                  mcap={fmtMcap(c.marketCap)}
-                  price={c.price != null ? fmtUSD(c.price) : "—"}
+                  mcap={fmtMcap(c.marketCap, loc)}
+                  price={c.price != null ? fmtUSD(c.price, loc) : "—"}
                   change7d={c.change24h}
                   showChange={c.price != null}
                 />
@@ -576,7 +583,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.gainers?.length
             ? crypto.gainers.map((c, i) => (
-                <Row key={c.id} rank={i + 1} subRank={c.rank} img={c.image} symbol={c.symbol} name={c.name} price={fmtUSD(c.price)} change7d={c.change24h} />
+                <Row key={c.id} rank={i + 1} subRank={c.rank} img={c.image} symbol={c.symbol} name={c.name} price={fmtUSD(c.price, loc)} change7d={c.change24h} />
               ))
             : unavailable}
       </Section>
@@ -587,7 +594,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : crypto?.losers?.length
             ? crypto.losers.map((c, i) => (
-                <Row key={c.id} rank={i + 1} subRank={c.rank} img={c.image} symbol={c.symbol} name={c.name} price={fmtUSD(c.price)} change7d={c.change24h} />
+                <Row key={c.id} rank={i + 1} subRank={c.rank} img={c.image} symbol={c.symbol} name={c.name} price={fmtUSD(c.price, loc)} change7d={c.change24h} />
               ))
             : unavailable}
       </Section>
@@ -604,11 +611,11 @@ export function MarketDashboard({ locale }: { locale: string }) {
         ) : (
           <>
             {us?.indices?.map((q) => (
-              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtNum(q.price)} change7d={q.change7d} spark={q.spark} />
+              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtNum(q.price, loc)} change7d={q.change7d} spark={q.spark} />
             ))}
             {us?.stocks?.length
               ? us.stocks.map((q, i) => (
-                  <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol} name={q.name} price={fmtUSD(q.price)} change7d={q.change7d} spark={q.spark} />
+                  <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol} name={q.name} price={fmtUSD(q.price, loc)} change7d={q.change7d} spark={q.spark} />
                 ))
               : !us?.indices?.length && unavailable}
           </>
@@ -622,7 +629,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
         ) : id?.indices?.length || id?.stocks?.length ? (
           <>
             {id?.indices?.map((q) => (
-              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace(/[\^]|\.JK/g, "")} name={q.name} price={fmtNum(q.price)} change7d={q.change7d} spark={q.spark} />
+              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace(/[\^]|\.JK/g, "")} name={q.name} price={fmtNum(q.price, loc)} change7d={q.change7d} spark={q.spark} />
             ))}
             {id?.stocks?.map((q, i) => (
               <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol.replace(".JK", "")} name={q.name} price={fmtIDR(q.price)} change7d={q.change7d} spark={q.spark} />
@@ -640,10 +647,10 @@ export function MarketDashboard({ locale }: { locale: string }) {
         ) : global?.asia?.length || global?.europe?.length ? (
           <>
             {global?.asia?.map((q) => (
-              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtNum(q.price)} change7d={q.change7d} spark={q.spark} />
+              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtNum(q.price, loc)} change7d={q.change7d} spark={q.spark} />
             ))}
             {global?.europe?.map((q) => (
-              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtNum(q.price)} change7d={q.change7d} spark={q.spark} />
+              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtNum(q.price, loc)} change7d={q.change7d} spark={q.spark} />
             ))}
           </>
         ) : (
@@ -661,9 +668,9 @@ export function MarketDashboard({ locale }: { locale: string }) {
           ? Array.from({ length: 10 }).map((_, i) => <RowSkeleton key={i} />)
           : etf?.top?.length
             ? etf.top.map((q, i) => {
-                const aum = fmtMcap(q.aum);
+                const aum = fmtMcap(q.aum, loc);
                 return (
-                  <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol.replace(".L", "")} name={q.name} mcap={aum ? `AUM ${aum}` : null} price={fmtUSD(q.price)} change7d={q.change7d} spark={q.spark} />
+                  <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol.replace(".L", "")} name={q.name} mcap={aum ? `AUM ${aum}` : null} price={fmtUSD(q.price, loc)} change7d={q.change7d} spark={q.spark} />
                 );
               })
             : unavailable}
@@ -682,9 +689,9 @@ export function MarketDashboard({ locale }: { locale: string }) {
               <Section key={cat.key} icon={PieChart} title={locale === "id" ? cat.id : cat.en} subtitle={sevenDay}>
                 {cat.items.length
                   ? cat.items.map((q, i) => {
-                      const aum = fmtMcap(q.aum);
+                      const aum = fmtMcap(q.aum, loc);
                       return (
-                        <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol.replace(".L", "")} name={q.name} mcap={aum ? `AUM ${aum}` : null} price={fmtUSD(q.price)} change7d={q.change7d} spark={q.spark} />
+                        <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol.replace(".L", "")} name={q.name} mcap={aum ? `AUM ${aum}` : null} price={fmtUSD(q.price, loc)} change7d={q.change7d} spark={q.spark} />
                       );
                     })
                   : unavailable}
@@ -703,7 +710,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
           ? Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)
           : forex?.pairs?.length
             ? forex.pairs.map((q) => (
-                <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("=X", "")} name={q.name} price={fmtForex(q.price)} change7d={q.change24h} />
+                <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("=X", "")} name={q.name} price={fmtForex(q.price, loc)} change7d={q.change24h} />
               ))
             : unavailable}
       </Section>
@@ -719,7 +726,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
                   iconEl={COMMODITY_ICON[q.symbol]}
                   symbol={q.symbol.replace("=F", "")}
                   name={q.name}
-                  price={fmtUSD(q.price)}
+                  price={fmtUSD(q.price, loc)}
                   change7d={q.change7d}
                   spark={q.spark}
                 />
@@ -734,10 +741,10 @@ export function MarketDashboard({ locale }: { locale: string }) {
         ) : rates?.treasury?.length || rates?.vix ? (
           <>
             {rates?.treasury?.map((q) => (
-              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtPct(q.price)} change7d={q.change7d} spark={q.spark} />
+              <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace("^", "")} name={q.name} price={fmtPct(q.price, loc)} change7d={q.change7d} spark={q.spark} />
             ))}
             {rates?.vix && typeof rates.vix.price === "number" && (
-              <Row img={rates.vix.logo} symbol="VIX" name={rates.vix.name} price={fmtNum(rates.vix.price)} change7d={rates.vix.change7d} spark={rates.vix.spark} />
+              <Row img={rates.vix.logo} symbol="VIX" name={rates.vix.name} price={fmtNum(rates.vix.price, loc)} change7d={rates.vix.change7d} spark={rates.vix.spark} />
             )}
           </>
         ) : (

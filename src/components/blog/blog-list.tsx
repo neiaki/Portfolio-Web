@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
-import { ArrowUpRight, Clock, Calendar } from "lucide-react";
+import { ArrowUpRight, Clock, Calendar, Newspaper } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TagBrandIcon } from "@/components/blog/tag-chip";
 import { fetchJson } from "@/lib/fetch-json";
@@ -187,6 +187,26 @@ export function BlogList({ source }: { source: "devto" | "medium" }) {
   }
 
   if (articles.length === 0) {
+    if (source === "devto") {
+      return (
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <Newspaper className="h-10 w-10 text-muted-foreground/40" aria-hidden />
+          <p className="text-sm font-medium text-foreground">{t("noPosts")}</p>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {t("devtoEmptyDesc")}
+          </p>
+          <a
+            href="https://dev.to"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+          >
+            {t("devtoEmptyCta")}
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      );
+    }
     return (
       <p className="py-16 text-center text-sm text-muted-foreground">{t("noPosts")}</p>
     );

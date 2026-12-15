@@ -58,14 +58,14 @@ export function Lightbox({ images, alt }: LightboxProps) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
-              alt={`${alt} screenshot ${i + 1}`}
+              alt={`${alt} ${t("screenshot")} ${i + 1}`}
               loading="lazy"
               decoding="async"
               className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
             <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/10 transition-colors flex items-center justify-center">
               <span className="opacity-0 group-hover:opacity-100 transition-opacity text-xs font-medium bg-background/80 text-foreground px-2 py-1 rounded">
-                View
+                {t("view")}
               </span>
             </div>
           </button>
@@ -106,7 +106,7 @@ export function Lightbox({ images, alt }: LightboxProps) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={images[idx]}
-              alt={`${alt} screenshot ${idx + 1}`}
+              alt={`${alt} ${t("screenshot")} ${idx + 1}`}
               decoding="async"
               className="max-h-[85vh] w-auto rounded-xl border border-border shadow-2xl object-contain"
             />

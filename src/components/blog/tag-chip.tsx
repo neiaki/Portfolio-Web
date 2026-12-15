@@ -42,8 +42,17 @@ export function TagChip({
   tag: string;
   className?: string;
 }) {
+  const brand = TAG_BRANDS[tag.trim().toLowerCase()];
   return (
-    <Badge variant="outline" className={className}>
+    <Badge
+      variant="outline"
+      className={className}
+      style={
+        brand && brand.color !== "currentColor"
+          ? { borderColor: `${brand.color}59` }
+          : undefined
+      }
+    >
       <TagBrandIcon tag={tag} className="mr-1 h-3 w-3" />
       {tag}
     </Badge>
