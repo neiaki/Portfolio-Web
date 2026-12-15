@@ -1,13 +1,16 @@
+"use client";
+
 import type { PostLocale } from "@/lib/blog";
 
 // Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
-// bergantung pada switcher global di sidebar. Server component
-// dengan <a> dokumen biasa — soft navigation antar-locale tidak
-// andal di prod: fetch RSC ke locale default berprefix (/en/…)
-// kena redirect 307 (prefix as-needed) lalu gagal dan jatuh ke
-// full-reload. Tautan dokumen selalu benar di kedua arah.
-// Locale yang terjemahannya belum terbit tampil disabled (bukan
-// tautan ke konten fallback) supaya pembaca tahu versi itu belum ada.
+// bergantung pada switcher global di sidebar. Tautan dokumen biasa
+// dengan cookie NEXT_LOCALE disetel ke locale tujuan saat klik —
+// soft navigation antar-locale tidak andal di prod (fetch RSC ke
+// locale default berprefix kena redirect 307 lalu gagal), dan
+// tanpa cookie yang diperbarui middleware mengembalikan request
+// tanpa prefix ke locale sebelumnya. Locale yang terjemahannya
+// belum terbit tampil disabled (bukan tautan ke konten fallback).
+
 interface BlogLanguageSwitcherProps {
   slug: string;
   /** Bahasa konten yang sedang ditampilkan. */
@@ -77,6 +80,12 @@ export function BlogLanguageSwitcher({
             hrefLang={locale}
             aria-label={ariaLabel}
             className={className}
+            onClick={() => {
+              // Cookie locale harus mengikuti tujuan: tanpa ini,
+              // middleware locale-detection mengembalikan request
+              // tanpa prefix ke locale cookie sebelumnya (/id).
+              document.cookie = `NEXT_LOCALE=${locale}; path=/; max-age=31536000; SameSite=Lax`;
+            }}
           >
             {label}
           </a>

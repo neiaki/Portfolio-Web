@@ -7,7 +7,8 @@ import { usePathname } from "next/navigation";
 // router dari locale berprefix (ID) ke locale default (EN) membangun
 // URL RSC /en/… yang kena redirect 307 (prefix as-needed) di prod
 // lalu gagal (full-reload fallback). Tautan dokumen selalu benar
-// di kedua arah.
+// di kedua arah — cookie NEXT_LOCALE disetel ke locale tujuan saat
+// klik agar middleware tidak mengembalikan user ke locale lama.
 export function LanguageSwitcher() {
   const locale = useLocale();
   const t = useTranslations("nav");
@@ -46,6 +47,11 @@ export function LanguageSwitcher() {
               href={o.loc === "en" ? base : `/id${base}`}
               hrefLang={o.loc}
               aria-label={o.name}
+              onClick={() => {
+                // Cookie locale mengikuti tujuan (lihat blog switcher):
+                // tanpa ini middleware mengembalikan user ke locale lama.
+                document.cookie = `NEXT_LOCALE=${o.loc}; path=/; max-age=31536000; SameSite=Lax`;
+              }}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
               {o.label}

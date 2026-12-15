@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { BlogLanguageSwitcher } from "@/components/blog/blog-language-switcher";
 
@@ -10,7 +10,7 @@ const base = {
 };
 
 describe("BlogLanguageSwitcher", () => {
-  it("locale aktif span aria-current + sr-only; locale lain tautan dokumen hrefLang", () => {
+  it("locale aktif span aria-current + sr-only; locale lain tautan dokumen hrefLang + set cookie", () => {
     const { container } = render(
       <BlogLanguageSwitcher
         {...base}
@@ -28,6 +28,8 @@ describe("BlogLanguageSwitcher", () => {
     const link = screen.getByRole("link", { name: "Bahasa Indonesia" });
     expect(link).toHaveAttribute("href", "/id/blog/post-uji");
     expect(link).toHaveAttribute("hreflang", "id");
+    fireEvent.click(link);
+    expect(document.cookie).toContain("NEXT_LOCALE=id");
   });
 
   it("locale tanpa varian terbit disabled dengan alasan sr-only", () => {
@@ -62,5 +64,7 @@ describe("BlogLanguageSwitcher", () => {
     const link = screen.getByRole("link", { name: "English" });
     expect(link).toHaveAttribute("href", "/blog/post-uji");
     expect(link).toHaveAttribute("hreflang", "en");
+    fireEvent.click(link);
+    expect(document.cookie).toContain("NEXT_LOCALE=en");
   });
 });
