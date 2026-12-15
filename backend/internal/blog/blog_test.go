@@ -108,3 +108,60 @@ func TestPublishedVarianYAML(t *testing.T) {
 		}
 	}
 }
+
+func TestGetLocaleDanListLocale(t *testing.T) {
+	root := t.TempDir()
+	idDir := filepath.Join(root, "id")
+	if err := os.MkdirAll(idDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writePost(t, root, "dua-bahasa.mdx", "---\ntitle: \"English Title\"\ndate: \"2026-01-02\"\npublished: true\n---\nenglish body\n")
+	writePost(t, idDir, "dua-bahasa.mdx", "---\ntitle: \"Judul Indonesia\"\ndate: \"2026-01-02\"\npublished: true\n---\nisi indonesia\n")
+	writePost(t, root, "en-saja.mdx", "---\ntitle: \"Only English\"\ndate: \"2026-01-03\"\npublished: true\n---\nonly english\n")
+	writePost(t, root, "draft-id.mdx", "---\ntitle: \"Fallback EN\"\ndate: \"2026-01-04\"\npublished: true\n---\nfallback\n")
+	writePost(t, idDir, "draft-id.mdx", "---\ntitle: \"Draft ID\"\ndate: \"2026-01-04\"\npublished: false\n---\ndraft\n")
+	writePost(t, idDir, "hanya-id.mdx", "---\ntitle: \"Hanya Indonesia\"\ndate: \"2026-01-05\"\npublished: true\n---\nhanya id\n")
+
+	store := NewStore(root)
+
+	meta, ok := store.GetLocale("dua-bahasa", "id")
+	if !ok || meta.Locale != "id" || meta.Title != "Judul Indonesia" {
+		t.Errorf("locale id harus memilih varian ID: %+v ok=%v", meta, ok)
+	}
+	if len(meta.AvailableLocales) != 2 {
+		t.Errorf("availableLocales harus [en id]: %v", meta.AvailableLocales)
+	}
+
+	meta, ok = store.GetLocale("draft-id", "id")
+	if !ok || meta.Locale != "en" || len(meta.AvailableLocales) != 1 {
+		t.Errorf("ID draft harus fallback EN: %+v ok=%v", meta, ok)
+	}
+
+	meta, ok = store.GetLocale("hanya-id", "en")
+	if !ok || meta.Locale != "id" || len(meta.AvailableLocales) != 1 {
+		t.Errorf("slug hanya ID harus terjangkau dari en: %+v ok=%v", meta, ok)
+	}
+
+	listID := store.ListLocale("id")
+	wantSlugs := []string{"hanya-id", "draft-id", "en-saja", "dua-bahasa"}
+	wantLocales := []string{"id", "en", "en", "id"}
+	if len(listID) != len(wantSlugs) {
+		t.Fatalf("ListLocale(id) harus %d artikel: %+v", len(wantSlugs), listID)
+	}
+	for i := range wantSlugs {
+		if listID[i].Slug != wantSlugs[i] || listID[i].Locale != wantLocales[i] {
+			t.Errorf("ListLocale(id)[%d] = %s/%s, want %s/%s", i, listID[i].Slug, listID[i].Locale, wantSlugs[i], wantLocales[i])
+		}
+	}
+
+	listEN := store.ListLocale("en")
+	foundEN := false
+	for _, p := range listEN {
+		if p.Slug == "dua-bahasa" && p.Locale == "en" {
+			foundEN = true
+		}
+	}
+	if !foundEN {
+		t.Errorf("ListLocale(en) harus memuat dua-bahasa varian EN: %+v", listEN)
+	}
+}

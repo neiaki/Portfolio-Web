@@ -5,6 +5,9 @@ import { afterEach, vi } from "vitest";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  // unstubAllGlobals ikut mencabut stub di bawah — pasang lagi agar
+  // test berikutnya (mis. yang me-render next/link) tetap punya.
+  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
 });
 
 // jsdom tidak mengimplementasikan IntersectionObserver/matchMedia.

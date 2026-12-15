@@ -54,4 +54,19 @@ describe("ContactForm", () => {
     fireEvent.click(screen.getByRole("button", { name: /send/i }));
     expect(await screen.findByText("Message sent")).toBeInTheDocument();
   });
+
+  it("menampilkan error saat fetch reject (jaringan putus)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("network down");
+      }),
+    );
+    render(<ContactForm labels={labels} />);
+    fillForm();
+    fireEvent.click(screen.getByRole("button", { name: /send/i }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Failed to send. Please try again.",
+    );
+  });
 });

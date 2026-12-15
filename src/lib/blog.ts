@@ -53,19 +53,30 @@ function parsePostAt(dir: string, slug: string, locale: PostLocale): Post | null
   };
 }
 
-// Pilih varian untuk locale diminta. EN adalah basis bahasa sumber:
+// Logika murni pemilihan varian — diekspor agar bisa diuji unit
+// tanpa menyentuh filesystem. EN adalah basis bahasa sumber:
 // URL /en selalu mengambil varian EN bila ada. URL /id mengambil
 // varian ID bila terbit, selain itu fallback EN (canonical tetap EN
 // — lihat metadata halaman detail).
-function pickVariant(slug: string, locale: PostLocale): Post | null {
-  const en = parsePostAt(LOCALE_DIRS.en, slug, "en");
-  const id = parsePostAt(LOCALE_DIRS.id, slug, "id");
+export function pickVariantFrom(
+  en: Post | null,
+  id: Post | null,
+  locale: PostLocale,
+): Post | null {
   const availableLocales = [en, id]
     .filter((p): p is Post => p !== null && p.published)
     .map((p) => p.locale as PostLocale);
   const chosen =
     locale === "id" ? (id?.published ? id : (en ?? id)) : (en ?? id);
   return chosen ? { ...chosen, availableLocales } : null;
+}
+
+function pickVariant(slug: string, locale: PostLocale): Post | null {
+  return pickVariantFrom(
+    parsePostAt(LOCALE_DIRS.en, slug, "en"),
+    parsePostAt(LOCALE_DIRS.id, slug, "id"),
+    locale,
+  );
 }
 
 function listSlugs(dir: string): string[] {
