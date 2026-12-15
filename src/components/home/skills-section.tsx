@@ -372,26 +372,48 @@ function MarqueeRow({
     return () => io.disconnect();
   }, []);
 
-  // Inline style hanya mengatur willChange (layer komposit hanya saat
-  // baris terlihat — kelas CSS tetap permanen sebagai default paint
-  // pertama) dan pause paksa (offscreen/sentuhan/user). Saat running,
-  // animationPlayState TIDAK di-set inline agar rule pause-on-hover
-  // stylesheet tetap menang.
   const [userPaused, setUserPaused] = useState(false);
+  // Hover/fokus mem-pause baris agar chip bisa dibaca, TAPI resume
+  // eksplisit lewat tombol harus menang atas keduanya. Sebelumnya
+  // pause dipasang lewat CSS :hover/:focus-within pada container yang
+  // juga memuat tombolnya, sehingga klik resume terasa tidak berefek
+  // sampai pointer/fokus pergi (delay >4 detik di mata pengguna).
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const [focusPaused, setFocusPaused] = useState(false);
+  const [explicitRun, setExplicitRun] = useState(false);
   const touchTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(touchTimerRef.current), []);
+  // Preseden: paksa pause (offscreen/sentuhan/user) > resume eksplisit
+  // > hover/fokus. willChange hanya saat baris terlihat agar layer
+  // komposit tidak dialokasikan permanen.
   const trackStyle = {
     willChange: inView ? "transform" : "auto",
     ...(!inView || touchPaused || userPaused
       ? { animationPlayState: "paused" as const }
-      : {}),
+      : explicitRun
+        ? { animationPlayState: "running" as const }
+        : hoverPaused || focusPaused
+          ? { animationPlayState: "paused" as const }
+          : {}),
   };
 
   return (
     <div
       ref={rowRef}
-      className="marquee-hover-pause group relative flex gap-2 overflow-hidden"
+      className="group relative flex gap-2 overflow-hidden"
+      onMouseEnter={() => setHoverPaused(true)}
+      onMouseLeave={() => {
+        setHoverPaused(false);
+        setExplicitRun(false);
+      }}
+      onFocus={() => setFocusPaused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+          setFocusPaused(false);
+          setExplicitRun(false);
+        }
+      }}
       onTouchStart={() => {
         window.clearTimeout(touchTimerRef.current);
         setTouchPaused(true);
@@ -414,7 +436,13 @@ function MarqueeRow({
         type="button"
         aria-pressed={userPaused}
         aria-label={userPaused ? tMarquee("resumeAnimation") : tMarquee("pauseAnimation")}
-        onClick={() => setUserPaused((p) => !p)}
+        onClick={() => {
+          const next = !userPaused;
+          setUserPaused(next);
+          // Resume eksplisit: menang atas hover/fokus sampai
+          // pointer/fokus meninggalkan baris.
+          setExplicitRun(!next);
+        }}
         className={`absolute right-2 top-1/2 z-10 inline-flex h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-muted-foreground shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70 ${userPaused ? "opacity-100" : "opacity-0"}`}
       >
         {userPaused ? "▶" : "❚❚"}

@@ -722,15 +722,10 @@
   animation: marquee 100s linear infinite reverse;
 }
 
-/* Jeda saat baris di-hover/di-fokus agar chip bisa dibaca & diklik.
-   Pause diterapkan ke KEDUA track sekaligus lewat induknya —
-   mem-pause satu track saja akan membuat loop tidak sinkron. */
-.marquee-hover-pause:hover .animate-marquee,
-.marquee-hover-pause:focus-within .animate-marquee,
-.marquee-hover-pause:hover .animate-marquee-reverse,
-.marquee-hover-pause:focus-within .animate-marquee-reverse {
-  animation-play-state: paused;
-}
+/* Pause hover/fokus marquee diatur state JS di MarqueeRow
+   (skills-section.tsx) — JANGAN pasang rule :hover/:focus-within di
+   sini: tombol resume berada di dalam baris, jadi rule CSS seperti
+   itu membuat klik resume terasa delay sampai pointer pergi. */
 
 /* Glow card hover */
 .card-glow {

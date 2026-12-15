@@ -67,6 +67,7 @@ const RELEASES: Release[] = [
       { type: "feat",    text: "Automated test suites in CI — Vitest frontend tests and Go race tests plus Docker smoke tests" },
       { type: "fix",     text: "SEO polish — og:locale:alternate on every page, consistent EN blog canonicals and breadcrumbs, localized project OG fallbacks, English RSS channel description" },
       { type: "fix",     text: "Console errors fixed — theme init moved to next/script beforeInteractive; contact form fields now tolerate browser-extension style injection without breaking hydration" },
+      { type: "fix",     text: "Skills marquee pause/resume fixed — clicking resume now takes effect instantly even while hovering or focusing the row (hover pause moved from CSS to component state)" },
     ],
   },
   {
