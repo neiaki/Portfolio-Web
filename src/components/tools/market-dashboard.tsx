@@ -118,11 +118,18 @@ function Change({ value }: { value: number }) {
   );
 }
 
+// Warna brand ikon header: Bitcoin kuning-oranye khas, dolar hijau dolar.
+function brandIconProps(Icon: typeof Bitcoin, baseClassName: string) {
+  if (Icon === Bitcoin) return { className: baseClassName, style: { color: "#F7931A" } };
+  if (Icon === DollarSign) return { className: `${baseClassName} text-green-600 dark:text-green-400` };
+  return { className: baseClassName };
+}
+
 function Section({ icon: Icon, title, subtitle, fill, children }: { icon: typeof Bitcoin; title: string; subtitle?: string; fill?: boolean; children: React.ReactNode }) {
   return (
     <div className={`rounded-xl border border-border bg-card ${fill ? "flex h-full flex-col" : "h-fit"}`}>
       <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
-        <Icon className="h-4 w-4 text-primary" />
+        <Icon {...brandIconProps(Icon, "h-4 w-4 text-primary")} />
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         {subtitle && <span className="ml-auto text-[11px] text-muted-foreground">{subtitle}</span>}
       </div>
@@ -131,9 +138,29 @@ function Section({ icon: Icon, title, subtitle, fill, children }: { icon: typeof
   );
 }
 
+// Glyph brand untuk koin utama (permintaan pemilik): BTC kuning-oranye
+// khas Bitcoin (#F7931A), dolar USDC hijau dolar — selalu berwarna,
+// tidak bergantung pada foto eksternal yang bisa monokrom/gagal load.
+const COIN_BRAND_GLYPH: Record<string, React.ReactNode> = {
+  BTC: <Bitcoin className="h-4 w-4" strokeWidth={2.2} style={{ color: "#F7931A" }} aria-hidden="true" />,
+  USDC: <DollarSign className="h-4 w-4 text-green-600 dark:text-green-400" strokeWidth={2.4} aria-hidden="true" />,
+};
+const COIN_BRAND_BADGE: Record<string, string> = {
+  BTC: "bg-[#F7931A]/15 ring-1 ring-[#F7931A]/50",
+  USDC: "bg-green-500/15 ring-1 ring-green-500/40",
+};
+
 // Ikon baris dengan fallback: kalau gambar gagal load → badge inisial simbol.
 function RowIcon({ img, iconEl, symbol, name }: { img?: string | null; iconEl?: React.ReactNode; symbol: string; name: string }) {
   const [err, setErr] = useState(false);
+  const brandGlyph = COIN_BRAND_GLYPH[symbol.toUpperCase()];
+  if (brandGlyph) {
+    return (
+      <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${COIN_BRAND_BADGE[symbol.toUpperCase()]}`} role="img" aria-label={name}>
+        {brandGlyph}
+      </div>
+    );
+  }
   if (iconEl) return <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted">{iconEl}</div>;
   if (img && !err) {
     return (
@@ -334,7 +361,7 @@ function TabCard({
           active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
         }`}
       >
-        <Icon className="h-4 w-4" />
+        <Icon {...brandIconProps(Icon, "h-4 w-4")} />
       </div>
       <div className="min-w-0 flex-1">
         {/* Judul terkunci 1 baris agar tinggi kedua baris tab mobile sama;
