@@ -3,7 +3,7 @@
 > **Status: FINAL.** Semua 12 domain terkonfirmasi ≥9 oleh auditor
 > independen (audit menyeluruh + konfirmasi terarah pasca-perbaikan):
 > Frontend 9,3 · Deployment 9,3 · Backend 9,2 · Keamanan 9,2 · SEO 9,2 ·
-> Kontrak API 9,2 · Motion 9,2 · Konten & i18n 9,1 · Visual/UI 9,1 ·
+> Kontrak API 9,2 · Motion 9,2 · Konten & i18n 9,1 · Visual/UI 9,2 ·
 > Aksesibilitas 9,0 · Testing 9,0 · Performa 9,0.
 > Redesign CSP (hash-based statis + SRI untuk route prerender, nonce
 > untuk route data-dinamis) menyelesaikan plafon performa struktural;
@@ -40,7 +40,7 @@
 | Deployment | 9,3 | konfirmasi terarah (SW bump idempotent — CI Docker hijau lagi; healthcheck compose escaped; service_started diterima) |
 | Kontrak API | 9,2 | audit final menyeluruh (tanpa divergensi pemblokir frontend) |
 | Motion | 9,2 | konfirmasi @0b7d01c pasca-framer-removal + gerbang hero/highlights grid-rows (scroll-save klik utama & restore layout-effect terverifikasi sebelumnya) |
-| Visual/UI/UX | 9,1 | konfirmasi build final @3c55ea3 (hero gating, highlights, skills swarm-corrected, gap phantom Courses dihapus, crypto glyphs) |
+| Visual/UI/UX | 9,2 | konfirmasi build final @5dbce57 (swarm v2: glyph resmi terbaca semua mode, hero gating, gap Courses hilang, crypto glyphs) |
 | Konten & i18n | 9,1 | audit final menyeluruh (paritas 254=254, changelog penuh dua bahasa) |
 | SEO | 9,2 | audit final menyeluruh (canonical nateeki.dev, hreflang kondisional; migration 006 tak terverifikasi dari luar — risiko laten terdokumentasi) |
 
@@ -153,6 +153,10 @@ Plafon jujur tanpa redesign itu ±8,5 menurut auditor performa.
 | `7555c8e` | docs: publish final report (all 12 domains ≥9 confirmed) with side-by-side UI composites |
 
 | `5dbce57` | fix(skills): full swarm re-audit — official paths for outdated icons, hex corrections, presentation fixes |
+
+| `2b38fd9` | docs: report addendum — official brand assets pass, stats to HEAD 57a6852 |
+| `d63b397` | fix(skills): full swarm re-audit — official paths for outdated icons, hex corrections, presentation fixes |
+| `46adcda` | docs: report addendum — swarm re-audit v2 corrections, stats to HEAD 5dbce57 (86 commits) |
 
 ### Perbaikan & pekerjaan per area
 
@@ -444,16 +448,17 @@ digest-pinned + standalone + stempel revisi, suite test baru
 (Go 115 test race, Vitest 67 + coverage gate), paritas i18n 244/247 dengan nol orphan,
 canonical/hreflang/sitemap/feed/JSON-LD, dan seluruh perbaikan
 strictness data widget/market. Daftar lengkap per commit ada di tabel
-86 commit di atas; diff penuh tersedia via
+86 commit di atas (+ commit laporan ini); diff penuh tersedia via
 `git diff pre-swarm-audit-20261214 HEAD --stat` (197 file termasuk folder laporan).
 
 ## Yang masih menunggu pemilik proyek
 
-1. **WakaTime: buat personal OAuth token.** WakaTime kini menolak API
-   key di endpoint data (403). Buat token di https://wakatime.com/oauth
-   lalu isi `WAKATIME_OAUTH_TOKEN` di `.env.local` (dan env Coolify
-   untuk service `api` + `web`) — widget akan menampilkan data asli;
-   tanpa token ia jujur 502. Dukungan token sudah terpasang (`ba4fe05`).
+1. **WakaTime: SELESAI.** Token OAuth personal sudah terpasang di
+   `.env.local` dan terverifikasi mengembalikan data asli (200).
+   Catatan: token tersebut sempat tertulis di chat — sebaiknya
+   di-rotate sekali di https://wakatime.com/oauth lalu timpa nilai
+   `WAKATIME_OAUTH_TOKEN` di `.env.local` (+ env Coolify `api`/`web`)
+   dan restart service Go.
 2. Jalankan `supabase/migrations/006_project_description_en.sql`
    di Supabase SQL Editor, lalu cek
    `select slug, description_en from projects` tidak ada NULL tak
