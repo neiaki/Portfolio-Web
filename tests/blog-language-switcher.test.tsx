@@ -28,6 +28,9 @@ describe("BlogLanguageSwitcher", () => {
     const link = screen.getByRole("link", { name: "Bahasa Indonesia" });
     expect(link).toHaveAttribute("href", "/id/blog/post-uji");
     expect(link).toHaveAttribute("hreflang", "id");
+    // Buka di tab baru (klik tengah/menu konteks) juga menyetel cookie:
+    fireEvent.contextMenu(link);
+    expect(document.cookie).toContain("NEXT_LOCALE=id");
     fireEvent.click(link);
     expect(document.cookie).toContain("NEXT_LOCALE=id");
   });

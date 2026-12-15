@@ -14,6 +14,13 @@ export function LanguageSwitcher() {
   const t = useTranslations("nav");
   const pathname = usePathname();
 
+  // Cookie locale mengikuti tujuan (lihat blog switcher): klik tengah /
+  // menu konteks juga harus menyetelnya, kalau tidak tab baru mental
+  // kembali ke locale lama lewat middleware locale-detection.
+  const rememberLocale = (loc: "en" | "id") => () => {
+    document.cookie = `NEXT_LOCALE=${loc}; path=/; max-age=31536000; SameSite=Lax`;
+  };
+
   const options = [
     { loc: "en" as const, label: "EN", name: "English" },
     { loc: "id" as const, label: "ID", name: "Bahasa Indonesia" },
@@ -47,11 +54,9 @@ export function LanguageSwitcher() {
               href={o.loc === "en" ? base : `/id${base}`}
               hrefLang={o.loc}
               aria-label={o.name}
-              onClick={() => {
-                // Cookie locale mengikuti tujuan (lihat blog switcher):
-                // tanpa ini middleware mengembalikan user ke locale lama.
-                document.cookie = `NEXT_LOCALE=${o.loc}; path=/; max-age=31536000; SameSite=Lax`;
-              }}
+              onClick={rememberLocale(o.loc)}
+              onAuxClick={rememberLocale(o.loc)}
+              onContextMenu={rememberLocale(o.loc)}
               className="text-muted-foreground transition-colors hover:text-foreground"
             >
               {o.label}

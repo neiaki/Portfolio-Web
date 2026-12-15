@@ -35,6 +35,14 @@ export function BlogLanguageSwitcher({
   unavailableTitle,
   currentLabel,
 }: BlogLanguageSwitcherProps) {
+  // Cookie locale harus mengikuti tujuan: tanpa ini, middleware
+  // locale-detection mengembalikan request tanpa prefix ke locale
+  // cookie sebelumnya (/id). auxclick/contextmenu ikut disetel agar
+  // buka-di-tab-baru tidak mental kembali.
+  const rememberLocale = (loc: PostLocale) => () => {
+    document.cookie = `NEXT_LOCALE=${loc}; path=/; max-age=31536000; SameSite=Lax`;
+  };
+
   return (
     <div
       role="group"
@@ -80,12 +88,9 @@ export function BlogLanguageSwitcher({
             hrefLang={locale}
             aria-label={ariaLabel}
             className={className}
-            onClick={() => {
-              // Cookie locale harus mengikuti tujuan: tanpa ini,
-              // middleware locale-detection mengembalikan request
-              // tanpa prefix ke locale cookie sebelumnya (/id).
-              document.cookie = `NEXT_LOCALE=${locale}; path=/; max-age=31536000; SameSite=Lax`;
-            }}
+            onClick={rememberLocale(locale)}
+            onAuxClick={rememberLocale(locale)}
+            onContextMenu={rememberLocale(locale)}
           >
             {label}
           </a>
