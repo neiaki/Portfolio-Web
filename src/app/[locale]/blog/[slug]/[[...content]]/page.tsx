@@ -40,7 +40,9 @@ export async function generateStaticParams() {
   for (const locale of ["en", "id"] as const) {
     const other = locale === "en" ? "id" : "en";
     for (const slug of slugs) {
-      out.push({ locale, slug });
+      // content: [] eksplisit untuk path default — entri tanpa kunci
+      // content diabaikan Next untuk catch-all opsional (nol instance).
+      out.push({ locale, slug, content: [] });
       // Varian konten eksplisit hanya digenerate bila varian lain itu
       // benar-benar terbit (hindari duplikat fallback EN di sufiks).
       const enPost = enBySlug.get(slug);
