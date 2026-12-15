@@ -22,7 +22,8 @@ function fmtDate(iso: string): string {
 // unavailable) — bukan statistik mock yang disamarkan sebagai asli.
 export async function GET() {
   const apiKey = process.env.WAKATIME_API_KEY;
-  if (!apiKey) {
+  const oauthToken = process.env.WAKATIME_OAUTH_TOKEN;
+  if (!apiKey && !oauthToken) {
     return NextResponse.json(
       { error: "wakatime not configured" },
       { status: 503 },
@@ -30,8 +31,11 @@ export async function GET() {
   }
 
   try {
-    const encoded = Buffer.from(apiKey).toString("base64");
-    const headers = { Authorization: `Basic ${encoded}` };
+    // WakaTime menolak API key di endpoint data (403): personal OAuth
+    // token (Bearer) wajib bila tersedia; Basic key hanya fallback.
+    const headers = oauthToken
+      ? { Authorization: `Bearer ${oauthToken}` }
+      : { Authorization: `Basic ${Buffer.from(apiKey ?? "").toString("base64")}` };
 
     const today = new Date().toISOString().split("T")[0];
     const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString().split("T")[0];

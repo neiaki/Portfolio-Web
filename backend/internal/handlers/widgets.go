@@ -700,7 +700,7 @@ func sortedPercents(secondsByName map[string]float64, limit int) []map[string]an
 }
 
 func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
-	if s.cfg.WakaTimeAPIKey == "" {
+	if s.cfg.WakaTimeAPIKey == "" && s.cfg.WakaTimeOAuthToken == "" {
 		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"wakatime not configured"}`), noStore)
 		return
 	}
@@ -709,9 +709,14 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body, err := s.cached(r.Context(), "wakatime:stats", 900*time.Second, func(ctx context.Context) ([]byte, error) {
-		headers := map[string]string{
-			"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte(s.cfg.WakaTimeAPIKey)),
+		// WakaTime menolak API key di endpoint data (403 "API Keys are
+		// only for plugins") — personal OAuth token Bearer bila ada,
+		// Basic key hanya fallback kompatibilitas.
+		authHeader := "Basic " + base64.StdEncoding.EncodeToString([]byte(s.cfg.WakaTimeAPIKey))
+		if s.cfg.WakaTimeOAuthToken != "" {
+			authHeader = "Bearer " + s.cfg.WakaTimeOAuthToken
 		}
+		headers := map[string]string{"Authorization": authHeader}
 		now := time.Now().UTC()
 		today := now.Format("2006-01-02")
 		weekAgo := now.AddDate(0, 0, -7).Format("2006-01-02")

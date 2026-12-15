@@ -35,6 +35,7 @@ type Config struct {
 	SpotifyClientSecret     string
 	SpotifyRefreshToken     string
 	WakaTimeAPIKey          string
+	WakaTimeOAuthToken      string
 	GitHubToken             string
 	FMPAPIKey               string
 	OpenRouterManagementKey string
@@ -104,6 +105,7 @@ func Load() Config {
 		SpotifyClientSecret:     envFirst("SPOTIFY_CLIENT_SECRET"),
 		SpotifyRefreshToken:     envFirst("SPOTIFY_REFRESH_TOKEN"),
 		WakaTimeAPIKey:          envFirst("WAKATIME_API_KEY"),
+		WakaTimeOAuthToken:      envFirst("WAKATIME_OAUTH_TOKEN"),
 		GitHubToken:             envFirst("GITHUB_TOKEN"),
 		FMPAPIKey:               envFirst("FMP_API_KEY"),
 		OpenRouterManagementKey: envFirst("OPENROUTER_MANAGEMENT_KEY"),

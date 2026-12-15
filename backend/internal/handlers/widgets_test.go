@@ -271,6 +271,36 @@ func TestWakatimeTanpaKey503(t *testing.T) {
 	}
 }
 
+// Personal OAuth token dipakai sebagai Bearer (API key kini ditolak
+// WakaTime di endpoint data dengan 403) — dan bisa dipakai TANPA API key.
+func TestWakatimeOAuthBearer(t *testing.T) {
+	var gotAuth string
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(r.URL.Path, "/summaries"):
+			_, _ = w.Write([]byte(`{"start":"2026-05-09T00:00:00+00:00","end":"2026-05-15T00:00:00+00:00","data":[{"range":{"date":"2026-05-09"},"grand_total":{"total_seconds":3600},"languages":[],"categories":[]}]}`))
+		case strings.Contains(r.URL.Path, "all_time_since_today"):
+			_, _ = w.Write([]byte(`{"data":{"text":"1 hrs 0 mins","total_seconds":3600}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{WakaTimeOAuthToken: "tok-uji-123"})
+	srv.wakaTimeBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/wakatime", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("dengan OAuth token harus 200, dapat %d %s", rec.Code, rec.Body.String())
+	}
+	if gotAuth != "Bearer tok-uji-123" {
+		t.Errorf("header Authorization harus Bearer dari OAuth token, dapat %q", gotAuth)
+	}
+}
+
 func TestWakatimeAgregasi(t *testing.T) {
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
