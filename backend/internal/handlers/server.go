@@ -154,13 +154,11 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 
 		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-		// HSTS hanya bila koneksi ini sendiri TLS. X-Forwarded-Proto dari
-		// header bisa dipalsukan pengunjung origin-langsung (Go hanya di
-		// jaringan internal Docker, TLS publik diterminasi proxy depan —
-		// HSTS untuk browser publik dipasang Next.js di tepi luar).
-		if r.TLS != nil {
-			h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-		}
+		// HSTS selalu dipasang: di belakang Next (rewrite) respons ini
+		// mencapai browser publik lewat HTTPS sehingga header dihormati;
+		// di HTTP polos browser mengabaikannya. Sebelumnya hanya bila
+		// TLS langsung — API lewat rewrite jadi tanpa HSTS.
+		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 
 		// Normalisasi trailing slash (308) agar Go langsung konsisten
 		// dengan perilaku Next yang tidak 404 untuk /api/posts/ dkk.
