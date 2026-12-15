@@ -5,7 +5,6 @@ import { AboutSection } from "@/components/home/about-section";
 import {
   LazySkillsSection,
   LazyExperienceSection,
-  LazyCoursesSection,
   LazyEducationSection,
   LazyCodingProgress,
   LazyDuolingoProgress,
@@ -30,7 +29,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
         <FadeSection><LazySkillsSection /></FadeSection>
         <FadeSection><LazyExperienceSection /></FadeSection>
-        <FadeSection><LazyCoursesSection /></FadeSection>
+        {/* Courses: TIDAK dirender saat COURSES kosong (courses-section
+            return null) — wrapper FadeSection di sini akan menyisakan
+            slot kosong + gap ganda. Tambahkan lagi baris ini bila
+            src/data/courses.ts sudah diisi course asli. */}
         <FadeSection><LazyEducationSection /></FadeSection>
         <FadeSection><LazyCodingProgress /></FadeSection>
         <FadeSection><LazyDuolingoProgress /></FadeSection>
