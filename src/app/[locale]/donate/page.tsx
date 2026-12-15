@@ -105,7 +105,7 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
             <li>• {t("reason3")}</li>
             <li>• {t("reason4")}</li>
           </ul>
-          <p className="text-sm font-medium text-foreground">{t("thankYou")}</p>
+          <p className="text-center text-sm font-medium text-foreground">{t("thankYou")}</p>
         </div>
 
         {/* EVM / Crypto */}
