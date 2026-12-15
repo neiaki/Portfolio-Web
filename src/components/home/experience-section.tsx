@@ -173,18 +173,16 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
           id={`exp-highlights-${index}`}
           className={`grid transition-all duration-200 ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
         >
-          <ul
-            inert={!open}
-            aria-hidden={!open}
-            className="overflow-hidden flex flex-col gap-1.5 mt-1 min-h-0"
-          >
+          <div className="overflow-hidden" inert={!open} aria-hidden={!open}>
+            <ul className="flex flex-col gap-1.5 mt-1">
             {(locale === "id" ? exp.highlights : exp.highlightsEn).map((h, i) => (
               <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
                 <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary/60" />
                 {h}
               </li>
             ))}
-          </ul>
+            </ul>
+          </div>
         </div>
       </div>
     </div>

@@ -84,16 +84,20 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
     let finished = false;
 
     let exitTimer: number | undefined;
+    let gateTimer: number | undefined;
     const finish = () => {
       if (finished) return;
       finished = true;
       clearInterval(tick);
       setProgress(100);
-      // Gerbang animasi hero dibuka saat fade-out mulai: urutan entrance
-      // terlihat utuh di balik loader yang memudar, bukan habis tak
-      // terlihat di belakangnya. Kunjungan ulang: theme-init.js sudah
-      // menyetel hero-ready sebelum paint.
-      document.documentElement.classList.add("hero-ready");
+      // Gerbang animasi hero dibuka ~120ms memasuki fade-out: beat
+      // pertama entrance tidak lagi tertutup overlay yang baru mulai
+      // memudar. Kunjungan ulang: theme-init.js sudah menyetel
+      // hero-ready sebelum paint.
+      gateTimer = window.setTimeout(
+        () => document.documentElement.classList.add("hero-ready"),
+        120,
+      );
       setLeaving(true);
       exitTimer = window.setTimeout(() => setDone(true), 250);
     };
@@ -114,6 +118,7 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
     return () => {
       clearInterval(tick);
       if (exitTimer !== undefined) window.clearTimeout(exitTimer);
+      if (gateTimer !== undefined) window.clearTimeout(gateTimer);
       window.removeEventListener("keydown", skip);
       window.removeEventListener("click", skipClick);
     };

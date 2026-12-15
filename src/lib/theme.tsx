@@ -45,13 +45,22 @@ function readStoredTheme(): ThemeId {
   }
 }
 
-function applyTheme(id: ThemeId) {
+let themeFadeTimer: number | undefined;
+
+function applyTheme(id: ThemeId, animate = true) {
   const def = getTheme(id);
   const root = document.documentElement;
-  // Fade singkat saat ganti tema (kelas dicabut 350ms kemudian) —
-  // transisi warna menyeluruh hanya dalam jendela pergantian ini.
-  root.classList.add("theme-switching");
-  window.setTimeout(() => root.classList.remove("theme-switching"), 350);
+  // Fade singkat saat ganti tema — hanya pada pergantian eksplisit,
+  // bukan sinkronisasi awal dari storage. Timer sebelumnya dibatalkan
+  // agar toggle cepat beruntun tidak terpotong di tengah.
+  if (animate) {
+    root.classList.add("theme-switching");
+    if (themeFadeTimer !== undefined) window.clearTimeout(themeFadeTimer);
+    themeFadeTimer = window.setTimeout(
+      () => root.classList.remove("theme-switching"),
+      350,
+    );
+  }
   root.setAttribute("data-theme", def.id);
   root.classList.toggle("dark", def.mode === "dark");
   root.classList.toggle("light", def.mode === "light");
@@ -72,7 +81,7 @@ export function ThemeProvider({
   // setelah hydration; script di layout sudah mencegah flash warna.
   useEffect(() => {
     const storedTheme = readStoredTheme();
-    applyTheme(storedTheme);
+    applyTheme(storedTheme, false);
     setThemeState(storedTheme);
   }, []);
 
