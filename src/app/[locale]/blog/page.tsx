@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { BlogPageClient } from "@/components/blog/blog-page-client";
-import { getAllPosts } from "@/lib/blog";
+import { getAllPosts, type PostLocale } from "@/lib/blog";
 import type { Metadata } from "next";
 import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
 
@@ -36,10 +36,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default function BlogPage() {
+export default async function BlogPage({ params }: Props) {
+  const { locale } = await params;
   // Daftar post lokal dirender di server (SSR) agar link/judul ada di HTML
   // awal untuk crawler — sisanya (tab Dev.to/Medium) tetap client-side.
-  const initialPosts = getAllPosts();
+  // Varian konten mengikuti locale URL (fallback EN bila belum ada).
+  const initialPosts = getAllPosts(locale as PostLocale);
   return (
     <Suspense>
       <BlogPageClient initialPosts={initialPosts} />

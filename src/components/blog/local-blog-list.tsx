@@ -5,7 +5,7 @@ import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Calendar, Clock } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { TagChip } from "@/components/blog/tag-chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PostMeta } from "@/lib/blog";
 
@@ -49,7 +49,7 @@ export function LocalBlogList({ locale, initialPosts }: LocalBlogListProps) {
     setFailed(false);
     setLoading(true);
     const controller = new AbortController();
-    fetchJson<PostMeta[]>("/api/posts", { signal: controller.signal })
+    fetchJson<PostMeta[]>(`/api/posts?locale=${locale}`, { signal: controller.signal })
       .then((d) => {
         const next = Array.isArray(d) ? d : [];
         postsRef.current = next;
@@ -126,9 +126,7 @@ export function LocalBlogList({ locale, initialPosts }: LocalBlogListProps) {
           {post.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-0.5">
               {post.tags.map((tag) => (
-                <Badge key={tag} variant="outline" className="text-[11px] py-0 px-2">
-                  {tag}
-                </Badge>
+                <TagChip key={tag} tag={tag} className="text-[11px] py-0 px-2" />
               ))}
             </div>
           )}

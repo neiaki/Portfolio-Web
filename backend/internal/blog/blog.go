@@ -25,6 +25,10 @@ type PostMeta struct {
 	Tags        []string `json:"tags"`
 	Published   bool     `json:"published"`
 	ReadTime    int      `json:"readTime"`
+	Locale      string   `json:"locale"`
+	// AvailableLocales adalah varian terbit slug ini ("en"/"id") —
+	// sama seperti field opsional di lib/blog.ts.
+	AvailableLocales []string `json:"availableLocales"`
 }
 
 // Store membaca artikel dari satu folder.
@@ -45,13 +49,13 @@ func ValidSlug(slug string) bool {
 	return slugRe.MatchString(slug)
 }
 
-// filePathFor mengubah slug menjadi path file, menolak traversal
-// (padanan pengecekan startsWith(CONTENT_DIR + sep) di versi TS).
-func (s *Store) filePathFor(slug string) (string, bool) {
+// filePathForDir mengubah slug menjadi path file di dir tertentu,
+// menolak traversal (padanan pengecekan startsWith di versi TS).
+func (s *Store) filePathForDir(dir, slug string) (string, bool) {
 	if !ValidSlug(slug) {
 		return "", false
 	}
-	dir := filepath.Clean(s.Dir)
+	dir = filepath.Clean(dir)
 	full := filepath.Join(dir, slug+".mdx")
 	rel, err := filepath.Rel(dir, full)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
@@ -60,10 +64,14 @@ func (s *Store) filePathFor(slug string) (string, bool) {
 	return full, true
 }
 
-// Get membaca satu artikel berdasarkan slug (termasuk yang belum published).
-// Mengembalikan (nil, false) bila slug invalid atau file tidak ada.
-func (s *Store) Get(slug string) (*PostMeta, bool) {
-	path, ok := s.filePathFor(slug)
+// idDir adalah folder varian Indonesia (content/blog/id) — padanan
+// LOCALE_DIRS di lib/blog.ts.
+func (s *Store) idDir() string {
+	return filepath.Join(s.Dir, "id")
+}
+
+func (s *Store) getAt(dir, slug, locale string) (*PostMeta, bool) {
+	path, ok := s.filePathForDir(dir, slug)
 	if !ok {
 		return nil, false
 	}
@@ -71,28 +79,86 @@ func (s *Store) Get(slug string) (*PostMeta, bool) {
 	if err != nil {
 		return nil, false
 	}
-	meta, found := parsePost(slug, string(raw))
+	meta, found := parsePost(slug, string(raw), locale)
 	if !found {
 		return nil, false
 	}
 	return meta, true
 }
 
-// List mengembalikan semua artikel yang published, terbaru dulu
-// (padanan getAllPosts). Folder tidak ada → slice kosong (bukan nil)
-// supaya JSON selalu [] dan tidak pernah null.
-func (s *Store) List() []PostMeta {
-	entries, err := os.ReadDir(s.Dir)
-	if err != nil {
-		return []PostMeta{}
+// GetLocale memilih varian seperti pickVariant di lib/blog.ts: EN
+// adalah basis bahasa sumber; locale id mengambil varian ID yang
+// terbit dan selain itu fallback EN. AvailableLocales diisi varian
+// yang terbit.
+func (s *Store) GetLocale(slug, locale string) (*PostMeta, bool) {
+	en, enOK := s.getAt(s.Dir, slug, "en")
+	idPost, idOK := s.getAt(s.idDir(), slug, "id")
+	available := []string{}
+	if enOK && en.Published {
+		available = append(available, "en")
 	}
-	out := []PostMeta{}
+	if idOK && idPost.Published {
+		available = append(available, "id")
+	}
+	var chosen *PostMeta
+	if locale == "id" {
+		switch {
+		case idOK && idPost.Published:
+			chosen = idPost
+		case enOK:
+			chosen = en
+		case idOK:
+			chosen = idPost
+		}
+	} else {
+		switch {
+		case enOK:
+			chosen = en
+		case idOK:
+			chosen = idPost
+		}
+	}
+	if chosen == nil {
+		return nil, false
+	}
+	chosen.AvailableLocales = available
+	return chosen, true
+}
+
+// Get membaca satu artikel berdasarkan slug (termasuk yang belum published).
+// Mengembalikan (nil, false) bila slug invalid atau file tidak ada.
+func (s *Store) Get(slug string) (*PostMeta, bool) {
+	return s.GetLocale(slug, "en")
+}
+
+func (s *Store) listSlugs(dir string) []string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	slugs := []string{}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".mdx") {
 			continue
 		}
-		slug := strings.TrimSuffix(e.Name(), ".mdx")
-		if meta, ok := s.Get(slug); ok && meta.Published {
+		slugs = append(slugs, strings.TrimSuffix(e.Name(), ".mdx"))
+	}
+	return slugs
+}
+
+// ListLocale mengembalikan semua artikel yang published untuk locale
+// diminta, terbaru dulu (padanan getAllPosts(locale)). Folder tidak
+// ada → slice kosong (bukan nil) supaya JSON selalu [] dan tidak
+// pernah null.
+func (s *Store) ListLocale(locale string) []PostMeta {
+	seen := map[string]bool{}
+	out := []PostMeta{}
+	for _, slug := range append(s.listSlugs(s.Dir), s.listSlugs(s.idDir())...) {
+		if seen[slug] {
+			continue
+		}
+		seen[slug] = true
+		if meta, ok := s.GetLocale(slug, locale); ok && meta.Published {
 			out = append(out, *meta)
 		}
 	}
@@ -107,9 +173,14 @@ func (s *Store) List() []PostMeta {
 	return out
 }
 
+// List mengembalikan semua artikel EN yang published (kompatibilitas).
+func (s *Store) List() []PostMeta {
+	return s.ListLocale("en")
+}
+
 // parsePost mengurai frontmatter --- ... --- dan menghitung readTime
 // dari isi artikel (200 kata/menit, minimum 1 — sama seperti lib/blog.ts).
-func parsePost(slug, raw string) (*PostMeta, bool) {
+func parsePost(slug, raw, locale string) (*PostMeta, bool) {
 	frontmatter, body, hasFM := splitFrontmatter(raw)
 	if !hasFM {
 		// gray-matter menerima file tanpa frontmatter (semua field kosong,
@@ -122,6 +193,7 @@ func parsePost(slug, raw string) (*PostMeta, bool) {
 		Slug:      slug,
 		Tags:      []string{},
 		Published: true,
+		Locale:    locale,
 	}
 	if hasFM {
 		parseFrontmatter(frontmatter, meta)

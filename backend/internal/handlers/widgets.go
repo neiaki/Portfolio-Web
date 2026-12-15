@@ -27,9 +27,15 @@ func (s *Server) posts(w http.ResponseWriter, r *http.Request) {
 	// (versi TS membaca dari FS tiap request). Cache 1 jam di memory+DB
 	// persisten pernah membuat artikel baru tak terlihat sampai 1 jam
 	// dan folder hilang ter-cache sebagai [] sukses.
+	// ?locale=id → varian Indonesia (fallback EN per artikel); selain
+	// itu EN. Sama seperti route TS /api/posts.
+	locale := "en"
+	if r.URL.Query().Get("locale") == "id" {
+		locale = "id"
+	}
 	list := []any{}
 	if s.blog != nil {
-		for _, post := range s.blog.List() {
+		for _, post := range s.blog.ListLocale(locale) {
 			list = append(list, post)
 		}
 	}

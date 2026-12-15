@@ -1,0 +1,112 @@
+---
+title: "Setup Arch Linux + Hyprland Saya"
+description: "Bagaimana saya mengonfigurasi daily driver saya: Arch Linux, compositor Hyprland, Catppuccin di mana-mana, dan workflow yang dibangun untuk kecepatan."
+date: "2025-11-20"
+tags: ["Arch Linux", "Hyprland", "Linux", "Dotfiles"]
+published: true
+---
+
+Saya sudah menjalankan Arch Linux sebagai sistem operasi utama lebih dari dua tahun. Tulisan ini membahas setup saya saat ini — yang berhasil, yang sudah saya tinggalkan, dan dotfiles di baliknya.
+
+## Kenapa Arch?
+
+Rolling release berarti saya langsung mendapat update perangkat lunak. AUR punya hampir semuanya. Dan proses memasangnya mengajarkan saya lebih banyak soal cara Linux benar-benar bekerja dibanding distro mana pun.
+
+Saya mencoba Ubuntu selama setahun, lalu Pop!_OS. Keduanya distro yang baik. Tapi saya selalu mentok di titik di mana saya ingin mengubah sesuatu dan tidak bisa tanpa melawan sistemnya. Arch justru tidak menghalangi.
+
+Kekurangannya: kamu pasti akan merusak sesuatu. Update kernel, perubahan display server, keanehan Wayland — itu terjadi. Tapi setelah cukup sering rusak, kamu mengembangkan peta mental sistemnya yang membuat debugging jadi cepat.
+
+## Compositor: Hyprland
+
+Hyprland adalah compositor Wayland yang terasa seperti penerus spiritual i3/sway — tiling, berbasis keyboard, tapi dengan animasi yang halus. Konfigurasinya deklaratif dan tinggal di `~/.config/hypr/hyprland.conf`.
+
+```ini
+# Warna border Catppuccin Mocha
+general {
+  col.active_border = rgba(89b4faee) rgba(cba6f7ee) 45deg
+  col.inactive_border = rgba(45475aaa)
+  gaps_in = 4
+  gaps_out = 8
+  border_size = 2
+}
+
+animations {
+  enabled = true
+  bezier = myBezier, 0.05, 0.9, 0.1, 1.05
+  animation = windows, 1, 7, myBezier
+  animation = fade, 1, 7, default
+  animation = workspaces, 1, 6, default
+}
+```
+
+Kurva `bezier` memberi jendela rasa pegas yang memuaskan saat membuka. Saya menghabiskan terlalu lama menyetelnya.
+
+## Terminal Stack
+
+| Alat | Fungsi |
+|------|------|
+| `kitty` | Terminal dengan akselerasi GPU |
+| `zsh` + Starship | Shell dengan prompt cepat |
+| `neovim` | Editor (konfigurasi LazyVim) |
+| `tmux` | Manajemen sesi |
+| `yazi` | File manager |
+| `fzf` | Fuzzy finder — terhubung ke Ctrl+R dan pencarian file |
+
+Kitty menggantikan Alacritty karena mendukung ligatur dan render gambar di terminal — berguna saat memakai `yazi` sebagai file manager.
+
+## Konfigurasi Neovim
+
+Saya mulai dari LazyVim sebagai basis lalu menyesuaikannya. Plugin kunci:
+
+- `catppuccin/nvim` — skema warna
+- `nvim-telescope/telescope.nvim` — pencarian file fuzzy
+- `nvim-lualine/lualine.nvim` — statusline
+- `folke/noice.nvim` — menggantikan command line UI
+- `stevearc/oil.nvim` — mengedit filesystem seperti buffer
+
+Konfigurasinya tinggal di `~/.config/nvim/`. Saya menambahkan pelacakan WakaTime agar bisa melihat persis berapa lama saya menghabiskan waktu di Neovim vs VS Code.
+
+## Menemakan Semua dengan Catppuccin
+
+Tujuannya adalah palet terpadu di semua alat. Catppuccin mendukung hampir setiap aplikasi lewat port komunitas:
+
+- `kitty` → Catppuccin Mocha
+- `neovim` → `catppuccin/nvim`
+- `hyprland` → border/warna Mocha kustom
+- `waybar` → CSS kustom dengan palet Mocha
+- `rofi` / `fuzzel` → konfigurasi Mocha kustom
+- `gtk` → tema `catppuccin-gtk`
+- `cursors` → Bibata cursors
+
+Palet Mocha: `#1e1e2e` base, `#cba6f7` mauve, `#89b4fa` biru, `#a6e3a1` hijau. Saya bahkan memakainya di website ini.
+
+## Waybar
+
+Waybar adalah status bar saya. Modul kustom yang saya tambahkan:
+
+```json
+"custom/wakatime": {
+    "exec": "~/.config/waybar/scripts/wakatime.sh",
+    "interval": 300,
+    "format": " {}",
+    "tooltip": false
+}
+```
+
+Ini menarik statistik WakaTime saya dan menampilkan waktu coding hari ini langsung di bar.
+
+## Performa
+
+Di mesin saya (Ryzen 5 5600 + 16GB RAM + RTX 3060), boot ke desktop memakan waktu sekitar **8 detik**. Penggunaan RAM saat idle di bawah 600MB. Tanpa GNOME, tanpa KDE, tanpa layanan background Electron.
+
+Sebagai perbandingan, setup Ubuntu saya sebelumnya dengan GNOME memakai 1,4GB RAM saat idle.
+
+## Yang Akan Saya Lakukan Berbeda
+
+1. **Mulai dengan EndeavourOS** kalau mau Arch tanpa setup manual. Saya tetap memilih Arch murni demi pengalaman belajarnya, tapi EndeavourOS menghemat waktu.
+2. **Pasang Timeshift sebelum kustomisasi** — titik rollback menyelamatkan saya saat `pacman -Syu` merusak sesi Wayland saya.
+3. **Jangan terlalu cepat memoles tampilan.** Saya menghabiskan bulan pertama dengan menyetel warna alih-alih benar-benar memakai sistemnya. Rapikan workflow-nya dulu.
+
+## Dotfiles
+
+Semua konfigurasi saya tinggal di repo git bare yang disinkronkan ke GitHub. Kalau mau meniru sesuatu, README-nya menjelaskan metode setup-nya (trik repo git `--bare` — tidak perlu symlink).

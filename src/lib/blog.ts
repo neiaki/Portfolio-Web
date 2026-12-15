@@ -4,6 +4,13 @@ import matter from "gray-matter";
 
 const CONTENT_DIR = path.join(process.cwd(), "content/blog");
 
+export type PostLocale = "en" | "id";
+
+const LOCALE_DIRS: Record<PostLocale, string> = {
+  en: CONTENT_DIR,
+  id: path.join(CONTENT_DIR, "id"),
+};
+
 export interface PostMeta {
   slug: string;
   title: string;
@@ -12,15 +19,19 @@ export interface PostMeta {
   tags: string[];
   published: boolean;
   readTime: number;
+  /** Locale konten varian ini (selalu diisi lib; opsional untuk fixture). */
+  locale?: PostLocale;
+  /** Varian terbit yang tersedia untuk slug ini. */
+  availableLocales?: PostLocale[];
 }
 
 export interface Post extends PostMeta {
   content: string;
 }
 
-function parsePost(slug: string): Post | null {
+function parsePostAt(dir: string, slug: string, locale: PostLocale): Post | null {
   if (!/^[a-z0-9-]+$/i.test(slug)) return null;
-  const filePath = path.join(CONTENT_DIR, `${slug}.mdx`);
+  const filePath = path.join(dir, `${slug}.mdx`);
   if (!filePath.startsWith(CONTENT_DIR + path.sep)) return null;
   if (!fs.existsSync(filePath)) return null;
 
@@ -37,22 +48,49 @@ function parsePost(slug: string): Post | null {
     tags: Array.isArray(data.tags) ? data.tags : [],
     published: data.published !== false,
     readTime: Math.max(1, Math.ceil(wordCount / 200)),
+    locale,
     content,
   };
 }
 
-export function getAllPosts(): PostMeta[] {
-  if (!fs.existsSync(CONTENT_DIR)) return [];
+// Pilih varian untuk locale diminta. EN adalah basis bahasa sumber:
+// URL /en selalu mengambil varian EN bila ada. URL /id mengambil
+// varian ID bila terbit, selain itu fallback EN (canonical tetap EN
+// — lihat metadata halaman detail).
+function pickVariant(slug: string, locale: PostLocale): Post | null {
+  const en = parsePostAt(LOCALE_DIRS.en, slug, "en");
+  const id = parsePostAt(LOCALE_DIRS.id, slug, "id");
+  const availableLocales = [en, id]
+    .filter((p): p is Post => p !== null && p.published)
+    .map((p) => p.locale as PostLocale);
+  const chosen =
+    locale === "id" ? (id?.published ? id : (en ?? id)) : (en ?? id);
+  return chosen ? { ...chosen, availableLocales } : null;
+}
 
+function listSlugs(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
   return fs
-    .readdirSync(CONTENT_DIR)
+    .readdirSync(dir)
     .filter((f) => f.endsWith(".mdx"))
-    .map((f) => parsePost(f.replace(/\.mdx$/, "")))
+    .map((f) => f.replace(/\.mdx$/, ""));
+}
+
+export function getAllPosts(locale: PostLocale = "en"): PostMeta[] {
+  const slugs = [
+    ...new Set([...listSlugs(LOCALE_DIRS.en), ...listSlugs(LOCALE_DIRS.id)]),
+  ];
+
+  return slugs
+    .map((slug) => pickVariant(slug, locale))
     .filter((p): p is Post => p !== null && p.published)
     .sort((a, b) => (a.date > b.date ? -1 : 1))
     .map(({ content: _content, ...meta }) => meta);
 }
 
-export function getPostBySlug(slug: string): Post | null {
-  return parsePost(slug);
+export function getPostBySlug(
+  slug: string,
+  locale: PostLocale = "en",
+): Post | null {
+  return pickVariant(slug, locale);
 }

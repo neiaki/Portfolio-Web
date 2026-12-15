@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { ArrowUpRight, Clock, Calendar } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TagBrandIcon } from "@/components/blog/tag-chip";
 import { fetchJson } from "@/lib/fetch-json";
 
 interface Article {
@@ -66,8 +67,9 @@ function ArticleCard({ article }: { article: Article }) {
             {article.tags.slice(0, 3).map((tag) => (
               <span
                 key={tag}
-                className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
               >
+                <TagBrandIcon tag={tag} className="h-2.5 w-2.5" />
                 #{tag}
               </span>
             ))}

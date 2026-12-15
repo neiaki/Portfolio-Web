@@ -3,8 +3,8 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import { MainLayout } from "@/components/layout/main-layout";
-import { Badge } from "@/components/ui/badge";
-import { getPostBySlug, getAllPosts } from "@/lib/blog";
+import { TagChip } from "@/components/blog/tag-chip";
+import { getPostBySlug, getAllPosts, type PostLocale } from "@/lib/blog";
 import { compileMDX } from "@/lib/mdx";
 import { CodeCopyInit } from "@/components/blog/code-copy";
 import { ReadingProgress } from "@/components/blog/reading-progress";
@@ -30,25 +30,32 @@ export const dynamicParams = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
-  const post = getPostBySlug(slug);
+  const post = getPostBySlug(slug, locale as PostLocale);
   // Draft/tidak ada: jangan bocorkan judul draft ke <title> soft-404.
   if (!post?.published) return { title: "Not Found" };
-  const baseUrl = SITE_URL;
+  const postPath = `/blog/${slug}`;
+  // Konten benar-benar berbahasa locale URL → canonical diri sendiri +
+  // hreflang berpasangan. Varian belum diterjemahkan (fallback EN di
+  // URL /id): canonical tetap EN dan hreflang id tidak dipasangkan.
+  const localized = post.locale === locale;
+  const canonical = canonicalUrl(localized ? locale : "en", postPath);
+  const languages: Record<string, string> = {
+    en: canonicalUrl("en", postPath),
+    "x-default": canonicalUrl("en", postPath),
+  };
+  if (post.availableLocales?.includes("id")) {
+    languages.id = canonicalUrl("id", postPath);
+  }
+  const isId = post.locale === "id";
+  const hasAlternate = (post.availableLocales?.length ?? 0) > 1;
   return {
     title: post.title,
     description: post.description,
-    // Post hanya tersedia dalam Bahasa Inggris: canonical selalu URL EN
-    // dan hreflang id SENGAJA tidak dipasangkan (konten tidak terlokalisasi).
-    alternates: {
-      canonical: canonicalUrl("en", `/blog/${slug}`),
-      languages: {
-        en: canonicalUrl("en", `/blog/${slug}`),
-        "x-default": canonicalUrl("en", `/blog/${slug}`),
-      },
-    },
+    alternates: { canonical, languages },
     openGraph: {
-      url: canonicalUrl("en", `/blog/${slug}`),
-      locale: "en_US",
+      url: canonical,
+      locale: isId ? "id_ID" : "en_US",
+      alternateLocale: hasAlternate ? (isId ? "en_US" : "id_ID") : undefined,
       title: post.title,
       description: post.description,
       type: "article",
@@ -69,15 +76,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function BlogPostPage({ params }: Props) {
   const { locale, slug } = await params;
   const t = await getTranslations({ locale, namespace: "blog" });
-  const post = getPostBySlug(slug);
+  const post = getPostBySlug(slug, locale as PostLocale);
 
   if (!post || !post.published) notFound();
 
-  // Post hanya berbahasa Inggris. JANGAN permanentRedirect /id -> /en di
-  // sini: cookie NEXT_LOCALE=id membuat middleware me-redirect balik ke
-  // /id/... sehingga terjadi loop ERR_TOO_MANY_REDIRECTS. Menyajikan
-  // konten EN di URL /id (dengan canonical EN di metadata) adalah jalur
-  // yang benar — duplikasi dikendalikan canonical, bukan redirect.
+  // Varian konten mengikuti locale URL; fallback EN di URL /id tetap
+  // disajikan di tempat (canonical EN di metadata). Redirect /id -> /en
+  // DILARANG: cookie NEXT_LOCALE=id membuat middleware redirect balik
+  // sehingga terjadi loop ERR_TOO_MANY_REDIRECTS.
+  const contentLocale = post.locale === locale ? locale : "en";
+  const tNav = await getTranslations({ locale: contentLocale, namespace: "nav" });
+  const tBlogBase = await getTranslations({ locale: contentLocale, namespace: "blog" });
 
   const Content = await compileMDX(post.content);
   const headings = extractHeadings(post.content);
@@ -86,13 +95,13 @@ export default async function BlogPostPage({ params }: Props) {
   const readTime = Math.max(1, Math.ceil(wordCount / 200));
 
   // Related posts: share at least 1 tag, exclude self
-  const allPosts = getAllPosts();
+  const allPosts = getAllPosts(locale as PostLocale);
   const related = allPosts
     .filter((p) => p.slug !== slug && p.tags.some((t) => post.tags.includes(t)))
     .slice(0, 3);
 
   const baseUrl = SITE_URL;
-  const postUrl = canonicalUrl("en", `/blog/${slug}`);
+  const postUrl = canonicalUrl(contentLocale, `/blog/${slug}`);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -112,18 +121,18 @@ export default async function BlogPostPage({ params }: Props) {
     },
     url: postUrl,
     keywords: post.tags.join(", "),
-    inLanguage: "en",
+    inLanguage: contentLocale === "id" ? "id-ID" : "en-US",
     timeRequired: `PT${readTime}M`,
   };
 
-  // Breadcrumb mengikuti URL kanonis post (EN), bukan locale URL saat ini,
+  // Breadcrumb mengikuti bahasa konten aktual (URL + nama terlokalisasi),
   // supaya semua item konsisten dalam satu hierarki URL.
   const breadcrumbLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: canonicalUrl("en", "/") },
-      { "@type": "ListItem", position: 2, name: "Blog", item: canonicalUrl("en", "/blog") },
+      { "@type": "ListItem", position: 1, name: tNav("home"), item: canonicalUrl(contentLocale, "/") },
+      { "@type": "ListItem", position: 2, name: tBlogBase("title"), item: canonicalUrl(contentLocale, "/blog") },
       { "@type": "ListItem", position: 3, name: post.title, item: postUrl },
     ],
   };
@@ -157,7 +166,7 @@ export default async function BlogPostPage({ params }: Props) {
           <div className="flex flex-col gap-3">
             <h1 className="text-2xl font-bold text-foreground leading-snug">{post.title}</h1>
             <p className="text-muted-foreground leading-relaxed">{post.description}</p>
-            {locale === "id" && (
+            {contentLocale !== locale && (
               <p className="text-xs text-muted-foreground">Catatan: artikel ini ditulis dalam Bahasa Inggris.</p>
             )}
 
@@ -181,9 +190,7 @@ export default async function BlogPostPage({ params }: Props) {
             {post.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {post.tags.map((tag) => (
-                  <Badge key={tag} variant="outline" className="text-xs">
-                    {tag}
-                  </Badge>
+                  <TagChip key={tag} tag={tag} className="text-xs" />
                 ))}
               </div>
             )}
@@ -192,7 +199,7 @@ export default async function BlogPostPage({ params }: Props) {
           <hr className="border-border" />
 
           {/* MDX Content */}
-          <article lang="en" className="prose prose-sm max-w-none dark:prose-invert
+          <article lang={post.locale} className="prose prose-sm max-w-none dark:prose-invert
             prose-headings:font-semibold prose-headings:text-foreground
             prose-p:text-muted-foreground prose-p:leading-relaxed
             prose-a:text-primary prose-a:no-underline hover:prose-a:underline

@@ -31,21 +31,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Blog posts — konten hanya Bahasa Inggris, hreflang id tidak dipasangkan.
+  // Blog posts — hreflang id hanya dipasangkan bila varian Indonesia
+  // benar-benar terbit (konten fallback EN tidak dipasangkan).
   for (const post of getAllPosts()) {
     const path = `/blog/${post.slug}`;
+    const hasId = post.availableLocales?.includes("id") ?? false;
+    const languages: Record<string, string> = {
+      en: canonicalUrl("en", path),
+      "x-default": canonicalUrl("en", path),
+    };
+    if (hasId) languages.id = canonicalUrl("id", path);
     entries.push({
       url: canonicalUrl("en", path),
-      alternates: {
-        languages: {
-          en: canonicalUrl("en", path),
-          "x-default": canonicalUrl("en", path),
-        },
-      },
+      alternates: { languages },
       lastModified: new Date(post.date),
       changeFrequency: "monthly",
       priority: 0.6,
     });
+    if (hasId) {
+      entries.push({
+        url: canonicalUrl("id", path),
+        alternates: { languages },
+        lastModified: new Date(post.date),
+        changeFrequency: "monthly",
+        priority: 0.6,
+      });
+    }
   }
 
   // Projects (Go → Supabase → GitHub). Skema projects tidak punya updated_at,

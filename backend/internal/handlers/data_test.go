@@ -284,6 +284,37 @@ func TestPostsDanNowReading(t *testing.T) {
 	}
 }
 
+func TestPostsLocaleID(t *testing.T) {
+	contentDir := t.TempDir()
+	writeFile(t, filepath.Join(contentDir, "blog", "artikel-uji.mdx"), samplePost)
+	writeFile(t, filepath.Join(contentDir, "blog", "id", "artikel-uji.mdx"),
+		strings.Replace(samplePost, "Artikel Uji", "Artikel Uji ID", 1))
+	writeFile(t, filepath.Join(contentDir, "blog", "arsip-lama.mdx"), strings.Replace(samplePost, "2026-01-15", "2024-05-05", 1))
+
+	srv := newTestServer(t, config.Config{ContentDir: contentDir})
+
+	// Tanpa parameter: EN (perilaku lama) + field locale terisi.
+	rec := do(t, srv, http.MethodGet, "/api/posts", nil, nil)
+	posts := decodeJSON[[]map[string]any](t, rec)
+	if len(posts) != 2 || posts[0]["title"] != "Artikel Uji" || posts[0]["locale"] != "en" {
+		t.Fatalf("posts EN salah: %s", rec.Body.String())
+	}
+
+	// ?locale=id: varian ID terpilih; artikel tanpa varian ID fallback EN.
+	rec = do(t, srv, http.MethodGet, "/api/posts?locale=id", nil, nil)
+	posts = decodeJSON[[]map[string]any](t, rec)
+	if len(posts) != 2 || posts[0]["title"] != "Artikel Uji ID" || posts[0]["locale"] != "id" {
+		t.Fatalf("posts ID salah: %s", rec.Body.String())
+	}
+	avail, _ := posts[0]["availableLocales"].([]any)
+	if len(avail) != 2 {
+		t.Errorf("availableLocales harus [en id], dapat %v", posts[0]["availableLocales"])
+	}
+	if posts[1]["locale"] != "en" {
+		t.Errorf("artikel tanpa varian ID harus fallback EN, dapat %v", posts[1]["locale"])
+	}
+}
+
 func TestNowReadingFileHilangNull(t *testing.T) {
 	srv := newTestServer(t, config.Config{ContentDir: t.TempDir()})
 	rec := do(t, srv, http.MethodGet, "/api/now-reading", nil, nil)

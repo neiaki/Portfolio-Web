@@ -1,0 +1,128 @@
+---
+title: "Membangun Portofolio Ini dengan Next.js 16"
+description: "Tinjauan di balik layar bagaimana saya membangun portofolio pribadi menggunakan Next.js, Tailwind v4, dan Catppuccin terbaru."
+date: "2026-01-15"
+tags: ["Next.js", "TypeScript", "Tailwind CSS"]
+published: true
+---
+
+Ketika memutuskan membangun ulang portofolio saya, saya punya satu tujuan: merilis sesuatu yang terasa *milik saya* — cepat, bersih, dan berpendirian. Ini hasilnya dan alasannya.
+
+## Stack yang Dipakai
+
+- **Next.js 16** — App Router, Turbopack, React Server Components
+- **Tailwind CSS v4** — konfigurasi CSS-first, sistem warna OKLCH
+- **Catppuccin** — tema Mocha (gelap) dan Latte (terang)
+- **next-intl v4** — dukungan dua bahasa (EN + ID)
+- **Framer Motion** — transisi halaman dan animasi section
+- **react-icons** — 80+ ikon brand untuk section skills
+
+## Kenapa Catppuccin?
+
+Saya sudah memakai Catppuccin di desktop (Arch + Hyprland) lebih dari setahun. Palet yang sama di terminal, editor, dan sekarang website terasa kohesif. Model warna OKLCH cocok sempurna dengan sistem warna baru Tailwind v4.
+
+```css
+/* Mode gelap — Catppuccin Mocha */
+.dark {
+  --background: oklch(0.175 0.030 268);
+  --primary: oklch(0.745 0.126 244);  /* Biru */
+  --card: oklch(0.245 0.023 268);
+}
+
+/* Mode terang — Catppuccin Latte */
+:root {
+  --background: oklch(0.940 0.008 268);
+  --primary: oklch(0.580 0.148 271);  /* Lavender */
+}
+```
+
+Model OKLCH memudahkan pembuatan palet yang seragam secara perseptual — sesuaikan lightness dan chroma tanpa hue bergeser tak terduga seperti pada HSL.
+
+## Keputusan Arsitektur
+
+### Komponen Server vs Client
+
+Sebagian besar pengambilan data terjadi di level halaman dalam Server Components — tanpa `useEffect`, tanpa spinner loading untuk render awal. Widget yang butuh interaktivitas client (`useTheme`, update real-time) diisolasi:
+
+```tsx
+// Komponen Server — data diambil saat build/request
+export default async function ProjectPage() {
+  const projects = await getGithubProjects(); // server-side
+  return <ProjectList projects={projects} />;
+}
+```
+
+```tsx
+// Komponen Client — butuh tema, state, interval
+"use client";
+export function SpotifyWidget() {
+  const [data, setData] = useState(null);
+  useEffect(() => { /* polling setiap 30 detik */ }, []);
+}
+```
+
+### Lazy Loading untuk Performa
+
+Section skills mengimpor ~80 ikon brand dari `react-icons` — sekitar 1,9MB. Menaruhnya di bundle SSR akan menghancurkan LCP. Perbaikannya adalah import `dynamic()` dengan `ssr: false`:
+
+```tsx
+// lazy-widgets.tsx — harus "use client" untuk ssr: false
+"use client";
+const SkillsSection = dynamic(
+  () => import("@/components/home/skills-section").then(m => m.SkillsSection),
+  { ssr: false, loading: () => <Skeleton /> }
+);
+```
+
+Setelah lazy loading, LCP turun dari ~10 detik menjadi cepat. Insight kuncinya: `ssr: false` hanya diizinkan di dalam Client Components. Banyak panduan melewatkan hal ini.
+
+### Dua Bahasa dengan next-intl v4
+
+Pola routing `proxy.ts` yang baru menggantikan pendekatan middleware lama:
+
+```ts
+// proxy.ts (BUKAN middleware.ts)
+export { routing } from "@/i18n/routing";
+```
+
+Struktur URL-nya `/en/...` dan `/id/...`. Semua string terjemahan ada di `messages/en.json` dan `messages/id.json`. Server Components menggunakan `getTranslations()`, Client Components menggunakan hook `useTranslations()`.
+
+### Transisi Halaman
+
+`AnimatePresence` dari Framer Motion menggerakkan transisi halaman dengan efek stagger:
+
+```tsx
+const container = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07 } },
+  exit: { transition: { staggerChildren: 0.04, staggerDirection: -1 } },
+};
+```
+
+Setiap `<FadeSection>` di halaman adalah `motion.div` yang fade + bergeser naik dengan blur pada kunjungan pertama. Untuk menghindari animasi yang terpicu ulang saat kembali ke halaman, saya melacak path yang sudah dikunjungi dalam Set tingkat modul:
+
+```ts
+const visited = new Set<string>();
+// Kunjungan pertama → stagger masuk. Kembali → langsung tampil.
+const initial = visited.has(pathname) ? "show" : "hidden";
+```
+
+## Yang Saya Pelajari
+
+**Tailwind v4 adalah breaking change.** `tailwind.config.js` lama sudah tidak ada. Semua kini hidup di CSS dengan `@theme`. Migrasi memakan waktu sehari tapi hasilnya jauh lebih bersih — tidak ada lagi file konfigurasi JS untuk design token.
+
+**`next-intl` v4 mengubah API routing-nya.** `createLocalizedPathnamesNavigation` yang biasa saya pakai sudah deprecated. Pendekatan baru menggunakan `routing.ts` lebih sederhana tapi dokumentasinya tertinggal dari versi paket npm.
+
+**`disableTransitionOnChange` di next-themes itu penting.** Tanpanya diset `true`, mengganti tema membuat sebagian elemen (yang memakai `transition-colors`) teranimasi sementara yang lain langsung berubah — visual yang tidak konsisten. Satu boolean memperbaikinya.
+
+**React Server Components benar-benar mengurangi ukuran bundle.** Memindahkan pengambilan data ke server dan hanya menghidrasi pulau interaktif menjaga bundle JavaScript tetap ramping.
+
+## Langkah Berikutnya (diperbarui Des 2026)
+
+Ketiga item roadmap asli sudah rilis:
+
+- Penghitung view blog sudah live (RPC Supabase + rate limiting per IP)
+- Backend kini menjadi layanan Go (hanya stdlib, di `backend/`) yang melayani semua endpoint `/api/*`, dengan route TypeScript dipertahankan sebagai fallback rollback
+- Widget breakdown bahasa WakaTime di halaman utama
+
+Source code-nya ada di [GitHub](https://github.com/NeiaKI/Portfolio-Web). Silakan fork dan adaptasi.
