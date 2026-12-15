@@ -17,6 +17,9 @@ import { ViewCount } from "@/components/blog/view-count";
 import type { Metadata } from "next";
 import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
 
+
+// Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
+export const dynamic = "force-static";
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
 export async function generateStaticParams() {

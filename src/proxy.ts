@@ -1,10 +1,51 @@
 import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Hash CSP route statis: digenerate postbuild dari HTML prerender
+// (scripts/gen-csp-hashes.mjs) — inline flight scripts kontennya tetap
+// per-build, jadi hash harus ikut build yang sama. Runtime nodejs
+// proxy bisa membaca file ini sekali (dev: fallback 'unsafe-inline').
+let cachedHashes: string[] | null = null;
+function loadCspHashes(): string[] {
+  if (cachedHashes) return cachedHashes;
+  try {
+    const raw = JSON.parse(
+      readFileSync(join(process.cwd(), "public", "csp-hashes.json"), "utf8"),
+    ) as { hashes?: string[] };
+    cachedHashes = Array.isArray(raw.hashes) ? raw.hashes : [];
+  } catch {
+    cachedHashes = [];
+  }
+  return cachedHashes;
+}
+
+// Prefix route statis (HTML prerender + hash CSP, cacheable). Route
+// lain — project/certificates (fetch data runtime) dan semua path
+// tak dikenal/404 — memakai nonce per-request seperti sebelumnya.
+const STATIC_PREFIXES = [
+  "/blog",
+  "/tools",
+  "/contact",
+  "/donate",
+  "/uses",
+  "/changelog",
+  "/privacy",
+  "/terms",
+];
+
+function isStaticRoute(barePath: string): boolean {
+  if (barePath === "" || barePath === "/") return true;
+  return STATIC_PREFIXES.some(
+    (p) => barePath === p || barePath.startsWith(`${p}/`),
+  );
+}
 
 const intlMiddleware = createMiddleware(routing);
 
-function buildCSP(nonce: string): string {
+function buildCSP(nonce?: string, hashes: string[] = []): string {
   const isDev = process.env.NODE_ENV === "development";
 
   const directives = [
@@ -14,7 +55,15 @@ function buildCSP(nonce: string): string {
     // Scripts: hanya self + nonce'd scripts.
     // 'strict-dynamic' → script yang dimuat oleh nonce'd script (Next.js chunks) juga dipercaya
     // 'unsafe-eval' hanya di dev — React butuh eval() untuk debug/callstack reconstruction
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    nonce
+      // Tanpa 'strict-dynamic': strict-dynamic membuat browser mengabaikan
+      // 'self', sehingga theme-init.js eksternal (tanpa nonce, dari layout
+      // statis bersama) terblokir di route dinamis. 'self' + nonce tetap
+      // memblokir inline asing dan script pihak ketiga.
+      ? `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ""}`
+      : isDev
+        ? `script-src 'self' 'unsafe-inline' 'unsafe-eval'`
+        : `script-src 'self'${hashes.map((h) => ` 'sha256-${h}'`).join("")}`,
 
     // Styles: 'unsafe-inline' diperlukan untuk React inline styles (style={{ ... }})
     // dan Framer Motion — tidak bisa dihindari tanpa refactor besar
@@ -87,8 +136,13 @@ export function proxy(request: NextRequest) {
     return response;
   }
 
-  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-  const csp = buildCSP(nonce);
+  const barePath =
+    request.nextUrl.pathname.replace(/^\/(en|id)(?=\/|$)/, "") || "/";
+  const needsNonce = !isStaticRoute(barePath);
+  const nonce = needsNonce
+    ? Buffer.from(crypto.randomUUID()).toString("base64")
+    : undefined;
+  const csp = buildCSP(nonce, loadCspHashes());
 
   // Path data/metadata (.json/.txt/.xml/.webmanifest/.map — /feed.xml,
   // /robots.txt, /sitemap.xml, /manifest.webmanifest, dan probe 404
@@ -114,7 +168,7 @@ export function proxy(request: NextRequest) {
   // server component via headers(). Next.js otomatis pakai x-nonce untuk
   // framework scripts (hydration, __NEXT_DATA__, dll).
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
+  if (nonce) requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
 
   const response = NextResponse.next({

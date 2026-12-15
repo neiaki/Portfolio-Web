@@ -4,6 +4,9 @@ import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 
+
+// Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
+export const dynamic = "force-static";
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -82,6 +85,7 @@ const RELEASES: Release[] = [
       { type: "improve", text: "Command palette lazy-loads after hydration (~36KB less initial JS on every page) and CI now fails on duplicated bundle chunks; locale cookie is Secure in production", textId: "Command palette dimuat malas setelah hidrasi (JS awal berkurang ~36KB di semua halaman) dan CI kini menggagalkan build bila chunk bundle terduplikasi; cookie locale berflag Secure di production" },
       { type: "improve", text: "Bitcoin and USDC logos in the crypto tables now carry their brand colors — Bitcoin glyph in signature orange (#F7931A) and the dollar logo in dollar green — in rows, tab cards, and section headers", textId: "Logo Bitcoin dan USDC di tabel crypto kini memakai warna brand-nya — glyph Bitcoin oranye khas (#F7931A) dan logo dolar hijau dolar — di baris, kartu tab, dan header section" },
       { type: "improve", text: "Loading states completed — Spotify, Now Reading, and OpenRouter widgets now show height-matched skeletons instead of popping in; deferred home sections mount staggered on idle so scrolling stays smooth; sidebar links show a pending dot while a navigation is in flight", textId: "Keadaan loading dilengkapi — widget Spotify, Now Reading, dan OpenRouter kini menampilkan skeleton setinggi konten final alih-alih muncul mendadak; section beranda tertunda terpasang bertahap saat idle agar scroll tetap mulus; tautan sidebar menampilkan titik pending selama navigasi berlangsung" },
+      { type: "improve", text: "Static pages (home, blog, tools, contact, and more) are now prerendered and cacheable — repeat visits serve HTML from cache instead of re-rendering, under a hash-based CSP with build-time SRI. Data-driven project/certificate pages keep per-request nonces", textId: "Halaman statis (beranda, blog, tools, kontak, dan lainnya) kini di-prerender dan bisa di-cache — kunjungan berikut menyajikan HTML dari cache tanpa render ulang, dalam CSP berbasis hash dengan SRI build-time. Halaman data project/certificate tetap memakai nonce per-request" },
     ],
   },
   {

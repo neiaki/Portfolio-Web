@@ -7,12 +7,16 @@ import { CoursesSection } from "@/components/home/courses-section";
 import { EducationSection } from "@/components/home/education-section";
 import { ContactSection } from "@/components/home/contact-section";
 import {
+
   LazySkillsSection,
   LazyCodingProgress,
   LazyDuolingoProgress,
   BrilliantProgressSection,
   LazyMonkeyTypeWidget,
 } from "@/components/home/lazy-widgets";
+
+// Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
+export const dynamic = "force-static";
 
 export default function HomePage() {
   return (

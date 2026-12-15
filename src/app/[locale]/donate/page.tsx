@@ -8,6 +8,9 @@ import { PlatformCard } from "@/components/donate/platform-card";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 
+
+// Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
+export const dynamic = "force-static";
 const TRAKTEER_USERNAME = process.env.NEXT_PUBLIC_TRAKTEER_USERNAME ?? "";
 const KOFI_USERNAME     = process.env.NEXT_PUBLIC_KOFI_USERNAME     ?? "";
 const ETH_ADDRESS       = process.env.NEXT_PUBLIC_ETH_ADDRESS       ?? "";

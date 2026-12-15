@@ -4,6 +4,9 @@ import { MarketDashboard } from "@/components/tools/market-dashboard";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 
+
+// Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
+export const dynamic = "force-static";
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

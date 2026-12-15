@@ -42,6 +42,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# CSP hashes digenerate postbuild (scripts/gen-csp-hashes.mjs) — isi
+# valid hanya untuk build yang sama dengan HTML prerendernya.
+public/csp-hashes.json
+
 # python (scripts parity)
 __pycache__/
 coverage.out

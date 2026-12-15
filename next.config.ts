@@ -56,6 +56,11 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   experimental: {
+    // SRI: hash build-time untuk script/style — CSP statis tanpa nonce
+    // pada route statis (lihat proxy.ts untuk route dinamis ber-nonce).
+    sri: {
+      algorithm: "sha256",
+    },
     optimizePackageImports: ["lucide-react", "react-icons", "recharts"],
   },
   async rewrites() {
