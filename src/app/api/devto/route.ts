@@ -4,10 +4,37 @@ export const revalidate = 1800;
 
 const DEVTO_USERNAME = process.env.DEVTO_USERNAME ?? "nateeki";
 
-// Sengaja TANPA mock fallback: artikel mock dengan url "#" membuat
-// kartu yang tidak bisa dibuka. Username tanpa artikel → [] jujur
-// (UI menampilkan keadaan kosong); upstream gagal → 502 agar UI
-// menampilkan error + retry.
+// Dummy sementara (permintaan pemilik): bila username belum punya
+// artikel, tampilkan placeholder yang tautannya hidup (ke dev.to)
+// alih-alih tab kosong — digantikan otomatis oleh artikel asli
+// begitu DEVTO_USERNAME menunjuk akun yang punya tulisan.
+// Upstream gagal tetap 502 jujur (UI: error + retry).
+const MOCK_ARTICLES = [
+  {
+    id: 1,
+    title: "Building a Full-Stack App with Next.js 15 and Supabase",
+    description:
+      "A step-by-step guide to building a production-ready full-stack app using Next.js App Router, TypeScript, Tailwind CSS, and Supabase as the backend.",
+    url: "https://dev.to",
+    published_at: "2026-04-10T00:00:00Z",
+    reading_time: 10,
+    cover_image:
+      "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80",
+    tags: ["nextjs", "supabase", "typescript", "webdev"],
+  },
+  {
+    id: 2,
+    title: "Hyprland + Arch Linux: My Dev Workstation Setup",
+    description:
+      "How I set up a minimal, fast, and beautiful development workstation on Arch Linux using Hyprland WM, Waybar, Alacritty, and custom dotfiles.",
+    url: "https://dev.to",
+    published_at: "2026-02-28T00:00:00Z",
+    reading_time: 8,
+    cover_image:
+      "https://images.unsplash.com/photo-1629654297299-c8506221ca97?w=800&q=80",
+    tags: ["linux", "archlinux", "hyprland", "productivity"],
+  },
+];
 export async function GET() {
   try {
     const res = await fetch(
@@ -21,6 +48,9 @@ export async function GET() {
 
     if (!Array.isArray(articles)) {
       throw new Error("Dev.to response bukan array");
+    }
+    if (articles.length === 0) {
+      return NextResponse.json(MOCK_ARTICLES);
     }
 
     return NextResponse.json(

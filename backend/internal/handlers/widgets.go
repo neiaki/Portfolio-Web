@@ -147,10 +147,31 @@ func (s *Server) brilliant(w http.ResponseWriter, r *http.Request) {
 // devto
 // =====================================================================
 
-// Sengaja TANPA mock fallback (padanan route TS): artikel mock
-// dengan url "#" membuat kartu yang tidak bisa dibuka. Username
-// tanpa artikel → [] jujur; upstream gagal → 502 agar UI menampilkan
-// error + retry.
+// Dummy sementara (permintaan pemilik, padanan route TS): username
+// tanpa artikel → placeholder yang tautannya hidup (ke dev.to),
+// digantikan otomatis oleh artikel asli begitu DEVTO_USERNAME
+// menunjuk akun yang punya tulisan. Upstream gagal tetap 502 jujur.
+func devtoMockBody() []byte {
+	raw := []map[string]any{
+		{
+			"id": 1, "title": "Building a Full-Stack App with Next.js 15 and Supabase",
+			"description": "A step-by-step guide to building a production-ready full-stack app using Next.js App Router, TypeScript, Tailwind CSS, and Supabase as the backend.",
+			"url":         "https://dev.to", "published_at": "2026-04-10T00:00:00Z", "reading_time": 10,
+			"cover_image": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80",
+			"tags":        []string{"nextjs", "supabase", "typescript", "webdev"},
+		},
+		{
+			"id": 2, "title": "Hyprland + Arch Linux: My Dev Workstation Setup",
+			"description": "How I set up a minimal, fast, and beautiful development workstation on Arch Linux using Hyprland WM, Waybar, Alacritty, and custom dotfiles.",
+			"url":         "https://dev.to", "published_at": "2026-02-28T00:00:00Z", "reading_time": 8,
+			"cover_image": "https://images.unsplash.com/photo-1629654297299-c8506221ca97?w=800&q=80",
+			"tags":        []string{"linux", "archlinux", "hyprland", "productivity"},
+		},
+	}
+	body, _ := marshalJSON(raw)
+	return body
+}
+
 func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
 	if s.negHit(r.Context(), "devto:articles") {
 		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"devto upstream unavailable"}`), noStore)
@@ -163,8 +184,11 @@ func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
 		if err := s.getJSON(ctx, u, nil, 15*time.Second, &raw); err != nil {
 			return nil, err
 		}
-		// Kosong adalah jawaban upstream yang sah (username belum punya
-		// artikel): mapping di bawah meneruskannya sebagai [] jujur.
+		if len(raw) == 0 {
+			// Dummy sementara (permintaan pemilik): placeholder
+			// bertautan hidup, bukan [] kosong.
+			return devtoMockBody(), nil
+		}
 		out := []map[string]any{}
 		for _, a := range raw {
 			// Kunci disertakan bila upstream MEMILIKI kunci itu — meniru

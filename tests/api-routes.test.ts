@@ -58,11 +58,13 @@ describe("GET /api/devto", () => {
     expect(body[0].tags).toEqual(["go"]);
   });
 
-  it("upstream kosong → 200 [] jujur (bukan mock)", async () => {
+  it("upstream kosong → 200 dummy sementara bertautan hidup", async () => {
     mockFetchJson([]);
     const res = await devtoGET();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual([]);
+    const body = (await res.json()) as Array<Record<string, unknown>>;
+    expect(body).toHaveLength(2);
+    expect(body[0].url).toBe("https://dev.to");
   });
 
   it("upstream non-ok → 502", async () => {

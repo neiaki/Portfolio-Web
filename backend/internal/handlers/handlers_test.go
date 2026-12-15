@@ -11,7 +11,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -233,9 +232,9 @@ func TestNegCacheDevtoHitCount(t *testing.T) {
 	}
 }
 
-// Username tanpa artikel: upstream [] diteruskan jujur sebagai []
-// (bukan mock) — tab menampilkan keadaan kosong yang sesungguhnya.
-func TestDevtoKosongJujur(t *testing.T) {
+// Username tanpa artikel: dummy sementara (permintaan pemilik)
+// bertautan hidup ke dev.to, bukan [] kosong.
+func TestDevtoKosongMockSementara(t *testing.T) {
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`[]`))
@@ -249,8 +248,9 @@ func TestDevtoKosongJujur(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("upstream kosong harus 200, dapat %d", rec.Code)
 	}
-	if strings.TrimSpace(rec.Body.String()) != "[]" {
-		t.Errorf("body harus [] jujur, dapat %s", rec.Body.String())
+	arts := decodeJSON[[]map[string]any](t, rec)
+	if len(arts) != 2 || arts[0]["url"] != "https://dev.to" {
+		t.Errorf("upstream kosong harus dummy sementara bertautan hidup: %s", rec.Body.String())
 	}
 }
 
