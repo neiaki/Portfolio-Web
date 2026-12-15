@@ -138,3 +138,80 @@ export function NiriIcon(props: IconProps) {
     </svg>
   );
 }
+
+/** OMP (Oh My Pi) — coding agent: prompt terminal. */
+export function OmpIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>OMP</title>
+      <path d="M3.5 4.5 12 12l-8.5 7.5z" />
+      <rect x="14" y="9" width="7" height="6" rx="1.2" />
+    </svg>
+  );
+}
+
+/** Grok (xAI) — cincin huruf G terbuka. */
+export function GrokIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>Grok</title>
+      <path fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.6a6.4 6.4 0 1 0 0 12.8 6.4 6.4 0 0 0 0-12.8z" />
+      <rect x="11" y="10.8" width="9.5" height="3.4" rx="0.6" />
+    </svg>
+  );
+}
+
+/** Herdr — terminal multiplexer untuk agen: grid pane. */
+export function HerdrIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>Herdr</title>
+      <rect x="3" y="4" width="11" height="7" rx="1.6" />
+      <rect x="16" y="4" width="5" height="7" rx="1.6" fillOpacity="0.5" />
+      <rect x="3" y="13" width="11" height="7" rx="1.6" fillOpacity="0.5" />
+      <rect x="16" y="13" width="5" height="7" rx="1.6" />
+    </svg>
+  );
+}
+
+/** OpenClaw — personal AI assistant: capit lobster. */
+export function OpenClawIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>OpenClaw</title>
+      <path fillRule="evenodd" d="M12 2.5c4.2 2.6 6.5 6 6.5 9.6a6.5 6.5 0 1 1-13 0C5.5 8.5 7.8 5.1 12 2.5zM12 3.4l-1.5 5.4h3z" />
+    </svg>
+  );
+}
+
+/** DeepSeek — ekor paus gaya logo DeepSeek. */
+export function DeepSeekIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>DeepSeek</title>
+      <path d="M12 3l1.7 4.1c2.1-1.1 5-1.6 8.3-.1-1 1.9-2.2 3.5-3.9 4.7.6 1.6.4 3.3-.6 4.8-2 1.3-3.6 1.7-5.5 1.7s-3.5-.4-5.5-1.7c-1-1.5-1.2-3.2-.6-4.8C4.2 10.5 3 8.9 2 7c3.3-1.5 6.2-1 8.3.1L12 3z" />
+    </svg>
+  );
+}
+
+/** Kimi (Moonshot AI) — bulan sabit. */
+export function KimiIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>Kimi</title>
+      <path d="M20.6 13.4A8.6 8.6 0 1 1 10.6 3.4a7.1 7.1 0 0 0 10 10z" />
+    </svg>
+  );
+}
+
+/** GLM (Zhipu) — batang naik gaya logo GLM. */
+export function GlmIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>GLM</title>
+      <rect x="4" y="12" width="4" height="8" rx="1.4" />
+      <rect x="10" y="8" width="4" height="12" rx="1.4" />
+      <rect x="16" y="4" width="4" height="16" rx="1.4" />
+    </svg>
+  );
+}

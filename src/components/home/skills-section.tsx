@@ -32,7 +32,7 @@ import {
   SiTailscale, SiMullvad, SiOpenvpn,
   SiFirefoxbrowser, SiBrave, SiTorbrowser,
   SiTruenas, SiUnraid, SiProxmox, SiVim, SiNeovim, SiI3, SiBspwm, SiDwm, SiSway,
-  SiDebian, SiFedora, SiUbuntu,
+  SiDebian, SiFedora, SiUbuntu, SiHermes,
 } from "react-icons/si";
 import { FaJava, FaAws } from "react-icons/fa";
 import type { IconType } from "react-icons";
@@ -41,7 +41,6 @@ import {
   CursorIcon,
   OpencodeIcon,
   PiIcon,
-  ClaudeCodeIcon,
   HeliumIcon,
   ShadcnIcon,
   GhosttyIcon,
@@ -49,6 +48,13 @@ import {
   HyprlandIcon,
   ZedIcon,
   NiriIcon,
+  OmpIcon,
+  GrokIcon,
+  HerdrIcon,
+  OpenClawIcon,
+  DeepSeekIcon,
+  KimiIcon,
+  GlmIcon,
 } from "@/components/icons/custom-icons";
 
 interface Skill {
@@ -268,12 +274,19 @@ const CATEGORIES: Category[] = [
     name: "AI Coding Tools",
     skills: [
       S("Claude",       SiClaude,        "#D97757"),
-      S("Claude Code",  ClaudeCodeIcon,  "#D97757"),
       S("OpenAI",      SiOpenai,        "#10A37F"),
       S("OpenCode",     OpencodeIcon,    CURR),
       S("Cursor",       CursorIcon,      "#000000"),
       S("Pi",           PiIcon,          "#000000"),
       S("GitHub Copilot", SiGithubcopilot, "#000000"),
+      S("OMP",            OmpIcon,       "#A78BFA"),
+      S("Grok",           GrokIcon,      "#A3A3A3"),
+      S("Herdr",          HerdrIcon,     "#2DD4BF"),
+      S("Hermes Agent",   SiHermes,      "#C9A227"),
+      S("OpenClaw",       OpenClawIcon,  "#FF5A3C"),
+      S("DeepSeek",       DeepSeekIcon,  "#4D6BFE"),
+      S("Kimi",           KimiIcon,      "#94A3B8"),
+      S("GLM",            GlmIcon,       "#5B8CFF"),
     ],
   },
   {
