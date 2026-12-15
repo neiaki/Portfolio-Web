@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import { MainLayout } from "@/components/layout/main-layout";
 import { TagChip } from "@/components/blog/tag-chip";
+import { BlogLanguageSwitcher } from "@/components/blog/blog-language-switcher";
 import { getPostBySlug, getAllPosts, type PostLocale } from "@/lib/blog";
 import { compileMDX } from "@/lib/mdx";
 import { CodeCopyInit } from "@/components/blog/code-copy";
@@ -153,14 +154,23 @@ export default async function BlogPostPage({ params }: Props) {
       <div className="flex gap-8">
         {/* Main content */}
         <div className="flex flex-col gap-6 flex-1 min-w-0">
-          {/* Back */}
-          <Link
-            href={`/${locale}/blog`}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {t("backToBlog")}
-          </Link>
+          {/* Back + switcher bahasa khusus artikel ini */}
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href={`/${locale}/blog`}
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors w-fit"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {t("backToBlog")}
+            </Link>
+            <BlogLanguageSwitcher
+              slug={slug}
+              activeLocale={(post.locale ?? contentLocale) as PostLocale}
+              availableLocales={post.availableLocales ?? [contentLocale as PostLocale]}
+              groupLabel={tNav("language")}
+              unavailableTitle={t("translationNotAvailable")}
+            />
+          </div>
 
           {/* Header */}
           <div className="flex flex-col gap-3">

@@ -130,6 +130,7 @@
     "tocLabel": "Table of contents",
     "copyCode": "Copy code",
     "relatedPosts": "Related Posts",
+    "translationNotAvailable": "Translation not yet available",
     "views": "{count} views"
   },
   "tools": {

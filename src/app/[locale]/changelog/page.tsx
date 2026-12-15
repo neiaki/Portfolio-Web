@@ -70,6 +70,7 @@ const RELEASES: Release[] = [
       { type: "fix",     text: "Skills marquee pause/resume fixed — clicking resume now takes effect instantly even while hovering or focusing the row (hover pause moved from CSS to component state)" },
       { type: "feat",    text: "Bilingual blog content — both posts now read in Indonesian at /id/blog/* (content/blog/id/, English fallback for untranslated posts, per-locale canonicals and hreflang); tech tags carry brand logos in official colors" },
       { type: "fix",     text: "Dev.to tab fixed — mock articles with dead '#' links removed; empty upstream now shows an honest empty state and failures show error + retry (TS and Go)" },
+      { type: "feat",    text: "Per-article language switcher — blog posts now carry their own EN/ID switcher in the article header (untranslated locales shown disabled), independent of the global switcher" },
     ],
   },
   {
