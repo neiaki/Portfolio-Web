@@ -4,33 +4,10 @@ export const revalidate = 1800;
 
 const DEVTO_USERNAME = process.env.DEVTO_USERNAME ?? "nateeki";
 
-const MOCK_ARTICLES = [
-  {
-    id: 1,
-    title: "Building a Full-Stack App with Next.js 15 and Supabase",
-    description:
-      "A step-by-step guide to building a production-ready full-stack app using Next.js App Router, TypeScript, Tailwind CSS, and Supabase as the backend.",
-    url: "#",
-    published_at: "2026-04-10T00:00:00Z",
-    reading_time: 10,
-    cover_image:
-      "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80",
-    tags: ["nextjs", "supabase", "typescript", "webdev"],
-  },
-  {
-    id: 2,
-    title: "Hyprland + Arch Linux: My Dev Workstation Setup",
-    description:
-      "How I set up a minimal, fast, and beautiful development workstation on Arch Linux using Hyprland WM, Waybar, Alacritty, and custom dotfiles.",
-    url: "#",
-    published_at: "2026-02-28T00:00:00Z",
-    reading_time: 8,
-    cover_image:
-      "https://images.unsplash.com/photo-1629654297299-c8506221ca97?w=800&q=80",
-    tags: ["linux", "archlinux", "hyprland", "productivity"],
-  },
-];
-
+// Sengaja TANPA mock fallback: artikel mock dengan url "#" membuat
+// kartu yang tidak bisa dibuka. Username tanpa artikel → [] jujur
+// (UI menampilkan keadaan kosong); upstream gagal → 502 agar UI
+// menampilkan error + retry.
 export async function GET() {
   try {
     const res = await fetch(
@@ -42,9 +19,8 @@ export async function GET() {
 
     const articles = await res.json();
 
-    // Fall back to mocks when the user has no articles yet
-    if (!Array.isArray(articles) || articles.length === 0) {
-      return NextResponse.json(MOCK_ARTICLES);
+    if (!Array.isArray(articles)) {
+      throw new Error("Dev.to response bukan array");
     }
 
     return NextResponse.json(
@@ -60,6 +36,9 @@ export async function GET() {
       }))
     );
   } catch {
-    return NextResponse.json(MOCK_ARTICLES);
+    return NextResponse.json(
+      { error: "devto upstream unavailable" },
+      { status: 502 },
+    );
   }
 }

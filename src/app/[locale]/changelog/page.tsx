@@ -69,6 +69,7 @@ const RELEASES: Release[] = [
       { type: "fix",     text: "Console errors fixed — theme init now loads as external script in head (dev hydration nonce warning resolved); contact form fields tolerate browser-extension style injection without breaking hydration" },
       { type: "fix",     text: "Skills marquee pause/resume fixed — clicking resume now takes effect instantly even while hovering or focusing the row (hover pause moved from CSS to component state)" },
       { type: "feat",    text: "Bilingual blog content — both posts now read in Indonesian at /id/blog/* (content/blog/id/, English fallback for untranslated posts, per-locale canonicals and hreflang); tech tags carry brand logos in official colors" },
+      { type: "fix",     text: "Dev.to tab fixed — mock articles with dead '#' links removed; empty upstream now shows an honest empty state and failures show error + retry (TS and Go)" },
     ],
   },
   {

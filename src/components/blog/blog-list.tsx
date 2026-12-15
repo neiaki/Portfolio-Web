@@ -31,13 +31,13 @@ function ArticleCard({ article }: { article: Article }) {
   const t = useTranslations("blog");
   const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
 
-  return (
-    <a
-      href={article.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex flex-col rounded-2xl border border-border bg-card overflow-hidden transition-all hover:border-primary/30 hover:shadow-sm"
-    >
+  // url kosong/"#" tidak pernah menjadi tautan mati: kartu dirender
+  // sebagai div biasa tanpa perilaku tautan.
+  const href = article.url && article.url !== "#" ? article.url : null;
+  const cardClassName =
+    "group flex flex-col rounded-2xl border border-border bg-card overflow-hidden transition-all hover:border-primary/30 hover:shadow-sm";
+  const content = (
+    <>
       {/* Thumbnail */}
       <div className="relative h-48 w-full overflow-hidden bg-muted/40 shrink-0">
         {article.cover_image ? (
@@ -104,7 +104,14 @@ function ArticleCard({ article }: { article: Article }) {
           </span>
         </div>
       </div>
+    </>
+  );
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={cardClassName}>
+      {content}
     </a>
+  ) : (
+    <div className={cardClassName}>{content}</div>
   );
 }
 

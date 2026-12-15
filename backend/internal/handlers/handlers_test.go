@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -206,7 +207,8 @@ func TestMarkNegPisahkanFollowerCancelDariUpstream(t *testing.T) {
 }
 
 // Neg-cache widget: request kedua saat upstream mati tidak menembak
-// upstream lagi (hit-count tetap 1), langsung menyajikan fallback.
+// upstream lagi (hit-count tetap 1), langsung menyajikan 502 yang
+// sama — bukan artikel mock (mock url "#" membuat kartu tak bisa dibuka).
 func TestNegCacheDevtoHitCount(t *testing.T) {
 	var hits atomic.Int32
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -219,15 +221,36 @@ func TestNegCacheDevtoHitCount(t *testing.T) {
 	srv.devToBase = mock.URL
 
 	rec := do(t, srv, http.MethodGet, "/api/devto", nil, nil)
-	if rec.Code != 200 {
-		t.Fatalf("fallback devto harus 200, dapat %d", rec.Code)
+	if rec.Code != 502 {
+		t.Fatalf("upstream mati harus 502, dapat %d", rec.Code)
 	}
 	rec = do(t, srv, http.MethodGet, "/api/devto", nil, nil)
-	if rec.Code != 200 {
-		t.Fatalf("request kedua (neg-cache) harus 200 fallback, dapat %d", rec.Code)
+	if rec.Code != 502 {
+		t.Fatalf("request kedua (neg-cache) harus 502, dapat %d", rec.Code)
 	}
 	if got := hits.Load(); got != 1 {
 		t.Errorf("upstream harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
+	}
+}
+
+// Username tanpa artikel: upstream [] diteruskan jujur sebagai []
+// (bukan mock) — tab menampilkan keadaan kosong yang sesungguhnya.
+func TestDevtoKosongJujur(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{DevToUsername: "neiaaki"})
+	srv.devToBase = mock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/devto", nil, nil)
+	if rec.Code != 200 {
+		t.Fatalf("upstream kosong harus 200, dapat %d", rec.Code)
+	}
+	if strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Errorf("body harus [] jujur, dapat %s", rec.Body.String())
 	}
 }
 

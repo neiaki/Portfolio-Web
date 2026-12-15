@@ -354,7 +354,7 @@ func TestDuolingoSortDanStreak(t *testing.T) {
 	}
 }
 
-func TestDevtoMappingDanFallbackMock(t *testing.T) {
+func TestDevtoMappingDanErrorUpstream(t *testing.T) {
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`[{"id":5,"title":"T","description":"D","url":"https://dev.to/x","published_at":"2026-01-01T00:00:00Z","reading_time_minutes":7,"cover_image":"cov","tag_list":["go"]},{"id":6,"title":"T2","description":null,"url":"https://dev.to/y","published_at":"2026-01-02T00:00:00Z","reading_time_minutes":3,"cover_image":null,"tag_list":[]}]`))
 	}))
@@ -376,13 +376,12 @@ func TestDevtoMappingDanFallbackMock(t *testing.T) {
 		t.Errorf("description:null harus dipertahankan, dapat %v (ok=%v)", v, ok)
 	}
 
-	// Server mati → mock statis, tetap 200.
+	// Server mati → 502 jujur (bukan mock): UI menampilkan error + retry.
 	srv2 := newTestServer(t, config.Config{})
 	srv2.devToBase = "http://127.0.0.1:1"
 	rec2 := do(t, srv2, http.MethodGet, "/api/devto", nil, nil)
-	mockArticles := decodeJSON[[]map[string]any](t, rec2)
-	if rec2.Code != 200 || len(mockArticles) != 2 {
-		t.Errorf("fallback mock harus 200 2 artikel, dapat %d", rec2.Code)
+	if rec2.Code != 502 {
+		t.Errorf("upstream mati harus 502, dapat %d (%s)", rec2.Code, rec2.Body.String())
 	}
 }
 
