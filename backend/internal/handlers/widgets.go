@@ -773,6 +773,10 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		}
 		if allTimeText == "" {
 			allTimeText = fmtWakaTime(int64(math.Round(totalSeconds)))
+		}
+		if allTime.Data == nil || allTime.Data.TotalSeconds == nil {
+			// Paritas TS: all_time_seconds jatuh ke total minggu ini bila
+			// upstream tidak memberi total_seconds (walau text ada).
 			allTimeSeconds = math.Round(totalSeconds)
 		}
 

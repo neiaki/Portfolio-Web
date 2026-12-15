@@ -250,6 +250,11 @@ func TestWakatimeAgregasi(t *testing.T) {
 	if best["seconds"] != float64(7200) || best["date_iso"] != "2026-05-10" {
 		t.Errorf("best_day numerik salah: %v", best)
 	}
+	// Mock upstream hanya memberi text tanpa total_seconds → fallback
+	// TS: all_time_seconds = total minggu berjalan (10800).
+	if got["all_time_seconds"] != float64(10800) {
+		t.Errorf("all_time_seconds fallback salah: %v", got["all_time_seconds"])
+	}
 	langs := got["languages"].([]any)
 	// TS: (3600 + 0.5*7200)/10800 = 66.7 → 67 ; Go: 3600/10800 = 33.3 → 33
 	if langs[0].(map[string]any)["percent"] != float64(67) {

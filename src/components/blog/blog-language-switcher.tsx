@@ -1,12 +1,17 @@
-import Link from "next/link";
+"use client";
+
+import { usePathname, useRouter } from "@/i18n/navigation";
 import type { PostLocale } from "@/lib/blog";
 
 // Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
-// bergantung pada switcher global di sidebar. Locale yang variant
-// terjemahannya belum terbit tampil disabled (bukan tautan ke
-// konten fallback) supaya pembaca tahu versi itu belum ada.
+// bergantung pada switcher global di sidebar. Client component agar
+// navigasinya memakai router.replace dengan scroll:false — Link
+// biasa pada segmen locale selalu kembali ke atas halaman (beda
+// dengan switcher global yang mempertahankan posisi scroll).
+// Locale yang varian terjemahannya belum terbit tampil disabled
+// (bukan tautan ke konten fallback) supaya pembaca tahu versi itu
+// belum ada.
 interface BlogLanguageSwitcherProps {
-  slug: string;
   /** Bahasa konten yang sedang ditampilkan. */
   activeLocale: PostLocale;
   /** Varian terbit yang tersedia untuk post ini. */
@@ -22,13 +27,15 @@ const OPTIONS: { locale: PostLocale; label: string; ariaLabel: string }[] = [
 ];
 
 export function BlogLanguageSwitcher({
-  slug,
   activeLocale,
   availableLocales,
   groupLabel,
   unavailableTitle,
   currentLabel,
 }: BlogLanguageSwitcherProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+
   return (
     <div
       role="group"
@@ -68,16 +75,15 @@ export function BlogLanguageSwitcher({
           );
         }
         return (
-          <Link
+          <button
             key={locale}
-            href={`/${locale}/blog/${slug}`}
-            hrefLang={locale}
-            scroll={false}
+            type="button"
             aria-label={ariaLabel}
+            onClick={() => router.replace(pathname, { locale, scroll: false })}
             className={className}
           >
             {label}
-          </Link>
+          </button>
         );
       })}
     </div>

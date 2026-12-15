@@ -17,15 +17,12 @@ export function LanguageSwitcher() {
   return (
     <button
       onClick={toggle}
-      aria-label={`EN / ID — ${t("switchLanguage")}`}
+      aria-label={`EN / ID — ${locale === "en" ? "English" : "Bahasa Indonesia"} (${t("switchLanguage")})`}
       className="flex h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
     >
       <span className={locale === "en" ? "text-foreground font-semibold" : ""}>EN</span>
       <span className="text-muted-foreground/40">/</span>
       <span className={locale === "id" ? "text-foreground font-semibold" : ""}>ID</span>
-      <span className="sr-only">
-        ({locale === "en" ? "English" : "Bahasa Indonesia"})
-      </span>
     </button>
   );
 }

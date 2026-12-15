@@ -83,7 +83,7 @@ USER nextjs
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:${PORT:-3000}/ >/dev/null 2>&1 || exit 1
+  CMD wget -qO- http://127.0.0.1:${PORT:-3000}/favicon.ico >/dev/null 2>&1 || exit 1
 
 # Node langsung menjalankan server standalone (SIGTERM sampai tanpa npm).
 CMD ["node", "server.js"]

@@ -82,9 +82,15 @@ export default async function DonatePage({ params }: { params: Promise<{ locale:
             ))}
           </div>
         ) : (
-          <p className="rounded-2xl border border-dashed border-border px-6 py-4 text-center text-sm text-muted-foreground">
-            {t("notConfigured")}
-          </p>
+          <div className="rounded-2xl border border-dashed border-border px-6 py-4 text-center text-sm text-muted-foreground">
+            <p>{t("notConfigured")}</p>
+            <a
+              href="mailto:febieki562@proton.me"
+              className="mt-1 inline-block font-medium text-primary hover:underline"
+            >
+              febieki562@proton.me
+            </a>
+          </div>
         )}
 
         {/* Why support */}

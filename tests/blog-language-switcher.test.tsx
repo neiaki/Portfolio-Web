@@ -1,16 +1,23 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+const replaceMock = vi.hoisted(() => vi.fn());
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ replace: replaceMock }),
+  usePathname: () => "/blog/post-uji",
+}));
+
 import { BlogLanguageSwitcher } from "@/components/blog/blog-language-switcher";
 
 const base = {
-  slug: "post-uji",
   groupLabel: "Language",
   unavailableTitle: "Translation not yet available",
   currentLabel: "current language",
 };
 
 describe("BlogLanguageSwitcher", () => {
-  it("locale aktif ditandai aria-current + teks sr-only; locale lain tautan hrefLang", () => {
+  it("locale aktif span aria-current + sr-only; locale lain button replace scroll:false", () => {
+    replaceMock.mockClear();
     const { container } = render(
       <BlogLanguageSwitcher
         {...base}
@@ -21,14 +28,18 @@ describe("BlogLanguageSwitcher", () => {
     const current = container.querySelector('[aria-current="true"]');
     expect(current).toHaveTextContent("EN");
     expect(current).toHaveTextContent("current language");
-    expect(container.querySelector("a")).toBeNull;
+    expect(
+      screen.queryByRole("button", { name: "English" }),
+    ).not.toBeInTheDocument();
 
-    const link = screen.getByRole("link", { name: "Bahasa Indonesia" });
-    expect(link).toHaveAttribute("href", "/id/blog/post-uji");
-    expect(link).toHaveAttribute("hreflang", "id");
+    fireEvent.click(screen.getByRole("button", { name: "Bahasa Indonesia" }));
+    expect(replaceMock).toHaveBeenCalledWith("/blog/post-uji", {
+      locale: "id",
+      scroll: false,
+    });
   });
 
-  it("locale tanpa varian terbit tampil disabled dengan alasan sr-only", () => {
+  it("locale tanpa varian terbit disabled dengan alasan sr-only", () => {
     render(
       <BlogLanguageSwitcher
         {...base}
@@ -42,11 +53,12 @@ describe("BlogLanguageSwitcher", () => {
       "true",
     );
     expect(
-      screen.queryByRole("link", { name: "Bahasa Indonesia" }),
+      screen.queryByRole("button", { name: "Bahasa Indonesia" }),
     ).not.toBeInTheDocument();
   });
 
-  it("di halaman ID, EN menautkan kembali dan ID yang aktif", () => {
+  it("di halaman ID, EN button yang replace dan ID yang aktif", () => {
+    replaceMock.mockClear();
     const { container } = render(
       <BlogLanguageSwitcher
         {...base}
@@ -54,11 +66,13 @@ describe("BlogLanguageSwitcher", () => {
         availableLocales={["en", "id"]}
       />,
     );
-    expect(
-      container.querySelector('[aria-current="true"]'),
-    ).toHaveTextContent("ID");
-    const link = screen.getByRole("link", { name: "English" });
-    expect(link).toHaveAttribute("href", "/en/blog/post-uji");
-    expect(link).toHaveAttribute("hreflang", "en");
+    expect(container.querySelector('[aria-current="true"]')).toHaveTextContent(
+      "ID",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(replaceMock).toHaveBeenCalledWith("/blog/post-uji", {
+      locale: "en",
+      scroll: false,
+    });
   });
 });

@@ -7,8 +7,9 @@ export function formatWakaDuration(
   totalSeconds: number,
   localeTag: string,
 ): string {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.round((totalSeconds % 3600) / 60);
+  const totalMinutes = Math.round(totalSeconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
   const nf = new Intl.NumberFormat(localeTag);
   const isId = localeTag.startsWith("id");
   if (hours > 0) {

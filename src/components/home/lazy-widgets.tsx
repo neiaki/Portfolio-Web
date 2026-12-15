@@ -120,7 +120,14 @@ function LazyOnView({
       { rootMargin: "200px" },
     );
     io.observe(el);
-    return () => io.disconnect();
+    // Screen-reader/kursus keyboard tidak selalu meng-scroll viewport:
+    // pasang konten maksimal 3 dtk kemudian agar tetap masuk pohon
+    // aksesibilitas (chunk tetap ter-defer dari paint awal).
+    const timer = window.setTimeout(() => setShow(true), 3000);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+    };
   }, []);
 
   return <div ref={ref}>{show ? children : fallback}</div>;

@@ -23,9 +23,9 @@ const IP_RE = /^[0-9a-fA-F:.]{3,45}$/;
 // X-Forwarded-For dibaca KANAN-ke-KIRI: entri yang termasuk CIDR tepercaya
 // dilewati, entri tak-terpercaya pertama dari kanan = IP klien. Entri di
 // kirinya (yang dapat dipalsukan klien sebelum menyentuh proxy tepercaya)
-// diabaikan. Bila env kosong, perilaku lama dipertahankan (entri valid
-// terakhir) — jalur fallback TS tetap bergantung pada proxy depan yang
-// menimpa/menambah header; jalur utama produksi adalah Go (trusted-proxy).
+// diabaikan. Bila env kosong, XFF/x-real-ip tidak dipercaya sama
+// sekali (bucket bersama "unknown", cermin Go yang memakai RemoteAddr
+// peer) — set env ini di deployment mana pun di belakang proxy.
 // ---------------------------------------------------------------------
 
 type NormIp = { version: 4 | 6; value: bigint };
@@ -162,29 +162,28 @@ function isTrustedIp(s: string): boolean {
 }
 
 export function getClientIp(req: { headers: Headers }): string {
-  const xff = req.headers.get("x-forwarded-for");
-  if (xff) {
-    const parts = xff
-      .split(",")
-      .map((s) => s.trim())
-      .filter((p) => p && IP_RE.test(p) && parseIp(p) !== null);
-    if (parts.length > 0) {
-      if (trustedCidrs().length > 0) {
+  if (trustedCidrs().length > 0) {
+    const xff = req.headers.get("x-forwarded-for");
+    if (xff) {
+      const parts = xff
+        .split(",")
+        .map((s) => s.trim())
+        .filter((p) => p && IP_RE.test(p) && parseIp(p) !== null);
+      if (parts.length > 0) {
         // Kanan-ke-kiri: lewati entri trusted, berhenti di entri
         // tak-terpercaya pertama (= klien). Semua trusted → entri kiri.
         let idx = parts.length - 1;
         while (idx > 0 && isTrustedIp(parts[idx])) idx--;
         return parts[idx];
       }
-      // Tanpa CIDR tepercaya: entri valid TERAKHIR (proxy append-mode
-      // menaruh IP asli di akhir; entri awal bisa dipalsukan klien).
-      return parts[parts.length - 1];
     }
+    const real = req.headers.get("x-real-ip")?.trim();
+    // Validasi penuh via parseIp (bukan regex saja): "999.999.999.999"
+    // atau leading-zero tidak boleh menjadi key rate-limit.
+    if (real && IP_RE.test(real) && parseIp(real) !== null) return real;
   }
-  const real = req.headers.get("x-real-ip")?.trim();
-  // Validasi penuh via parseIp (bukan regex saja): "999.999.999.999"
-  // atau leading-zero tidak boleh menjadi key rate-limit.
-  if (real && IP_RE.test(real) && parseIp(real) !== null) return real;
+  // Tanpa CIDR tepercaya, header XFF/x-real-ip bisa dipalsukan klien
+  // untuk menghindari bucket — diabaikan total (cermin Go: RemoteAddr).
   return "unknown";
 }
 

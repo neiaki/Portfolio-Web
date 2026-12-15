@@ -46,7 +46,7 @@ function ArticleCard({ article }: { article: Article }) {
             alt={article.title}
             fill
             sizes="(max-width: 640px) 100vw, 50vw"
-            className="object-cover object-top transition-transform duration-300 group-hover:scale-105"
+            className="object-cover object-center scale-[1.15] transition-transform duration-300 group-hover:scale-[1.22]"
           />
         ) : (
           <div className="flex h-full items-center justify-center">

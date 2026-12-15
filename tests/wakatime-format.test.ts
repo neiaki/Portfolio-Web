@@ -19,6 +19,11 @@ describe("formatWakaDuration", () => {
     expect(formatWakaDuration(0, "en-US")).toBe("0 mins");
     expect(formatWakaDuration(0, "id-ID")).toBe("0 menit");
   });
+
+  it("pembulatan menit membawa ke jam (3599 → 1 jam, 7199 → 2 jam)", () => {
+    expect(formatWakaDuration(3599, "en-US")).toBe("1 hrs 0 mins");
+    expect(formatWakaDuration(7199, "id-ID")).toBe("2 jam 0 menit");
+  });
 });
 
 describe("formatWakaDate", () => {

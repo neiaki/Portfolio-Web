@@ -22,7 +22,7 @@ services:
         # WAJIB build-arg: rewrite Next.js dibake saat `next build`.
         # "${VAR-default}" (tanpa ":") = kosong di UI tetap kosong (rollback).
         BACKEND_API_URL: "${BACKEND_API_URL-http://api:8080}"
-        VCS_REVISION: "${VCS_REVISION:-}"
+        VCS_REVISION: "${VCS_REVISION:-unknown}"
         NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL}"
         NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
@@ -99,7 +99,7 @@ services:
       dockerfile: backend/Dockerfile
       args:
         # Stamp provenance di log startup; isi SHA commit deploy bila ada.
-        VCS_REVISION: "${VCS_REVISION:-}"
+        VCS_REVISION: "${VCS_REVISION:-unknown}"
     expose:
       - "8080"
     environment:

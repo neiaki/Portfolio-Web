@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bitcoin, TrendingUp, TrendingDown, Flame, LineChart, Building2, DollarSign, Gem, Globe, Landmark, Gauge, ArrowUpRight, ArrowDownRight, PieChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLocale } from "next-intl";
 import { Sparkline } from "./sparkline";
 import { fetchJson } from "@/lib/fetch-json";
 
@@ -69,8 +70,8 @@ function fmtUSD(n: number, localeTag = "en-US"): string {
   if (n >= 1) return `$${n.toLocaleString(localeTag, { maximumFractionDigits: 2 })}`;
   return `$${n.toLocaleString(localeTag, { maximumFractionDigits: 6 })}`;
 }
-function fmtIDR(n: number): string {
-  return `Rp${n.toLocaleString("id-ID", { maximumFractionDigits: 0 })}`;
+function fmtIDR(n: number, localeTag = "en-US"): string {
+  return `Rp${n.toLocaleString(localeTag, { maximumFractionDigits: 0 })}`;
 }
 function fmtNum(n: number, localeTag = "en-US"): string {
   return n.toLocaleString(localeTag, { maximumFractionDigits: 2 });
@@ -98,6 +99,7 @@ function fmtMcap(n: number | null, localeTag = "en-US"): string | null {
 }
 
 function Change({ value }: { value: number }) {
+  const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
   const positive = value >= 0;
   return (
     <span
@@ -107,7 +109,11 @@ function Change({ value }: { value: number }) {
     >
       {positive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
       {positive ? "+" : ""}
-      {value.toFixed(2)}%
+      {value.toLocaleString(localeTag, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}
+      %
     </span>
   );
 }
@@ -224,7 +230,7 @@ function GlobalOverview({ g, locale }: { g: GlobalData; locale: string }) {
     { label: id ? "Volume 24j" : "24h Volume", value: fmtMcap(g.vol24h, loc) ?? "—" },
     { label: "BTC Dominance", value: `${g.btcDom.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` },
     { label: "ETH Dominance", value: `${g.ethDom.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` },
-    { label: id ? "Dominasi Lainnya" : "Others Dominance", value: `${othersDom.toFixed(1)}%` },
+    { label: id ? "Dominasi Lainnya" : "Others Dominance", value: `${othersDom.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%` },
     { label: id ? "Koin Aktif" : "Active Coins", value: g.activeCoins.toLocaleString(loc) },
   ];
   return (
@@ -632,7 +638,7 @@ export function MarketDashboard({ locale }: { locale: string }) {
               <Row key={q.symbol} img={q.logo} symbol={q.symbol.replace(/[\^]|\.JK/g, "")} name={q.name} price={fmtNum(q.price, loc)} change7d={q.change7d} spark={q.spark} />
             ))}
             {id?.stocks?.map((q, i) => (
-              <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol.replace(".JK", "")} name={q.name} price={fmtIDR(q.price)} change7d={q.change7d} spark={q.spark} />
+              <Row key={q.symbol} rank={i + 1} img={q.logo} symbol={q.symbol.replace(".JK", "")} name={q.name} price={fmtIDR(q.price, loc)} change7d={q.change7d} spark={q.spark} />
             ))}
           </>
         ) : (

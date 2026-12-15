@@ -68,7 +68,20 @@ const nextConfig: NextConfig = {
     };
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        // 404 HTML Next untuk /api tak dikenal tidak melewati proxy
+        // (matcher mengecualikan api) — beri CSP ketat khusus /api.
+        source: "/api/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; frame-ancestors 'none'",
+          },
+        ],
+      },
+    ];
   },
   images: {
     remotePatterns: [

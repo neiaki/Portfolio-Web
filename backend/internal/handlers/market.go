@@ -880,7 +880,7 @@ func (s *Server) fetchAUM(ctx context.Context, symbols []string) map[string]floa
 }
 
 func (s *Server) marketETF(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:etf", []byte(`{"top":[],"categories":[]}`), func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:etf", []byte(`{"top":[],"categories":[{"key":"halal","en":"Halal ETF","id":"ETF Halal","items":[]},{"key":"sp500","en":"S&P 500 ETF","id":"ETF S&P 500","items":[]},{"key":"tech","en":"Technology & AI ETF","id":"ETF Teknologi & AI","items":[]},{"key":"dividend","en":"Dividend ETF","id":"ETF Dividen","items":[]}]}`), func(ctx context.Context) ([]byte, error) {
 
 		allDefs := []quoteEntry{}
 		allSymbols := []string{}

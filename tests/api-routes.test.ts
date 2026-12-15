@@ -4,6 +4,20 @@ import { GET as devtoGET } from "@/app/api/devto/route";
 import { GET as mediumGET } from "@/app/api/medium/route";
 import { GET as wakatimeGET } from "@/app/api/wakatime/route";
 import { GET as postsGET } from "@/app/api/posts/route";
+import { GET as spotifyGET } from "@/app/api/spotify/route";
+import { GET as viewsGET } from "@/app/api/views/[slug]/route";
+import { POST as contactPOST } from "@/app/api/contact/route";
+import { NextRequest } from "next/server";
+
+// api-cache mengimpor "server-only" (alias bundler Next) yang tidak
+// ter-resolve di Vitest — mock modulnya (withCache hanya diteruskan).
+vi.mock("@/lib/api-cache", () => ({
+  withCache: async (
+    _key: string,
+    _ttl: number,
+    fn: () => Promise<unknown>,
+  ) => fn(),
+}));
 
 function mockFetchJson(body: unknown, ok = true, status = 200) {
   vi.stubGlobal(
@@ -117,5 +131,69 @@ describe("GET /api/wakatime tanpa API key", () => {
     const res = await wakatimeGET();
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "wakatime not configured" });
+  });
+});
+
+describe("GET /api/spotify tanpa env", () => {
+  it("→ configured:false missing_env (200)", async () => {
+    vi.stubEnv("SPOTIFY_CLIENT_ID", "");
+    vi.stubEnv("SPOTIFY_CLIENT_SECRET", "");
+    vi.stubEnv("SPOTIFY_REFRESH_TOKEN", "");
+    const res = await spotifyGET();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      isPlaying: false,
+      configured: false,
+      reason: "missing_env",
+    });
+  });
+});
+
+describe("GET /api/views/[slug] validasi (tanpa DB)", () => {
+  it("slug invalid → 400", async () => {
+    const res = await viewsGET(new NextRequest("http://localhost/api/views/x"), {
+      params: Promise.resolve({ slug: "BAD SLUG!" }),
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ views: 0, configured: false });
+  });
+
+  it("slug tidak dikenal → 404", async () => {
+    const res = await viewsGET(new NextRequest("http://localhost/api/views/x"), {
+      params: Promise.resolve({ slug: "tidak-ada" }),
+    });
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("POST /api/contact", () => {
+  it("content-type salah → 415", async () => {
+    const res = await contactPOST(
+      new NextRequest("http://localhost/api/contact", {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: "halo",
+      }),
+    );
+    expect(res.status).toBe(415);
+  });
+
+  it("tanpa WEB3FORMS_ACCESS_KEY → 503", async () => {
+    vi.stubEnv("WEB3FORMS_ACCESS_KEY", "");
+    const res = await contactPOST(
+      new NextRequest("http://localhost/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Jane",
+          email: "jane@example.com",
+          message: "Hello",
+        }),
+      }),
+    );
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({
+      error: "Contact form not configured",
+    });
   });
 });

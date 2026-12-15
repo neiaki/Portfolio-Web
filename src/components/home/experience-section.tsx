@@ -165,8 +165,8 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
         <button
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          aria-controls={`exp-highlights-${index}`}
-          className="flex items-center gap-1 w-fit text-[11px] text-muted-foreground hover:text-foreground transition-colors mt-0.5"
+          aria-controls={open ? `exp-highlights-${index}` : undefined}
+          className="flex items-center gap-1 w-fit min-h-6 text-[11px] text-muted-foreground hover:text-foreground transition-colors mt-0.5"
         >
           {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           {open ? t("hideHighlights") : t("showHighlights")} ({exp.highlights.length})
