@@ -32,6 +32,7 @@ import {
   SiTailscale, SiMullvad, SiOpenvpn,
   SiFirefoxbrowser, SiBrave, SiTorbrowser,
   SiTruenas, SiUnraid, SiProxmox, SiVim, SiNeovim, SiI3, SiBspwm, SiDwm, SiSway,
+  SiDebian, SiFedora, SiUbuntu,
 } from "react-icons/si";
 import { FaJava, FaAws } from "react-icons/fa";
 import type { IconType } from "react-icons";
@@ -218,6 +219,9 @@ const CATEGORIES: Category[] = [
     skills: [
       S("Linux",    SiLinux,     "#FCC624"),
       S("Arch Linux", SiArchlinux,"#1793D1"),
+      S("Debian",     SiDebian,    "#D70A53"),
+      S("Fedora",     SiFedora,    "#51A2DA"),
+      S("Ubuntu",     SiUbuntu,    "#E95420"),
       S("Omarchy",  OmarchyIcon, "#9ECE6A"),
       S("Hyprland", HyprlandIcon, "#58E1FF"),
       S("i3",       SiI3,        "#2ECD72"),
