@@ -32,7 +32,7 @@ import {
   SiTailscale, SiMullvad, SiOpenvpn,
   SiFirefoxbrowser, SiBrave, SiTorbrowser,
   SiTruenas, SiUnraid, SiProxmox, SiVim, SiNeovim, SiI3, SiBspwm, SiDwm, SiSway,
-  SiDebian, SiFedora, SiUbuntu, SiHermes,
+  SiDebian, SiFedora, SiUbuntu, SiHermes, SiZedindustries,
 } from "react-icons/si";
 import { FaJava, FaAws } from "react-icons/fa";
 import type { IconType } from "react-icons";
@@ -46,7 +46,7 @@ import {
   GhosttyIcon,
   KittyIcon,
   HyprlandIcon,
-  ZedIcon,
+  VsCodeIcon,
   NiriIcon,
   OmpIcon,
   GrokIcon,
@@ -251,7 +251,8 @@ const CATEGORIES: Category[] = [
     skills: [
       S("Vim",     SiVim,     "#019733"),
       S("Neovim",  SiNeovim,  "#57A143"),
-      S("Zed",     ZedIcon,   "#084CCF"),
+      S("Zed",     SiZedindustries, "#084CC4"),
+      S("VS Code", VsCodeIcon,      "#007ACC"),
     ],
   },
   {

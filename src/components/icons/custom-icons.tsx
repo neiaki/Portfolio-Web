@@ -215,3 +215,14 @@ export function GlmIcon(props: IconProps) {
     </svg>
   );
 }
+
+/** VS Code — pita terlipat logo Visual Studio Code (disederhanakan). */
+export function VsCodeIcon(props: IconProps) {
+  return (
+    <svg {...base(props)} fill="currentColor">
+      <title>VS Code</title>
+      <path d="M4 2l8 3.5L20 2l-2.5 7L12 12l5.5 3L20 22l-8-3.5L4 22l2.5-7L12 12l-5.5-3L4 2z" />
+      <path d="M12 5.5L7.5 9 12 12l4.5-3z" fillOpacity="0.35" />
+    </svg>
+  );
+}
