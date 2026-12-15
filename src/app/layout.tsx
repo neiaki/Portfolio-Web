@@ -85,15 +85,24 @@ export default async function RootLayout({
         <noscript>
           <style>{`[data-fade-section]{opacity:1 !important;translate:none !important;transform:none !important}[data-widget-skeletons]{display:none !important}`}</style>
         </noscript>
-        <script
+        {/* Script inisialisasi tema kini lewat next/script
+            beforeInteractive di body (id theme-init): <script> mentah
+            dari komponen React memicu warning React 19 dan tidak
+            dijalankan saat rendering di client. */}
+      </head>
+      <body className="min-h-full" suppressHydrationWarning>
+        {/* Inisialisasi tema SEBELUM hydration: beforeInteractive
+            menyuntikkan tag ini ke head HTML awal (eksekusi sama
+            seperti <script> mentah lama), tanpa warning React.
+            Kelas was-booted dari sini dibaca failsafe loader. */}
+        <Script
+          id="theme-init"
+          strategy="beforeInteractive"
           nonce={nonce}
-          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('theme');var m=document.documentElement;if(t){m.setAttribute('data-theme',t);var d=t.endsWith('light')||t==='catppuccin-latte'||t==='tokyo-day'||t==='gruvbox-light'||t==='solarized-light';if(d){m.classList.remove('dark');m.classList.add('light');m.style.colorScheme='light'}else{m.classList.add('dark');m.classList.remove('light');m.style.colorScheme='dark'}}if(sessionStorage.getItem('__booted')){m.classList.add('was-booted')}}catch(e){}`,
           }}
         />
-      </head>
-      <body className="min-h-full" suppressHydrationWarning>
         <Script
           id="sw-register"
           nonce={nonce}

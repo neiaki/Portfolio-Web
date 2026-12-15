@@ -59,12 +59,17 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          {/* suppressHydrationWarning di kontrol form: extension browser
+              (password manager/autofill) menyuntikkan inline style ke
+              field sebelum hydration; tanpa ini React me-regenerate
+              seluruh tree. Nilai awal kedua sisi selalu "" jadi aman. */}
           <div className="flex flex-col gap-1.5">
             <label htmlFor={fieldId("name")} className="text-xs font-medium text-muted-foreground">{l.name}</label>
             <input
               id={fieldId("name")}
               name="name"
               autoComplete="name"
+              suppressHydrationWarning
               aria-invalid={status === "error" || undefined}
               aria-describedby={status === "error" ? fieldId("error") : undefined}
               type="text"
@@ -81,6 +86,7 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
               id={fieldId("email")}
               name="email"
               autoComplete="email"
+              suppressHydrationWarning
               aria-invalid={status === "error" || undefined}
               aria-describedby={status === "error" ? fieldId("error") : undefined}
               type="email"
@@ -96,6 +102,7 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
             <textarea
               id={fieldId("message")}
               name="message"
+              suppressHydrationWarning
               aria-invalid={status === "error" || undefined}
               aria-describedby={status === "error" ? fieldId("error") : undefined}
               required
@@ -111,6 +118,7 @@ export function ContactForm({ labels: l }: { labels: Labels }) {
           )}
           <button
             type="submit"
+            suppressHydrationWarning
             disabled={status === "sending"}
             className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >

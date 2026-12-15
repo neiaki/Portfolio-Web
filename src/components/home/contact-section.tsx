@@ -107,6 +107,10 @@ export function ContactSection() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-3 p-5">
+              {/* suppressHydrationWarning di kontrol form: extension browser
+                  (password manager/autofill) menyuntikkan inline style ke
+                  field sebelum hydration; tanpa ini React me-regenerate
+                  seluruh tree. Nilai awal kedua sisi selalu "" jadi aman. */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor={fieldId("email")} className="text-xs font-medium text-muted-foreground">{t("email")}</label>
@@ -114,6 +118,7 @@ export function ContactSection() {
                     id={fieldId("email")}
                     name="email"
                     autoComplete="email"
+                    suppressHydrationWarning
                     aria-invalid={status === "error" || undefined}
                     aria-describedby={status === "error" ? fieldId("error") : undefined}
                     type="email"
@@ -130,6 +135,7 @@ export function ContactSection() {
                       id={fieldId("name")}
                       name="name"
                       autoComplete="name"
+                      suppressHydrationWarning
                       aria-invalid={status === "error" || undefined}
                       aria-describedby={status === "error" ? fieldId("error") : undefined}
                       type="text"
@@ -146,6 +152,7 @@ export function ContactSection() {
                 <textarea
                   id={fieldId("message")}
                   name="message"
+                  suppressHydrationWarning
                   aria-invalid={status === "error" || undefined}
                   aria-describedby={status === "error" ? fieldId("error") : undefined}
                   required
@@ -161,6 +168,7 @@ export function ContactSection() {
               )}
               <button
                 type="submit"
+                suppressHydrationWarning
                 disabled={status === "sending"}
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-80 disabled:opacity-50"
               >

@@ -66,6 +66,7 @@ const RELEASES: Release[] = [
       { type: "improve", text: "Production Docker image slimmed to standalone output (942MB → 201MB) with digest-pinned bases and VCS revision in the API startup log" },
       { type: "feat",    text: "Automated test suites in CI — Vitest frontend tests and Go race tests plus Docker smoke tests" },
       { type: "fix",     text: "SEO polish — og:locale:alternate on every page, consistent EN blog canonicals and breadcrumbs, localized project OG fallbacks, English RSS channel description" },
+      { type: "fix",     text: "Console errors fixed — theme init moved to next/script beforeInteractive; contact form fields now tolerate browser-extension style injection without breaking hydration" },
     ],
   },
   {
