@@ -1,17 +1,17 @@
-"use client";
-
-import { usePathname, useRouter } from "next/navigation";
+import { Link } from "@/i18n/navigation";
 import type { PostLocale } from "@/lib/blog";
 
 // Switcher bahasa khusus artikel: pindah versi bahasa post ini tanpa
-// bergantung pada switcher global di sidebar. Client component agar
-// navigasinya memakai router.replace dengan scroll:false — Link
-// biasa pada segmen locale selalu kembali ke atas halaman (beda
-// dengan switcher global yang mempertahankan posisi scroll).
-// Locale yang varian terjemahannya belum terbit tampil disabled
-// (bukan tautan ke konten fallback) supaya pembaca tahu versi itu
-// belum ada.
+// bergantung pada switcher global di sidebar. Server component —
+// tautan memakai Link next-intl dengan prop locale (jalur navigasi
+// yang sama dengan link nav situs) + scroll:false agar posisi baca
+// dipertahankan. Router next-intl (replace) dihindari: ia membangun
+// URL RSC /en/... yang kena redirect 307 di prod lalu gagal
+// soft-navigate. Locale yang terjemahannya belum terbit tampil
+// disabled (bukan tautan ke konten fallback) supaya pembaca tahu
+// versi itu belum ada.
 interface BlogLanguageSwitcherProps {
+  slug: string;
   /** Bahasa konten yang sedang ditampilkan. */
   activeLocale: PostLocale;
   /** Varian terbit yang tersedia untuk post ini. */
@@ -27,15 +27,13 @@ const OPTIONS: { locale: PostLocale; label: string; ariaLabel: string }[] = [
 ];
 
 export function BlogLanguageSwitcher({
+  slug,
   activeLocale,
   availableLocales,
   groupLabel,
   unavailableTitle,
   currentLabel,
 }: BlogLanguageSwitcherProps) {
-  const router = useRouter();
-  const pathname = usePathname();
-
   return (
     <div
       role="group"
@@ -75,23 +73,17 @@ export function BlogLanguageSwitcher({
           );
         }
         return (
-          <button
+          <Link
             key={locale}
-            type="button"
+            href={`/blog/${slug}`}
+            locale={locale}
+            hrefLang={locale}
+            scroll={false}
             aria-label={ariaLabel}
-            onClick={() => {
-              // URL eksplisit tanpa prefix locale default: router
-              // next-intl membangun /en/...?_rsc yang kena redirect
-              // 307 di prod lalu gagal soft-navigate (scroll hilang).
-              const base = pathname.replace(/^\/(en|id)(?=\/|$)/, "");
-              router.replace(locale === "en" ? base : `/id${base}`, {
-                scroll: false,
-              });
-            }}
             className={className}
           >
             {label}
-          </button>
+          </Link>
         );
       })}
     </div>

@@ -1,34 +1,57 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter } from "next/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 
+// Dua tautan locale (bukan tombol router.replace): router next-intl
+// membangun URL RSC /en/... untuk locale default yang kena redirect
+// 307 (prefix as-needed) di prod lalu gagal soft-navigate. Link
+// next-intl dengan prop locale adalah jalur yang sama dengan link
+// navigasi situs (terbukti bekerja dua arah) + scroll:false menjaga
+// posisi scroll seperti switcher global sebelumnya.
 export function LanguageSwitcher() {
   const locale = useLocale();
   const t = useTranslations("nav");
-  const router = useRouter();
   const pathname = usePathname();
 
-  const toggle = () => {
-    const next = locale === "en" ? "id" : "en";
-    // URL eksplisit via router App Router: router next-intl membangun
-    // /en/...?_rsc yang kena redirect 307 (prefix as-needed) di prod
-    // lalu gagal soft-navigate (full-reload, scroll hilang).
-    const base = pathname.replace(/^\/(en|id)(?=\/|$)/, "");
-    router.replace(next === "en" ? base || "/" : `/id${base}`, {
-      scroll: false,
-    });
-  };
+  const options = [
+    { loc: "en" as const, label: "EN", name: "English" },
+    { loc: "id" as const, label: "ID", name: "Bahasa Indonesia" },
+  ];
+  const currentName =
+    options.find((o) => o.loc === locale)?.name ?? "English";
 
   return (
-    <button
-      onClick={toggle}
-      aria-label={`EN / ID — ${locale === "en" ? "English" : "Bahasa Indonesia"} (${t("switchLanguage")})`}
-      className="flex h-8 items-center gap-1 px-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+    <div
+      role="group"
+      aria-label={`EN / ID — ${currentName} (${t("switchLanguage")})`}
+      className="flex h-8 items-center gap-1 px-2 text-xs font-medium"
     >
-      <span className={locale === "en" ? "text-foreground font-semibold" : ""}>EN</span>
-      <span className="text-muted-foreground/40">/</span>
-      <span className={locale === "id" ? "text-foreground font-semibold" : ""}>ID</span>
-    </button>
+      {options.map((o, i) => (
+        <span key={o.loc} className="flex items-center gap-1">
+          {i > 0 && <span className="text-muted-foreground/40">/</span>}
+          {o.loc === locale ? (
+            <span
+              aria-current="true"
+              aria-label={o.name}
+              className="font-semibold text-foreground"
+            >
+              {o.label}
+            </span>
+          ) : (
+            <Link
+              href={pathname}
+              locale={o.loc}
+              scroll={false}
+              hrefLang={o.loc}
+              aria-label={o.name}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {o.label}
+            </Link>
+          )}
+        </span>
+      ))}
+    </div>
   );
 }

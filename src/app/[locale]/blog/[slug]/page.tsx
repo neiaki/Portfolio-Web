@@ -164,6 +164,7 @@ export default async function BlogPostPage({ params }: Props) {
               {t("backToBlog")}
             </Link>
             <BlogLanguageSwitcher
+              slug={slug}
               activeLocale={(post.locale ?? contentLocale) as PostLocale}
               availableLocales={post.availableLocales ?? [contentLocale as PostLocale]}
               groupLabel={tNav("language")}
