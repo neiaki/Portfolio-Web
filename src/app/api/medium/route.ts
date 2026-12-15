@@ -24,26 +24,8 @@ function getCdata(node: string, tag: string): string {
   return node.match(re)?.[1]?.trim() ?? "";
 }
 
-const MOCK_ARTICLES = [
-  {
-    id: 1,
-    title: "Membangun Portfolio 3D dengan Three.js dan React",
-    description: "Bagaimana saya mengintegrasikan tampilan 3D interaktif ke dalam portfolio menggunakan React Three Fiber dan Drei.",
-    url: `https://medium.com/@${MEDIUM_USERNAME}`,
-    published_at: "2026-03-20T00:00:00Z",
-    cover_image: "https://images.unsplash.com/photo-1633356122102-3fe601e05bd2?w=800&q=80",
-    tags: ["threejs", "react", "3d"],
-  },
-  {
-    id: 2,
-    title: "Kenapa Saya Beralih ke Bun sebagai JavaScript Runtime",
-    description: "Setelah bertahun-tahun menggunakan npm dan pnpm, saya membuat keputusan untuk beralih ke Bun.",
-    url: `https://medium.com/@${MEDIUM_USERNAME}`,
-    published_at: "2026-01-05T00:00:00Z",
-    cover_image: "https://images.unsplash.com/photo-1555099962-4199c345e5dd?w=800&q=80",
-    tags: ["javascript", "bun", "performance"],
-  },
-];
+// Tanpa mock: feed gagal → 502, feed valid kosong → []. Artikel
+// palsu dengan tanggal karangan tidak pernah disajikan sebagai asli.
 
 export async function GET() {
   try {
@@ -51,13 +33,24 @@ export async function GET() {
       next: { revalidate },
       headers: { "User-Agent": "Mozilla/5.0 (compatible; RSS reader)" },
     });
-    if (!res.ok) return NextResponse.json(MOCK_ARTICLES);
+    if (!res.ok) {
+      return NextResponse.json(
+        { error: "medium upstream unavailable" },
+        { status: 502 },
+      );
+    }
 
     const xml = await res.text();
+    if (!xml.includes("<channel")) {
+      return NextResponse.json(
+        { error: "medium upstream unavailable" },
+        { status: 502 },
+      );
+    }
 
-    // Split by <item> tags to parse each article
+    // Split by <item> tags to parse each article; feed valid tanpa
+    // artikel menghasilkan [] jujur lewat mapping di bawah.
     const itemMatches = xml.match(/<item>([\s\S]*?)<\/item>/g) ?? [];
-    if (itemMatches.length === 0) return NextResponse.json(MOCK_ARTICLES);
 
     const articles = itemMatches.slice(0, 10).map((item, i) => {
       const title = getCdata(item, "title");
@@ -82,6 +75,9 @@ export async function GET() {
 
     return NextResponse.json(articles);
   } catch {
-    return NextResponse.json(MOCK_ARTICLES);
+    return NextResponse.json(
+      { error: "medium upstream unavailable" },
+      { status: 502 },
+    );
   }
 }

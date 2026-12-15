@@ -1,6 +1,10 @@
 "use client";
 
 import { fetchJson } from "@/lib/fetch-json";
+import {
+  formatWakaDate,
+  formatWakaDuration,
+} from "@/lib/wakatime-format";
 import { useEffect, useState, useCallback, useRef, cloneElement } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
 import { useLocale, useTranslations } from "next-intl";
@@ -11,10 +15,17 @@ import { Code2 } from "lucide-react";
 type WakaStats = {
   start: string;
   end: string;
+  // Field numerik/ISO (format per-locale di klien); string legacy
+  // di atas dipertahankan sebagai fallback respons lama.
+  start_date?: string;
+  end_date?: string;
   daily_avg: string;
+  daily_avg_seconds?: number;
   this_week: string;
-  best_day: { date: string; time: string };
+  this_week_seconds?: number;
+  best_day: { date: string; time: string; date_iso?: string; seconds?: number };
   all_time: string;
+  all_time_seconds?: number;
   languages: { name: string; percent: number }[];
   categories: { name: string; percent: number }[];
 };
@@ -177,14 +188,41 @@ export function CodingProgress() {
         ) : waka ? (
           <div className="flex flex-col gap-4 animate-in fade-in duration-200">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <StatCard label={t("wakaStart")}>{waka.start}</StatCard>
-              <StatCard label={t("wakaEnd")}>{waka.end}</StatCard>
-              <StatCard label={t("wakaDailyAvg")}>{waka.daily_avg}</StatCard>
-              <StatCard label={t("wakaThisWeek")}>{waka.this_week}</StatCard>
-              <StatCard label={t("wakaBestDay")}>
-                {waka.best_day.date} ({waka.best_day.time})
+              <StatCard label={t("wakaStart")}>
+                {waka.start_date
+                  ? formatWakaDate(waka.start_date, localeTag)
+                  : waka.start}
               </StatCard>
-              <StatCard label={t("wakaAllTime")}>{waka.all_time}</StatCard>
+              <StatCard label={t("wakaEnd")}>
+                {waka.end_date
+                  ? formatWakaDate(waka.end_date, localeTag)
+                  : waka.end}
+              </StatCard>
+              <StatCard label={t("wakaDailyAvg")}>
+                {waka.daily_avg_seconds != null
+                  ? formatWakaDuration(waka.daily_avg_seconds, localeTag)
+                  : waka.daily_avg}
+              </StatCard>
+              <StatCard label={t("wakaThisWeek")}>
+                {waka.this_week_seconds != null
+                  ? formatWakaDuration(waka.this_week_seconds, localeTag)
+                  : waka.this_week}
+              </StatCard>
+              <StatCard label={t("wakaBestDay")}>
+                {waka.best_day.date_iso
+                  ? formatWakaDate(waka.best_day.date_iso, localeTag)
+                  : waka.best_day.date}{" "}
+                (
+                {waka.best_day.seconds != null
+                  ? formatWakaDuration(waka.best_day.seconds, localeTag)
+                  : waka.best_day.time}
+                )
+              </StatCard>
+              <StatCard label={t("wakaAllTime")}>
+                {waka.all_time_seconds != null
+                  ? formatWakaDuration(waka.all_time_seconds, localeTag)
+                  : waka.all_time}
+              </StatCard>
             </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

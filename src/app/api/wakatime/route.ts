@@ -18,30 +18,16 @@ function fmtDate(iso: string): string {
   });
 }
 
-const MOCK = {
-  start: "May 09, 2026",
-  end: "May 15, 2026",
-  daily_avg: "3 hrs 52 mins",
-  this_week: "27 hrs 5 mins",
-  best_day: { date: "May 12, 2026", time: "6 hrs 14 mins" },
-  all_time: "1,421 hrs 38 mins",
-  languages: [
-    { name: "TypeScript", percent: 38 },
-    { name: "Go", percent: 26 },
-    { name: "Python", percent: 16 },
-    { name: "Bash", percent: 12 },
-    { name: "Markdown", percent: 8 },
-  ],
-  categories: [
-    { name: "Coding", percent: 88 },
-    { name: "Writing Docs", percent: 9 },
-    { name: "Writing Tests", percent: 3 },
-  ],
-};
-
+// Tanpa API key / upstream gagal: 503/502 jujur (UI menampilkan
+// unavailable) — bukan statistik mock yang disamarkan sebagai asli.
 export async function GET() {
   const apiKey = process.env.WAKATIME_API_KEY;
-  if (!apiKey) return NextResponse.json(MOCK);
+  if (!apiKey) {
+    return NextResponse.json(
+      { error: "wakatime not configured" },
+      { status: 503 },
+    );
+  }
 
   try {
     const encoded = Buffer.from(apiKey).toString("base64");
@@ -74,7 +60,13 @@ export async function GET() {
       end: string;
     };
 
-    const allTime = allTimeRes.ok ? (await allTimeRes.json()).data : null;
+    const allTime = allTimeRes.ok
+      ? (
+          (await allTimeRes.json()) as {
+            data?: { text?: string; total_seconds?: number };
+          }
+        ).data
+      : null;
 
     // Aggregate totals from summaries
     const totalSeconds = days.reduce((s, d) => s + (d.grand_total?.total_seconds ?? 0), 0);
@@ -114,16 +106,29 @@ export async function GET() {
     return NextResponse.json({
       start: fmtDate(start),
       end: fmtDate(end),
+      start_date: start,
+      end_date: end,
       daily_avg: fmtTime(Math.round(avgSeconds)),
+      daily_avg_seconds: Math.round(avgSeconds),
       this_week: fmtTime(Math.round(totalSeconds)),
+      this_week_seconds: Math.round(totalSeconds),
       best_day: bestDay
-        ? { date: fmtDate(bestDay.range.date), time: fmtTime(bestDay.grand_total.total_seconds ?? 0) }
-        : { date: "—", time: "—" },
+        ? {
+            date: fmtDate(bestDay.range.date),
+            time: fmtTime(bestDay.grand_total.total_seconds ?? 0),
+            date_iso: bestDay.range.date,
+            seconds: Math.round(bestDay.grand_total.total_seconds ?? 0),
+          }
+        : { date: "—", time: "—", date_iso: "", seconds: 0 },
       all_time: allTime?.text ?? fmtTime(Math.round(totalSeconds)),
+      all_time_seconds: Math.round(allTime?.total_seconds ?? totalSeconds),
       languages: toPercents(langMap, 5),
       categories: toPercents(catMap),
     });
   } catch {
-    return NextResponse.json(MOCK);
+    return NextResponse.json(
+      { error: "wakatime upstream unavailable" },
+      { status: 502 },
+    );
   }
 }

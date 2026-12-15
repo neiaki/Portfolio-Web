@@ -332,7 +332,7 @@ func TestETFTopAUMDanKategori(t *testing.T) {
 	}
 }
 
-func TestMarketSemuaQuoteGagalTidakDiCache(t *testing.T) {
+func TestMarketSemuaQuoteGagal200Kosong(t *testing.T) {
 	var hits atomic.Int32
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
@@ -344,13 +344,20 @@ func TestMarketSemuaQuoteGagalTidakDiCache(t *testing.T) {
 	srv.yahooBase = mock.URL
 
 	rec := do(t, srv, http.MethodGet, "/api/market/us", nil, nil)
-	if rec.Code != 500 {
-		t.Fatalf("semua quote gagal harus 500 (error, bukan 200 kosong), dapat %d %s", rec.Code, rec.Body.String())
+	if rec.Code != 200 {
+		t.Fatalf("semua quote gagal harus 200 kosong (paritas TS), dapat %d %s", rec.Code, rec.Body.String())
+	}
+	got := decodeJSON[map[string]any](t, rec)
+	if idx, _ := got["indices"].([]any); len(idx) != 0 {
+		t.Errorf("indices harus kosong saat semua quote gagal: %v", got["indices"])
+	}
+	if st, _ := got["stocks"].([]any); len(st) != 0 {
+		t.Errorf("stocks harus kosong saat semua quote gagal: %v", got["stocks"])
 	}
 	first := hits.Load()
 	rec2 := do(t, srv, http.MethodGet, "/api/market/us", nil, nil)
-	if rec2.Code != 500 {
-		t.Fatalf("call kedua harus 500 lagi, dapat %d", rec2.Code)
+	if rec2.Code != 200 {
+		t.Fatalf("call kedua harus 200 kosong lagi, dapat %d", rec2.Code)
 	}
 	if hits.Load() <= first {
 		t.Error("hasil gagal-total tidak boleh ter-cache: upstream harus dipanggil lagi")

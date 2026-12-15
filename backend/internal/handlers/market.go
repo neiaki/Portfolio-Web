@@ -201,10 +201,13 @@ func withLogo(q Quote, logo string) Quote {
 
 // marketCached adalah pola umum endpoint market versi Yahoo: hasil
 // dihitung dengan fetchQuotes lalu di-cache 120 dtk (revalidate versi TS).
-func (s *Server) marketCached(w http.ResponseWriter, r *http.Request, key string, compute func(ctx context.Context) ([]byte, error)) {
+// Pada gagal total semua quote, versi TS tetap menjawab 200 dengan
+// array kosong (fetchQuotes-nya tidak pernah throw) — emptyBody
+// meniru payload kosong per endpoint agar kontrak identik.
+func (s *Server) marketCached(w http.ResponseWriter, r *http.Request, key string, emptyBody []byte, compute func(ctx context.Context) ([]byte, error)) {
 	body, err := s.cached(r.Context(), key, 120*time.Second, compute)
 	if err != nil {
-		writeBytes(w, http.StatusInternalServerError, []byte(`{"error":true}`), noStore)
+		writeBytes(w, http.StatusOK, emptyBody, publicCacheHeaders(120))
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(120))
@@ -231,7 +234,7 @@ var usStocks = []quoteEntry{
 }
 
 func (s *Server) marketUS(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:us", func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:us", []byte(`{"indices":[],"stocks":[]}`), func(ctx context.Context) ([]byte, error) {
 		indexQuotes, idxFail := s.fetchQuotes(ctx, usIndices, false)
 		quotes, stocksFail := s.fetchQuotes(ctx, usStocks, false)
 		if idxFail && stocksFail {
@@ -280,7 +283,7 @@ var idStocks = []quoteEntry{
 }
 
 func (s *Server) marketID(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:id", func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:id", []byte(`{"indices":[],"stocks":[]}`), func(ctx context.Context) ([]byte, error) {
 		indexQuotes, idxFail := s.fetchQuotes(ctx, idIndices, true)
 		quotes, stocksFail := s.fetchQuotes(ctx, idStocks, false)
 		if idxFail && stocksFail {
@@ -342,7 +345,7 @@ func withFlags(quotes []Quote, entries []quoteEntry) []Quote {
 }
 
 func (s *Server) marketGlobal(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:global", func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:global", []byte(`{"asia":[],"europe":[]}`), func(ctx context.Context) ([]byte, error) {
 		asia, asiaFail := s.fetchQuotes(ctx, asiaIndices, true)
 		europe, europeFail := s.fetchQuotes(ctx, europeIndices, true)
 		if asiaFail && europeFail {
@@ -365,7 +368,7 @@ var treasuryYields = []quoteEntry{
 }
 
 func (s *Server) marketRates(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:rates", func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:rates", []byte(`{"treasury":[],"vix":null}`), func(ctx context.Context) ([]byte, error) {
 		treasuryQuotes, treasuryFail := s.fetchQuotes(ctx, treasuryYields, true)
 		vixQuotes, vixFail := s.fetchQuotes(ctx, []quoteEntry{{Symbol: "^VIX", Name: "VIX (Volatility)"}}, true)
 		if treasuryFail && vixFail {
@@ -397,7 +400,7 @@ var forexPairs = []quoteEntry{
 }
 
 func (s *Server) marketForex(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:forex", func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:forex", []byte(`{"pairs":[]}`), func(ctx context.Context) ([]byte, error) {
 		quotes, allFail := s.fetchQuotes(ctx, forexPairs, true)
 		if allFail {
 			return nil, fmt.Errorf("yahoo: semua quote forex gagal")
@@ -423,7 +426,7 @@ var commodityDefs = []quoteEntry{
 }
 
 func (s *Server) marketCommodities(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:commodities", func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:commodities", []byte(`{"items":[]}`), func(ctx context.Context) ([]byte, error) {
 		quotes, allFail := s.fetchQuotes(ctx, commodityDefs, true)
 		if allFail {
 			return nil, fmt.Errorf("yahoo: semua quote komoditas gagal")
@@ -560,20 +563,6 @@ func parseMcap(s *string) *float64 {
 	return &n
 }
 
-// downsampleSpark mengurangi titik sparkline (168 dari CoinGecko) ke
-// maks 42 titik untuk payload — grafik kecil tidak butuh resolusi penuh.
-func downsampleSpark(in []float64, maxPoints int) []float64 {
-	if len(in) <= maxPoints {
-		return in
-	}
-	out := make([]float64, 0, maxPoints)
-	step := float64(len(in)-1) / float64(maxPoints-1)
-	for i := 0; i < maxPoints; i++ {
-		out = append(out, in[int(float64(i)*step+0.5)])
-	}
-	return out
-}
-
 func pctOr0(p *float64) float64 {
 	if p == nil {
 		return 0
@@ -669,7 +658,7 @@ func (s *Server) computeCrypto(ctx context.Context) ([]byte, error) {
 	for _, c := range nonStable[:topCount] {
 		spark := []float64{}
 		if c.SparklineIn7d != nil && c.SparklineIn7d.Price != nil {
-			spark = downsampleSpark(c.SparklineIn7d.Price, 42)
+			spark = c.SparklineIn7d.Price
 		}
 		top = append(top, cryptoTop{
 			ID: c.ID, Symbol: strings.ToUpper(c.Symbol), Name: c.Name, Image: c.Image,
@@ -891,7 +880,7 @@ func (s *Server) fetchAUM(ctx context.Context, symbols []string) map[string]floa
 }
 
 func (s *Server) marketETF(w http.ResponseWriter, r *http.Request) {
-	s.marketCached(w, r, "market:etf", func(ctx context.Context) ([]byte, error) {
+	s.marketCached(w, r, "market:etf", []byte(`{"top":[],"categories":[]}`), func(ctx context.Context) ([]byte, error) {
 
 		allDefs := []quoteEntry{}
 		allSymbols := []string{}

@@ -9,7 +9,7 @@ Prasyarat:
     respons deterministiknya sebanding.
 
 Hanya endpoint deterministik yang diperiksa (tanpa upstream volatil):
-posts, now-reading, profile, brilliant, views 404, health tidak termasuk
+posts (en+id), now-reading, profile, brilliant, views 404, health tidak termasuk
 (health hanya ada di Go). Perbandingan: status + JSON ter-parse sama.
 Kegagalan koneksi (status 0) TIDAK PERNAH dianggap identik — server yang
 mati harus gagal dengan keras, bukan lolos sebagai "sama-sama error".
@@ -27,6 +27,7 @@ NEXT = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:3000"
 
 ENDPOINTS = [
     "/api/posts",
+    "/api/posts?locale=id",
     "/api/now-reading",
     "/api/profile",
     "/api/brilliant",

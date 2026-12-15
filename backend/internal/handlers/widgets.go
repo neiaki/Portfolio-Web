@@ -40,7 +40,7 @@ func (s *Server) posts(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	body, _ := marshalJSON(list)
-	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
+	writeBytes(w, http.StatusOK, body, publicCacheHeaders(3600))
 }
 
 func (s *Server) nowReading(w http.ResponseWriter, r *http.Request) {
@@ -153,7 +153,7 @@ func (s *Server) brilliant(w http.ResponseWriter, r *http.Request) {
 // error + retry.
 func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
 	if s.negHit(r.Context(), "devto:articles") {
-		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"devto upstream unavailable"}`), publicCacheHeaders(60))
+		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"devto upstream unavailable"}`), noStore)
 		return
 	}
 	body, err := s.cached(r.Context(), "devto:articles", 1800*time.Second, func(ctx context.Context) ([]byte, error) {
@@ -202,7 +202,7 @@ func (s *Server) devto(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		s.markNeg("devto:articles", err)
-		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"devto upstream unavailable"}`), publicCacheHeaders(60))
+		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"devto upstream unavailable"}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(1800))
@@ -222,26 +222,8 @@ type mediumArticle struct {
 	Tags        []string `json:"tags"`
 }
 
-func mediumMockBody(username string) []byte {
-	mock := []mediumArticle{
-		{
-			ID: 1, Title: "Membangun Portfolio 3D dengan Three.js dan React",
-			Description: "Bagaimana saya mengintegrasikan tampilan 3D interaktif ke dalam portfolio menggunakan React Three Fiber dan Drei.",
-			URL:         "https://medium.com/@" + username, PublishedAt: "2026-03-20T00:00:00Z",
-			CoverImage: strPtr("https://images.unsplash.com/photo-1633356122102-3fe601e05bd2?w=800&q=80"),
-			Tags:       []string{"threejs", "react", "3d"},
-		},
-		{
-			ID: 2, Title: "Kenapa Saya Beralih ke Bun sebagai JavaScript Runtime",
-			Description: "Setelah bertahun-tahun menggunakan npm dan pnpm, saya membuat keputusan untuk beralih ke Bun.",
-			URL:         "https://medium.com/@" + username, PublishedAt: "2026-01-05T00:00:00Z",
-			CoverImage: strPtr("https://images.unsplash.com/photo-1555099962-4199c345e5dd?w=800&q=80"),
-			Tags:       []string{"javascript", "bun", "performance"},
-		},
-	}
-	body, _ := marshalJSON(mock)
-	return body
-}
+// Mock Medium dibuang: kegagalan/ketiadaan feed kini dijawab jujur
+// (502 / []), bukan artikel palsu — sama seperti devto.
 
 type rssFeed struct {
 	Channel struct {
@@ -323,7 +305,7 @@ func parseMediumRSS(xmlBody []byte) []mediumArticle {
 
 func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 	if s.negHit(r.Context(), "medium:articles") {
-		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), publicCacheHeaders(60))
+		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"medium upstream unavailable"}`), noStore)
 		return
 	}
 	body, err := s.cached(r.Context(), "medium:articles", 300*time.Second, func(ctx context.Context) ([]byte, error) {
@@ -336,14 +318,15 @@ func (s *Server) medium(w http.ResponseWriter, r *http.Request) {
 			return nil, fmt.Errorf("medium feed tidak tersedia")
 		}
 		articles := parseMediumRSS(raw)
-		if len(articles) == 0 {
-			return nil, fmt.Errorf("medium feed kosong")
+		if articles == nil {
+			return nil, fmt.Errorf("medium feed tidak terurai")
 		}
+		// Feed valid tanpa artikel → [] jujur lewat marshal di bawah.
 		return marshalJSON(articles)
 	})
 	if err != nil {
 		s.markNeg("medium:articles", err)
-		writeBytes(w, http.StatusOK, mediumMockBody(s.cfg.MediumUsername), publicCacheHeaders(60))
+		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"medium upstream unavailable"}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(300))
@@ -656,30 +639,8 @@ func fmtWakaDate(iso string) string {
 	return iso
 }
 
-func wakatimeMockBody() []byte {
-	mock := map[string]any{
-		"start":     "May 09, 2026",
-		"end":       "May 15, 2026",
-		"daily_avg": "3 hrs 52 mins",
-		"this_week": "27 hrs 5 mins",
-		"best_day":  map[string]string{"date": "May 12, 2026", "time": "6 hrs 14 mins"},
-		"all_time":  "1,421 hrs 38 mins",
-		"languages": []map[string]any{
-			{"name": "TypeScript", "percent": 38},
-			{"name": "Go", "percent": 26},
-			{"name": "Python", "percent": 16},
-			{"name": "Bash", "percent": 12},
-			{"name": "Markdown", "percent": 8},
-		},
-		"categories": []map[string]any{
-			{"name": "Coding", "percent": 88},
-			{"name": "Writing Docs", "percent": 9},
-			{"name": "Writing Tests", "percent": 3},
-		},
-	}
-	body, _ := marshalJSON(mock)
-	return body
-}
+// Mock WakaTime dibuang: tanpa API key / upstream gagal kini 503/502
+// jujur (UI menampilkan unavailable), bukan statistik palsu.
 
 func sortedPercents(secondsByName map[string]float64, limit int) []map[string]any {
 	total := 0.0
@@ -712,11 +673,11 @@ func sortedPercents(secondsByName map[string]float64, limit int) []map[string]an
 
 func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.WakaTimeAPIKey == "" {
-		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
+		writeBytes(w, http.StatusServiceUnavailable, []byte(`{"error":"wakatime not configured"}`), noStore)
 		return
 	}
 	if s.negHit(r.Context(), "wakatime:stats") {
-		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
+		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"wakatime upstream unavailable"}`), noStore)
 		return
 	}
 	body, err := s.cached(r.Context(), "wakatime:stats", 900*time.Second, func(ctx context.Context) ([]byte, error) {
@@ -755,14 +716,21 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 		}
 
 		allTimeText := ""
+		allTimeSeconds := 0.0
 		var allTime struct {
 			Data *struct {
-				Text *string `json:"text"`
+				Text         *string  `json:"text"`
+				TotalSeconds *float64 `json:"total_seconds"`
 			} `json:"data"`
 		}
 		allTimeURL := strings.TrimRight(s.wakaTimeBase, "/") + "/api/v1/users/current/all_time_since_today"
-		if err := s.getJSON(ctx, allTimeURL, headers, 15*time.Second, &allTime); err == nil && allTime.Data != nil && allTime.Data.Text != nil {
-			allTimeText = *allTime.Data.Text
+		if err := s.getJSON(ctx, allTimeURL, headers, 15*time.Second, &allTime); err == nil && allTime.Data != nil {
+			if allTime.Data.Text != nil {
+				allTimeText = *allTime.Data.Text
+			}
+			if allTime.Data.TotalSeconds != nil {
+				allTimeSeconds = *allTime.Data.TotalSeconds
+			}
 		}
 
 		days := summaries.Data
@@ -794,31 +762,39 @@ func (s *Server) wakatime(w http.ResponseWriter, r *http.Request) {
 			avgSeconds = totalSeconds / float64(activeDays)
 		}
 
-		best := map[string]string{"date": "—", "time": "—"}
+		best := map[string]any{"date": "—", "time": "—", "date_iso": "", "seconds": int64(0)}
 		if bestDay != nil && len(days) > 0 {
-			best = map[string]string{
-				"date": fmtWakaDate(bestDay.Range.Date),
-				"time": fmtWakaTime(int64(math.Round(bestDay.GrandTotal.TotalSeconds))),
+			best = map[string]any{
+				"date":     fmtWakaDate(bestDay.Range.Date),
+				"time":     fmtWakaTime(int64(math.Round(bestDay.GrandTotal.TotalSeconds))),
+				"date_iso": bestDay.Range.Date,
+				"seconds":  int64(math.Round(bestDay.GrandTotal.TotalSeconds)),
 			}
 		}
 		if allTimeText == "" {
 			allTimeText = fmtWakaTime(int64(math.Round(totalSeconds)))
+			allTimeSeconds = math.Round(totalSeconds)
 		}
 
 		return marshalJSON(map[string]any{
-			"start":      fmtWakaDate(summaries.Start),
-			"end":        fmtWakaDate(summaries.End),
-			"daily_avg":  fmtWakaTime(int64(math.Round(avgSeconds))),
-			"this_week":  fmtWakaTime(int64(math.Round(totalSeconds))),
-			"best_day":   best,
-			"all_time":   allTimeText,
-			"languages":  sortedPercents(langSeconds, 5),
-			"categories": sortedPercents(catSeconds, 0),
+			"start":             fmtWakaDate(summaries.Start),
+			"end":               fmtWakaDate(summaries.End),
+			"start_date":        summaries.Start,
+			"end_date":          summaries.End,
+			"daily_avg":         fmtWakaTime(int64(math.Round(avgSeconds))),
+			"daily_avg_seconds": int64(math.Round(avgSeconds)),
+			"this_week":         fmtWakaTime(int64(math.Round(totalSeconds))),
+			"this_week_seconds": int64(math.Round(totalSeconds)),
+			"best_day":          best,
+			"all_time":          allTimeText,
+			"all_time_seconds":  int64(math.Round(allTimeSeconds)),
+			"languages":         sortedPercents(langSeconds, 5),
+			"categories":        sortedPercents(catSeconds, 0),
 		})
 	})
 	if err != nil {
 		s.markNeg("wakatime:stats", err)
-		writeBytes(w, http.StatusOK, wakatimeMockBody(), publicCacheHeaders(60))
+		writeBytes(w, http.StatusBadGateway, []byte(`{"error":"wakatime upstream unavailable"}`), noStore)
 		return
 	}
 	writeBytes(w, http.StatusOK, body, publicCacheHeaders(900))

@@ -202,13 +202,14 @@ func TestSpotifyTerakhirDiputarDanTanpaEnv(t *testing.T) {
 // wakatime
 // ---------------------------------------------------------------------
 
-func TestWakatimeMockTanpaKey(t *testing.T) {
+func TestWakatimeTanpaKey503(t *testing.T) {
 	srv := newTestServer(t, config.Config{})
 	rec := do(t, srv, http.MethodGet, "/api/wakatime", nil, nil)
-	got := decodeJSON[map[string]any](t, rec)
-	langs, _ := got["languages"].([]any)
-	if len(langs) != 5 || langs[0].(map[string]any)["name"] != "TypeScript" {
-		t.Errorf("mock wakatime salah: %v", got["languages"])
+	if rec.Code != 503 {
+		t.Fatalf("tanpa API key harus 503 jujur (bukan mock 200), dapat %d %s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "wakatime not configured") {
+		t.Errorf("body 503 harus menjelaskan belum dikonfigurasi: %s", rec.Body.String())
 	}
 }
 
@@ -242,6 +243,12 @@ func TestWakatimeAgregasi(t *testing.T) {
 	best := got["best_day"].(map[string]any)
 	if best["date"] != "May 10, 2026" || best["time"] != "2 hrs 0 mins" {
 		t.Errorf("best_day salah: %v", best)
+	}
+	if got["daily_avg_seconds"] != float64(5400) || got["this_week_seconds"] != float64(10800) {
+		t.Errorf("field detik wakatime salah: daily=%v week=%v", got["daily_avg_seconds"], got["this_week_seconds"])
+	}
+	if best["seconds"] != float64(7200) || best["date_iso"] != "2026-05-10" {
+		t.Errorf("best_day numerik salah: %v", best)
 	}
 	langs := got["languages"].([]any)
 	// TS: (3600 + 0.5*7200)/10800 = 66.7 → 67 ; Go: 3600/10800 = 33.3 → 33
@@ -485,7 +492,7 @@ func TestGzipThresholdKecilTetapIdentity(t *testing.T) {
 
 // Fallback Medium (mock) + neg-cache: upstream 500 → request kedua tidak
 // menembak upstream lagi selama jendela neg 30 dtk.
-func TestMediumFallbackDanNegCache(t *testing.T) {
+func TestMediumErrorDanNegCache(t *testing.T) {
 	var hits atomic.Int32
 	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
@@ -497,16 +504,15 @@ func TestMediumFallbackDanNegCache(t *testing.T) {
 	srv.mediumBase = mock.URL + "/feed/@%s"
 
 	rec := do(t, srv, http.MethodGet, "/api/medium", nil, nil)
-	if rec.Code != 200 {
-		t.Fatalf("fallback medium harus 200, dapat %d", rec.Code)
+	if rec.Code != 502 {
+		t.Fatalf("upstream medium mati harus 502 (bukan mock 200), dapat %d", rec.Code)
 	}
-	arts := decodeJSON[[]mediumArticle](t, rec)
-	if len(arts) == 0 {
-		t.Errorf("fallback medium mock tidak boleh kosong: %s", rec.Body.String())
+	if !strings.Contains(rec.Body.String(), "medium upstream unavailable") {
+		t.Errorf("body 502 harus menjelaskan upstream: %s", rec.Body.String())
 	}
 	rec = do(t, srv, http.MethodGet, "/api/medium", nil, nil)
-	if rec.Code != 200 {
-		t.Fatalf("request kedua (neg-cache) harus 200 fallback, dapat %d", rec.Code)
+	if rec.Code != 502 {
+		t.Fatalf("request kedua (neg-cache) harus 502, dapat %d", rec.Code)
 	}
 	if got := hits.Load(); got != 1 {
 		t.Errorf("upstream medium harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
