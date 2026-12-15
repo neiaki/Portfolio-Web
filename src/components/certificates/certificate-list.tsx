@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { CertificateCard } from "./certificate-card";
 import type { Certificate } from "@/types/database";

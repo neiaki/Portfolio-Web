@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState, useRef } from "react";
 import { useCountUp } from "@/hooks/use-count-up";

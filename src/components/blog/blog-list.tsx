@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import Image from "next/image";
 import { ArrowUpRight, Clock, Calendar, Newspaper } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";

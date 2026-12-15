@@ -3,7 +3,7 @@
 import { fetchJson } from "@/lib/fetch-json";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { Calendar, Clock } from "lucide-react";
 import { TagChip } from "@/components/blog/tag-chip";
 import { Skeleton } from "@/components/ui/skeleton";

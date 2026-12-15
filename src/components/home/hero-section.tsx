@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";

@@ -5,7 +5,7 @@ import { ShareButtons } from "@/components/blog/share-buttons";
 // Test ini mengunci perbaikan P2 wave-15: label Share/Copy/Copied
 // kini lewat next-intl (common.share/copyLink/copied), bukan hardcoded
 // Inggris yang bocor ke halaman /id.
-vi.mock("next-intl", () => ({
+vi.mock("@/lib/i18n-client", () => ({
   useTranslations: () => (key: string) =>
     ({
       share: "Share:",

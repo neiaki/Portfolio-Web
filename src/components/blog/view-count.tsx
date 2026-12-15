@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { Eye } from "lucide-react";
 import { fetchJson } from "@/lib/fetch-json";
 

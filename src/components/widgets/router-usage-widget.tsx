@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { RefreshCcw } from "lucide-react";
 import type { RouterUsage } from "@/app/api/router-usage/route";
 import { fetchJson } from "@/lib/fetch-json";

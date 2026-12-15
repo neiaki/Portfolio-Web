@@ -7,7 +7,7 @@ import {
 } from "@/lib/wakatime-format";
 import { useEffect, useState, useCallback, useRef, cloneElement } from "react";
 import { useCountUp } from "@/hooks/use-count-up";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { GitHubCalendar, type Activity } from "react-github-calendar";
 import { useTheme } from "@/lib/theme";
 import { Code2 } from "lucide-react";

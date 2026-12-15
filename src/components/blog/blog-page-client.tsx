@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { useRouter, usePathname } from "@/i18n/navigation";
+import { useTranslations } from "@/lib/i18n-client";
+import { useRouter, usePathname } from "next/navigation";
 import { useParams } from "next/navigation";
 import { BlogList } from "@/components/blog/blog-list";
 import { LocalBlogList } from "@/components/blog/local-blog-list";

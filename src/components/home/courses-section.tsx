@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { ChevronDown, ChevronUp, ExternalLink, GraduationCap } from "lucide-react";
 import { COURSES } from "@/data/courses";
 import type { Course } from "@/data/courses";

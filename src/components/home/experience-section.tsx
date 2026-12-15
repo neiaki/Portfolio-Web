@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { MapPin, Calendar, Clock, ChevronDown, ChevronUp } from "lucide-react";
 
 interface Experience {

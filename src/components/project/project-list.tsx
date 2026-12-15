@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { ProjectCard } from "./project-card";
 import type { Project } from "@/types/database";
 

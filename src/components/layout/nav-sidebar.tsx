@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme";
 import {
   Home,

@@ -2,7 +2,7 @@
 
 import { fetchJson } from "@/lib/fetch-json";
 import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { Cloud, Droplets, MapPin, Thermometer } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 

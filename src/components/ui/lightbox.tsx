@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { useFocusTrap } from "@/hooks/use-focus-trap";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 

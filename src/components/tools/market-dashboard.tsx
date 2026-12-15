@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bitcoin, TrendingUp, TrendingDown, Flame, LineChart, Building2, DollarSign, Gem, Globe, Landmark, Gauge, ArrowUpRight, ArrowDownRight, PieChart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useLocale } from "next-intl";
+import { useLocale } from "@/lib/i18n-client";
 import { Sparkline } from "./sparkline";
 import { fetchJson } from "@/lib/fetch-json";
 

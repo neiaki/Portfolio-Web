@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { Link } from "@/i18n/navigation";
-import { useTranslations } from "next-intl";
+import { Link } from "@/lib/i18n-client";
+import { useTranslations } from "@/lib/i18n-client";
 import { Globe, Code2 } from "lucide-react";
 import type { Project } from "@/types/database";
 

@@ -1,5 +1,5 @@
 "use client";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";

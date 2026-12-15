@@ -6,7 +6,7 @@ import { ViewCount } from "@/components/blog/view-count";
 // meniru string messages asli per locale, format angka tetap dari
 // komponen (toLocaleString) sehingga regresi format ID terdeteksi.
 const state = vi.hoisted(() => ({ locale: "en" }));
-vi.mock("next-intl", () => ({
+vi.mock("@/lib/i18n-client", () => ({
   useTranslations: () => (_key: string, values?: Record<string, unknown>) =>
     state.locale === "id"
       ? `${values?.count} kali dilihat`

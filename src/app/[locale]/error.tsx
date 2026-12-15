@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { useEffect } from "react";
 import { MainLayout } from "@/components/layout/main-layout";
 

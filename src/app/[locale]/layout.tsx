@@ -1,4 +1,4 @@
-import { NextIntlClientProvider } from "next-intl";
+import { I18nProvider } from "@/lib/i18n-client";
 import { getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Geist, JetBrains_Mono } from "next/font/google";
@@ -158,7 +158,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         </a>
         <LoadingScreen locale={locale as "en" | "id"} />
         <Providers>
-          <NextIntlClientProvider messages={messages}>
+          <I18nProvider locale={locale} messages={messages}>
             <script
               suppressHydrationWarning
               type="application/ld+json"
@@ -166,7 +166,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             />
             {children}
             <ShortcutModal />
-          </NextIntlClientProvider>
+          </I18nProvider>
         </Providers>
       </body>
     </html>

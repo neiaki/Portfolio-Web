@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { ExternalLink, X, Calendar, Hash, Building2 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { Certificate } from "@/types/database";

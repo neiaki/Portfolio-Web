@@ -1,7 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { useTranslations } from "@/lib/i18n-client";
+import { Link } from "@/lib/i18n-client";
 
 export function Footer() {
   const t = useTranslations("footer");

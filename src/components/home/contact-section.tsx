@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "@/lib/i18n-client";
 import { Send, CheckCircle, MessageSquare, Mail } from "lucide-react";
 import { SOCIAL_LINKS } from "@/lib/social-links";
 

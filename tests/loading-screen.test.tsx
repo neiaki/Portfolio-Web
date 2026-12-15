@@ -3,11 +3,11 @@ import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 
-// LoadingScreen dirender root layout di LUAR NextIntlClientProvider —
+// LoadingScreen dirender root layout di LUAR I18nProvider —
 // regresi pernah terjadi saat komponen ini memakai useTranslations
 // (throw di SSR, semua halaman 500). Test ini mengunci: render tanpa
 // provider tidak boleh throw, label mengikuti prop locale.
-describe("LoadingScreen (di luar NextIntlClientProvider)", () => {
+describe("LoadingScreen (di luar I18nProvider)", () => {
   // __booted dari mount test sebelumnya tidak boleh menyembunyikan
   // loader di test berikutnya.
   beforeEach(() => {

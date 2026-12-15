@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SpotifyWidget } from "@/components/widgets/spotify-widget";
 
-vi.mock("next-intl", () => ({
+vi.mock("@/lib/i18n-client", () => ({
   useTranslations: () => (key: string) =>
     ({
       nowPlaying: "Now Playing",
