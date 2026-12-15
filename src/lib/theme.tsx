@@ -48,6 +48,10 @@ function readStoredTheme(): ThemeId {
 function applyTheme(id: ThemeId) {
   const def = getTheme(id);
   const root = document.documentElement;
+  // Fade singkat saat ganti tema (kelas dicabut 350ms kemudian) —
+  // transisi warna menyeluruh hanya dalam jendela pergantian ini.
+  root.classList.add("theme-switching");
+  window.setTimeout(() => root.classList.remove("theme-switching"), 350);
   root.setAttribute("data-theme", def.id);
   root.classList.toggle("dark", def.mode === "dark");
   root.classList.toggle("light", def.mode === "light");

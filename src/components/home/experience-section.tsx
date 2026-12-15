@@ -162,17 +162,21 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
         <button
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          aria-controls={open ? `exp-highlights-${index}` : undefined}
+          aria-controls={`exp-highlights-${index}`}
           className="flex items-center gap-1 w-fit min-h-6 text-[11px] text-muted-foreground hover:text-foreground transition-colors mt-0.5"
         >
           {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           {open ? t("hideHighlights") : t("showHighlights")} ({exp.highlights.length})
         </button>
 
-        {open && (
+        <div
+          id={`exp-highlights-${index}`}
+          className={`grid transition-all duration-200 ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+        >
           <ul
-            id={`exp-highlights-${index}`}
-            className="flex flex-col gap-1.5 mt-1 animate-in fade-in-0 slide-in-from-top-1 duration-200"
+            inert={!open}
+            aria-hidden={!open}
+            className="overflow-hidden flex flex-col gap-1.5 mt-1 min-h-0"
           >
             {(locale === "id" ? exp.highlights : exp.highlightsEn).map((h, i) => (
               <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
@@ -181,7 +185,7 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
               </li>
             ))}
           </ul>
-        )}
+        </div>
       </div>
     </div>
   );

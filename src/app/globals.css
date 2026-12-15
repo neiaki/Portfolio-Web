@@ -734,6 +734,36 @@
    (sumber tunggal, bersama aturan was-booted). Salinan di sini dihapus
    pada wrap-up wave-6: dua salinan identik berisiko desync diam-diam. */
 
+/* Entrance hero Digerbang kelas hero-ready: kunjungan ulang dibuka
+   theme-init.js sebelum paint; kunjungan pertama dibuka LoadingScreen
+   saat fade-out mulai — urutan stagger terlihat utuh, bukan lenyap di
+   balik loader. Tanpa kelas itu elemen tampil statis apa adanya
+   (no-JS/boot-gagal tetap terbaca). */
+@keyframes hero-in {
+  from { opacity: 0; transform: var(--hero-from, translateY(14px)); }
+  to { opacity: 1; transform: none; }
+}
+html.hero-ready .hero-anim {
+  animation: hero-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--hero-delay, 0ms);
+}
+html.hero-ready .hero-anim-zoom {
+  --hero-from: scale(0.8);
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Fade pergantian tema (kelas dicabut ThemeProvider setelah 350ms). */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    fill 0.25s ease,
+    stroke 0.25s ease !important;
+}
+
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(calc(-100% - 0.5rem)); }

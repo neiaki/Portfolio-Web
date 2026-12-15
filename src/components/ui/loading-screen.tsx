@@ -69,6 +69,7 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
     // Reduced-motion: loader dilewati sepenuhnya (bukan dipercepat).
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       sessionStorage.setItem("__booted", "1");
+      document.documentElement.classList.add("hero-ready");
       setActive(false);
       return;
     }
@@ -88,6 +89,11 @@ export function LoadingScreen({ locale = "en" }: { locale?: "en" | "id" }) {
       finished = true;
       clearInterval(tick);
       setProgress(100);
+      // Gerbang animasi hero dibuka saat fade-out mulai: urutan entrance
+      // terlihat utuh di balik loader yang memudar, bukan habis tak
+      // terlihat di belakangnya. Kunjungan ulang: theme-init.js sudah
+      // menyetel hero-ready sebelum paint.
+      document.documentElement.classList.add("hero-ready");
       setLeaving(true);
       exitTimer = window.setTimeout(() => setDone(true), 250);
     };
