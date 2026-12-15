@@ -428,6 +428,32 @@ func TestViewsTanpaServiceRoleTidakIncrement(t *testing.T) {
 	}
 }
 
+// DB error saat baca views harus menandai error:true — bukan menyamar
+// sebagai configured:false (belum terkonfigurasi).
+func TestViewsErrorFlagSaatDBMati(t *testing.T) {
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/v1/post_views" {
+			http.Error(w, "db mati", http.StatusInternalServerError)
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer mock.Close()
+
+	contentDir := t.TempDir()
+	writeFile(t, filepath.Join(contentDir, "blog", "artikel-uji.mdx"), samplePost)
+	srv := newTestServer(t, config.Config{
+		ContentDir: contentDir, SupabaseURL: mock.URL, SupabaseAnonKey: "anon",
+		SupabaseServiceRoleKey: "svc",
+	})
+
+	rec := do(t, srv, http.MethodGet, "/api/views/artikel-uji", nil, nil)
+	got := decodeJSON[viewsResponse](t, rec)
+	if got.Views != 0 || got.Configured || !got.Error {
+		t.Errorf("DB mati harus {0,false,error:true}, dapat %+v (body %s)", got, rec.Body.String())
+	}
+}
+
 func TestNowReadingIsiNullTidakPanic(t *testing.T) {
 	contentDir := t.TempDir()
 	writeFile(t, filepath.Join(contentDir, "now-reading.json"), "null")

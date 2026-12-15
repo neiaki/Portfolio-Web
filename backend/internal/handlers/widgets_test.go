@@ -553,6 +553,34 @@ func TestGzipThresholdKecilTetapIdentity(t *testing.T) {
 	}
 }
 
+// Player Spotify error jaringan SETELAH token sukses harus jujur
+// upstream_error (paritas TS yang throw), bukan configured:true kosong.
+func TestSpotifyPlayerJaringanGagalUpstreamError(t *testing.T) {
+	tokenMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token":"tok123","expires_in":3600}`))
+	}))
+	defer tokenMock.Close()
+	apiMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hj, ok := w.(http.Hijacker); ok {
+			conn, _, _ := hj.Hijack()
+			_ = conn.Close()
+			return
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer apiMock.Close()
+
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = tokenMock.URL
+	srv.spotifyAPIBase = apiMock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/spotify", nil, nil)
+	if rec.Code != http.StatusOK || rec.Body.String() != `{"isPlaying":false,"configured":false,"reason":"upstream_error"}` {
+		t.Fatalf("player mati jaringan harus upstream_error jujur, dapat %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 // Fallback Medium (mock) + neg-cache: upstream 500 → request kedua tidak
 // menembak upstream lagi selama jendela neg 30 dtk.
 func TestMediumErrorDanNegCache(t *testing.T) {
@@ -572,6 +600,33 @@ func TestMediumErrorDanNegCache(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "medium upstream unavailable") {
 		t.Errorf("body 502 harus menjelaskan upstream: %s", rec.Body.String())
+	}
+	rec = do(t, srv, http.MethodGet, "/api/medium", nil, nil)
+	if rec.Code != 502 {
+		t.Fatalf("request kedua (neg-cache) harus 502, dapat %d", rec.Code)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Errorf("upstream medium harus hanya ditembak 1x selama neg-cache, dapat %dx", got)
+	}
+}
+
+// Feed 200 tanpa <channel> tidak terurai = 502 jujur (paritas TS),
+// bukan 200 [] yang menyamar sebagai feed kosong valid.
+func TestMediumTanpaChannel502(t *testing.T) {
+	var hits atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "application/rss+xml")
+		_, _ = w.Write([]byte(`<?xml version="1.0"?><rss version="2.0"></rss>`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, config.Config{MediumUsername: "nateeki"})
+	srv.mediumBase = mock.URL + "/feed/@%s"
+
+	rec := do(t, srv, http.MethodGet, "/api/medium", nil, nil)
+	if rec.Code != 502 {
+		t.Fatalf("feed tanpa <channel> harus 502, dapat %d %s", rec.Code, rec.Body.String())
 	}
 	rec = do(t, srv, http.MethodGet, "/api/medium", nil, nil)
 	if rec.Code != 502 {

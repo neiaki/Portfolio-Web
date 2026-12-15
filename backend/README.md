@@ -188,7 +188,12 @@ docker compose up -d --build     # web :3000 (+ rewrite ke api:8080 internal)
    trusted-proxy (`TRUSTED_PROXY_CIDRS`, default kosong = XFF diabaikan).
    Tanpa proxy tepercaya, XFF **tidak** dihormati sama sekali (lebih aman,
    tetapi semua trafik di balik satu proxy NAT berbagi bucket bila CIDR
-   proxy tidak dikonfigurasi).
+   proxy tidak dikonfigurasi). **Integritas XFF adalah tanggung jawab
+   proxy terdepan**: ia wajib menimpa/menambah XFF dari IP peer asli.
+   Jangan isi `127.0.0.1/32` lalu expose Next langsung (bare-metal tanpa
+   proxy penimpa XFF) — XFF klien lolos ke Go dan rotasi header
+   mem-bypass limit. Di Docker/Coolify, Traefik menjamin ini; di
+   bare-metal, taruh Caddy/nginx penimpa XFF di depan Next.
 8. **Dikenal belum setara (diterima sadar)**: subset parser YAML Go untuk
    format langka (BOM, folded scalar, escape di quote); panjang string
    dihitung rune (Go) vs unit UTF-16 (JS) pada batas validasi; override env

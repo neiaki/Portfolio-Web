@@ -4,12 +4,12 @@ import { MobileNav, MobileBottomNav } from "./mobile-nav";
 import { Footer } from "./footer";
 import { PageTransition } from "./page-transition";
 import { ScrollToTop } from "@/components/ui/scroll-to-top";
-import { CommandPalette } from "@/components/ui/command-palette";
+import { CommandPaletteLazy } from "@/components/ui/command-palette-lazy";
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative min-h-screen dot-bg">
-      <CommandPalette />
+      <CommandPaletteLazy />
 
       {/* Mobile top nav — shown below lg */}
       <MobileNav />
@@ -22,7 +22,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
 
         {/* Main content */}
         {/* tabIndex -1: target skip-link agar fokus langsung mendarat di konten */}
-        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary/50">
+        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 flex flex-col outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <div className="flex-1 w-full px-4 py-6 sm:px-6 sm:py-8 pb-20 lg:pb-8">
             <PageTransition>{children}</PageTransition>
           </div>

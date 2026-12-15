@@ -54,10 +54,9 @@ Tidak ada variable baru yang wajib diisi di Coolify UI:
 - Rollback ke backend TypeScript lama: set `BACKEND_API_URL` menjadi **string
   kosong** di UI Coolify, lalu **rebuild + redeploy** service `web` (rewrite
   dibake saat build — restart saja tidak cukup). Tanpa perubahan kode.
-  ⚠️ Skenario rollback paling umum adalah `api` yang crash — dan `web` punya
-  `depends_on: service_healthy` ke `api`, jadi web ikut tidak start. Dalam
-  keadaan darurat itu, hentikan sementara service `api` (atau longgarkan
-  `depends_on` di `docker-compose.yml`) sebelum redeploy rollback.
+  Catatan: `web` memakai `depends_on: service_started` ke `api` (bukan
+  healthy) — bila `api` crash/mati, web tetap start dan halaman melapor
+  jujur lewat fallback; tidak perlu melonggarkan depends_on saat rollback.
 - `VCS_REVISION` (opsional, build-arg `api`): isi dengan commit SHA yang
   dideploy — tercatat di log startup Go (`rev=...`) sebagai provenance image.
 - Panduan lengkap: `backend/README.md`.
@@ -67,6 +66,15 @@ Tidak ada variable baru yang wajib diisi di Coolify UI:
   Kosongkan hanya bila request publik langsung menyentuh kedua service
   (Go lalu mengabaikan XFF sepenuhnya; TS fallback kembali ke heuristik
   entri XFF terakhir).
+  ⚠️ **Integritas XFF wajib dijaga proxy depan.** Perlindungan rate-limit
+  hanya benar bila proxy terdepan *menimpa/menambah* XFF dengan IP peer
+  asli — Traefik di Coolify melakukan ini. Di bare-metal, **jangan** pernah
+  expose server Next langsung ke internet sambil mengisi
+  `TRUSTED_PROXY_CIDRS=127.0.0.1/32`: Next meneruskan XFF klien apa adanya
+  ke Go, sehingga rotasi header mem-bypass limit kontak. Bare-metal wajib
+  di belakang reverse proxy yang menimpa XFF (Caddy: `header_up X-Forwarded-For {remote}`;
+  nginx: `proxy_set_header X-Forwarded-For $remote_addr;`), barulah
+  `127.0.0.1/32` aman dipakai.
 - **Kebutuhan VPS minimum:** build mengeksekusi `next build` di mesin yang sama —
   siapkan **RAM 2 GB bebas (disarankan 4 GB) + swap 2 GB**, disk ±5 GB bebas
   (image web ±210MB standalone + cache build). Limit runtime di compose: web 1G, api 256M

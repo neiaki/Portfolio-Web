@@ -1017,7 +1017,12 @@ func (s *Server) fetchSpotify(ctx context.Context, clientID, clientSecret, refre
 	status, body, err := s.doUpstream(nowCtx, http.MethodGet,
 		strings.TrimRight(s.spotifyAPIBase, "/")+"/v1/me/player/currently-playing", headers, nil)
 	cancel()
-	if err == nil && status == 200 && len(body) > 0 {
+	// Error jaringan/timeout = upstream_error (paritas TS yang throw);
+	// status non-200 (204 = tidak ada yang diputar, dst.) fallthrough.
+	if err != nil {
+		return spotifyResponse{}, err
+	}
+	if status == 200 && len(body) > 0 {
 		var now struct {
 			IsPlaying  bool          `json:"is_playing"`
 			ProgressMs *int          `json:"progress_ms"`
@@ -1039,7 +1044,10 @@ func (s *Server) fetchSpotify(ctx context.Context, clientID, clientSecret, refre
 	status, body, err = s.doUpstream(recentCtx, http.MethodGet,
 		strings.TrimRight(s.spotifyAPIBase, "/")+"/v1/me/player/recently-played?limit=1", headers, nil)
 	cancel2()
-	if err != nil || !is2xx(status) || len(body) == 0 {
+	if err != nil {
+		return spotifyResponse{}, err
+	}
+	if !is2xx(status) || len(body) == 0 {
 		return spotifyResponse{IsPlaying: false, Configured: true}, nil
 	}
 	var recent struct {

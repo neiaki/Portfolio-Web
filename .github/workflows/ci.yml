@@ -70,6 +70,12 @@ jobs:
           # Verifikasi jalur produksi: rewrite /api/* ke Go dibake saat build.
           BACKEND_API_URL: "http://api:8080"
 
+      - name: Cek duplikat chunk bundle
+        # Gagal bila modul bersama terduplikasi antar-entry (chunk
+        # identik-ukuran >100KB) — regresi yang dulu menggelembungkan
+        # /blog dan /uses ~36KB gz tanpa ada yang menyadari.
+        run: node scripts/check-bundle-duplicates.mjs
+
       - name: Build image web (Docker)
         # Build-arg produksi WAJIB sama dengan jalur deploy: tanpa ini CI
         # menguji image dengan rewrite mati (route TS yang melayani).

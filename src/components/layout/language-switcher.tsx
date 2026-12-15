@@ -68,7 +68,7 @@ export function LanguageSwitcher() {
               onClick={rememberLocale(o.loc, o.loc === "en" ? base : `/id${base}`, true)}
               onAuxClick={rememberLocale(o.loc, o.loc === "en" ? base : `/id${base}`, false)}
               onContextMenu={rememberLocale(o.loc, o.loc === "en" ? base : `/id${base}`, false)}
-              className="inline-flex min-h-6 min-w-6 items-center justify-center px-1 text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex min-h-7 min-w-6 items-center justify-center px-1 text-muted-foreground transition-colors hover:text-foreground"
             >
               {o.label}
             </a>

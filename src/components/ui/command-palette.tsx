@@ -35,6 +35,9 @@ function Kbd({ children }: { children: React.ReactNode }) {
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
+  // Search terkontrol: shortcut "/" menyetel query lewat state —
+  // mutasi DOM input.value diabaikan cmdk (filter internalnya state).
+  const [query, setQuery] = useState("");
   const [projects, setProjects] = useState<Project[]>([]);
   const [posts, setPosts] = useState<PostMeta[]>([]);
   const loaded = useRef({ gh: false, posts: false });
@@ -93,15 +96,21 @@ export function CommandPalette() {
     [router]
   );
 
-  // Close on route change
-  useEffect(() => { setOpen(false); }, [pathname]);
+  // Close on route change + reset search tiap tutup agar buka
+  // berikutnya (selain shortcut tema) selalu mulai kosong.
+  useEffect(() => {
+    setOpen(false);
+    setQuery("");
+  }, [pathname]);
+  useEffect(() => {
+    if (!open) setQuery("");
+  }, [open]);
 
   // Buka palette langsung di mode pencarian tema (dipanggil dari shortcut "/").
   useEffect(() => {
     const handler = () => {
+      setQuery("theme:");
       setOpen(true);
-      const input = document.querySelector<HTMLInputElement>("[cmdk-input]");
-      if (input) { input.value = "theme:"; input.dispatchEvent(new Event("input", { bubbles: true })); }
     };
     window.addEventListener("open-theme-picker", handler as EventListener);
     return () => window.removeEventListener("open-theme-picker", handler as EventListener);
@@ -162,6 +171,8 @@ export function CommandPalette() {
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
           <Command.Input
             autoFocus
+            value={query}
+            onValueChange={setQuery}
             placeholder={t("searchPlaceholder")}
             className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
           />

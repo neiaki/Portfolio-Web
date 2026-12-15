@@ -131,7 +131,7 @@ services:
       DEVTO_USERNAME: "${DEVTO_USERNAME:-nateeki}"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${API_PORT:-${PORT:-8080}}/healthz || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${API_PORT:-$${PORT:-8080}}/healthz || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3

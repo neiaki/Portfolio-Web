@@ -86,12 +86,14 @@ export default async function RootLayout({
           <style>{`[data-fade-section]{opacity:1 !important;translate:none !important;transform:none !important}[data-widget-skeletons]{display:none !important}`}</style>
         </noscript>
         {/* Inisialisasi tema SEBELUM body ter-parse (parser-blocking,
-            tanpa FOUC). Tag eksternal mentah di head diadopsi apa
-            adanya oleh React. suppressHydrationWarning wajib di
-            elemen ini: React dev membandingkan nonce lewat
-            getAttribute, yang menurut spesifikasi selalu "" untuk
-            script bernonce — mismatch palsu, nilai DOM-nya benar.
-            Kelas was-booted dari file itu dibaca failsafe loader. */}
+            tanpa FOUC). Sengaja tag mentah: next/script
+            beforeInteractive memicu mismatch hidrasi dev pada atribut
+            nonce (getAttribute selalu "") dan script eksternalnya tidak
+            parser-blocking sehingga loader sempat berkedip. Tag mentah
+            hanya menyisakan warning console dev-only dari React;
+            suppressHydrationWarning menekan perbandingan nonce-nya.
+            File ini menyetel kelas tema + was-booted (failsafe loader)
+            sebelum paint pertama. */}
         <script src="/theme-init.js" nonce={nonce} suppressHydrationWarning />
       </head>
       <body className="min-h-full" suppressHydrationWarning>
