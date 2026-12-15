@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -147,6 +148,63 @@ func TestSpotifyNegCacheSaatTokenGagal(t *testing.T) {
 	}
 	if got := tokenCalls.Load(); got != 1 {
 		t.Errorf("token upstream harus dipanggil sekali (neg-cache), dapat %d", got)
+	}
+}
+
+// Cache token Spotify: panggilan kedua memakai token yang sama
+// tanpa menembak endpoint token lagi; refresh token berbeda harus
+// refetch (spotTokenFor adalah kunci cache).
+func TestSpotifyTokenDiCache(t *testing.T) {
+	var tokenCalls atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		tokenCalls.Add(1)
+		_, _ = w.Write([]byte(`{"access_token":"tok123","expires_in":3600}`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = mock.URL
+
+	for i := 0; i < 2; i++ {
+		tok, err := srv.spotifyAccessToken(context.Background(), "cid", "secret", "refresh123")
+		if err != nil || tok != "tok123" {
+			t.Fatalf("panggilan %d: token salah: %q err=%v", i, tok, err)
+		}
+	}
+	if got := tokenCalls.Load(); got != 1 {
+		t.Errorf("token harus di-cache: endpoint token dipanggil %d kali untuk 2 panggilan", got)
+	}
+
+	if _, err := srv.spotifyAccessToken(context.Background(), "cid", "secret", "refresh-lain"); err != nil {
+		t.Fatalf("refresh token lain harus refetch: %v", err)
+	}
+	if got := tokenCalls.Load(); got != 2 {
+		t.Errorf("ganti refresh token harus refetch, total panggilan %d", got)
+	}
+}
+
+// expires_in ≤60 (tak masuk akal dari Spotify): token tidak boleh
+// di-cache — logika lama mengubahnya menjadi cache 3600 dtk.
+func TestSpotifyTokenExpiryPendekTidakDiCache(t *testing.T) {
+	var tokenCalls atomic.Int32
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		tokenCalls.Add(1)
+		_, _ = w.Write([]byte(`{"access_token":"tok123","expires_in":30}`))
+	}))
+	defer mock.Close()
+
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = mock.URL
+
+	for i := 0; i < 2; i++ {
+		if _, err := srv.spotifyAccessToken(context.Background(), "cid", "secret", "refresh123"); err != nil {
+			t.Fatalf("panggilan %d: %v", i, err)
+		}
+	}
+	if got := tokenCalls.Load(); got != 2 {
+		t.Errorf("expires_in pendek tidak boleh di-cache, panggilan %d", got)
 	}
 }
 

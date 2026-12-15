@@ -65,7 +65,7 @@ describe("SpotifyWidget", () => {
     );
     render(<SpotifyWidget />);
     expect(await screen.findByText("Not listening")).toBeInTheDocument();
-    expect(screen.getByText("Not playing")).toBeInTheDocument();
+    expect(await screen.findByText("Not playing")).toBeInTheDocument();
     expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
   });
 });

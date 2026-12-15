@@ -142,10 +142,10 @@ const RELEASES: Release[] = [
       { type: "improve", text: "Decorative icons in the skills section get aria-hidden for accessibility", textId: "Ikon dekoratif di section skills diberi aria-hidden untuk aksesibilitas" },
       { type: "improve", text: "Social links extracted to a shared constant — no code duplication", textId: "Social links diekstrak ke konstanta bersama — tidak ada duplikasi kode" },
       { type: "improve", text: "Dark mode toggle does not animate on page transitions", textId: "Toggle dark mode tidak beranimasi saat pindah halaman" },
-      { type: "improve", text: "Light mode — contrast reduced for eye comfort", textId: "Light mode — contrast reduced for eye comfort" },
+      { type: "improve", text: "Light mode — contrast reduced for eye comfort", textId: "Light mode — kontras dikurangi agar lebih nyaman di mata" },
       { type: "improve", text: "Certificate icons Frontend Masters & Dicoding Indonesia", textId: "Ikon sertifikat Frontend Masters & Dicoding Indonesia" },
       { type: "fix", text: "Production domain updated to nateeki.dev across all metadata, sitemap, and RSS", textId: "Domain produksi diperbarui ke nateeki.dev di semua metadata, sitemap, dan RSS" },
-      { type: "remove", text: "Dead code local-post-list.tsx dihapus", textId: "Dead code local-post-list.tsx dihapus" },
+      { type: "remove", text: "Dead code local-post-list.tsx removed", textId: "Dead code local-post-list.tsx dihapus" },
     ],
   },
   {

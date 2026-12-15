@@ -951,14 +951,22 @@ func (s *Server) spotifyAccessToken(ctx context.Context, clientID, clientSecret,
 		return "", fmt.Errorf("spotify token response invalid")
 	}
 	expiresIn := 3600
-	if tok.ExpiresIn != nil && *tok.ExpiresIn > 60 {
-		expiresIn = *tok.ExpiresIn
+	cacheable := true
+	if tok.ExpiresIn != nil {
+		if *tok.ExpiresIn <= 60 {
+			// Umur token tak masuk akal/pendek: jangan di-cache.
+			cacheable = false
+		} else {
+			expiresIn = *tok.ExpiresIn
+		}
 	}
-	s.tokenMu.Lock()
-	s.spotToken = *tok.AccessToken
-	s.spotTokenFor = refreshToken
-	s.spotExpiry = time.Now().Add(time.Duration(expiresIn-60) * time.Second)
-	s.tokenMu.Unlock()
+	if cacheable {
+		s.tokenMu.Lock()
+		s.spotToken = *tok.AccessToken
+		s.spotTokenFor = refreshToken
+		s.spotExpiry = time.Now().Add(time.Duration(expiresIn-60) * time.Second)
+		s.tokenMu.Unlock()
+	}
 	return *tok.AccessToken, nil
 }
 

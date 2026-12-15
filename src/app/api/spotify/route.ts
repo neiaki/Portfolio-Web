@@ -45,13 +45,13 @@ async function getAccessToken(clientId: string, clientSecret: string, refreshTok
     throw new Error("Spotify token response is invalid");
   }
   const expiresIn =
-    typeof data.expires_in === "number" && data.expires_in > 60
-      ? data.expires_in
-      : 3600;
-  cachedToken = {
-    value: data.access_token,
-    expiresAt: Date.now() + Math.max(0, expiresIn - 60) * 1000,
-  };
+    typeof data.expires_in === "number" ? data.expires_in : 3600;
+  if (expiresIn > 60) {
+    cachedToken = {
+      value: data.access_token,
+      expiresAt: Date.now() + (expiresIn - 60) * 1000,
+    };
+  }
   return data.access_token;
 }
 
