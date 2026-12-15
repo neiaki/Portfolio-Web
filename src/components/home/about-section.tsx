@@ -1,10 +1,8 @@
-"use client";
-
-import { useTranslations } from "@/lib/i18n-client";
+import { getTranslations } from "next-intl/server";
 import { Sparkles, ExternalLink, FileText } from "lucide-react";
 
-export function AboutSection() {
-  const t = useTranslations("home");
+export async function AboutSection({ locale }: { locale: string }) {
+  const t = await getTranslations({ locale, namespace: "home" });
 
   return (
     <section className="flex flex-col gap-3">

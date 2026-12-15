@@ -6,7 +6,7 @@ import Script from "next/script";
 import { routing } from "@/i18n/routing";
 import { safeJsonLd } from "@/lib/utils";
 import { alternates, canonicalUrl, SITE_URL } from "@/lib/seo";
-import { ShortcutModal } from "@/components/ui/shortcut-modal";
+import { ShortcutModalLazy } from "@/components/ui/shortcut-modal-lazy";
 import { Providers } from "@/components/providers";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import type { Metadata } from "next";
@@ -165,7 +165,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
             />
             {children}
-            <ShortcutModal />
+            <ShortcutModalLazy />
           </I18nProvider>
         </Providers>
       </body>

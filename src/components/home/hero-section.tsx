@@ -1,45 +1,18 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useTranslations } from "@/lib/i18n-client";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { SOCIAL_LINKS } from "@/lib/social-links";
+import { Typewriter } from "@/components/home/typewriter";
 
 // Toggle badge "Open to Work".
 // NYALAKAN  -> const SHOW_OPEN_TO_WORK = true;
 // MATIKAN   -> const SHOW_OPEN_TO_WORK = false;
 const SHOW_OPEN_TO_WORK = true;
 
-export function HeroSection() {
-  const t = useTranslations("home");
+export async function HeroSection({ locale }: { locale: string }) {
+  const t = await getTranslations({ locale, namespace: "home" });
   const roles: string[] = t.raw("roles") as string[];
-
-  const [roleIdx, setRoleIdx] = useState(0);
-  const [displayed, setDisplayed] = useState(() => roles[0] ?? "");
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    // Reduced-motion: tampilkan teks penuh, jangan loop mengetik/menghapus.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDisplayed(roles[0] ?? "");
-      return;
-    }
-    const current = roles[roleIdx];
-    let timeout: ReturnType<typeof setTimeout>;
-    if (!deleting && displayed.length < current.length) {
-      timeout = setTimeout(() => setDisplayed(current.slice(0, displayed.length + 1)), 80);
-    } else if (!deleting && displayed.length === current.length) {
-      timeout = setTimeout(() => setDeleting(true), 2000);
-    } else if (deleting && displayed.length > 0) {
-      timeout = setTimeout(() => setDisplayed(displayed.slice(0, -1)), 40);
-    } else if (deleting && displayed.length === 0) {
-      setDeleting(false);
-      setRoleIdx((prev) => (prev + 1) % roles.length);
-    }
-    return () => clearTimeout(timeout);
-  }, [displayed, deleting, roleIdx, roles]);
 
   return (
     <section className="flex flex-col gap-5 py-6">
@@ -84,8 +57,7 @@ export function HeroSection() {
         <p className="text-xl text-muted-foreground min-h-[1.75rem]">
           {t("typingPrefix")}{" "}
           <span className="font-semibold text-foreground">
-            {displayed}
-            <span className="animate-[blink_1s_step-end_infinite]">|</span>
+            <Typewriter roles={roles} />
           </span>
         </p>
       </div>

@@ -17,14 +17,15 @@ import {
 // Route statis penuh: HTML prerender + hash CSP (proxy.ts) agar cacheable.
 export const dynamic = "force-static";
 
-export default function HomePage() {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   return (
     <MainLayout>
       <div className="flex flex-col gap-10">
         {/* Hero = konten LCP: terlihat sejak paint pertama, tidak menunggu hydration. */}
         <FadeSection className="flex flex-col gap-2" initiallyVisible>
-          <HeroSection />
-          <AboutSection />
+          <HeroSection locale={locale} />
+          <AboutSection locale={locale} />
         </FadeSection>
 
         <FadeSection><LazySkillsSection /></FadeSection>
