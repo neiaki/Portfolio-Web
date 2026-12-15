@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { ThemeProvider } from "@/lib/theme";
-import { MotionProvider } from "@/components/motion-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScrollProgress } from "@/components/ui/scroll-progress";
 
@@ -43,13 +42,11 @@ function VimKeys() {
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
-      <MotionProvider>
-        <TooltipProvider delay={500}>
+      <TooltipProvider delay={500}>
           <VimKeys />
           <ScrollProgress />
           {children}
-        </TooltipProvider>
-      </MotionProvider>
+      </TooltipProvider>
     </ThemeProvider>
   );
 }

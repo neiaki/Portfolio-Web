@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { m } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -45,12 +44,7 @@ export function HeroSection() {
   return (
     <section className="flex flex-col gap-5 py-6">
       {/* Avatar — visible only on mobile (sidebar shows it on desktop) */}
-      <m.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, ease: "backOut" }}
-        className="flex lg:hidden"
-      >
+      <div className="flex lg:hidden animate-in fade-in-0 zoom-in-95 duration-500 [animation-timing-function:cubic-bezier(0.34,1.56,0.64,1)]">
         <div className="relative h-16 w-16">
           {/* Animated gradient ring */}
           <div className="absolute inset-0 rounded-full animate-spin-slow bg-gradient-to-tr from-primary via-transparent to-pink-400 p-[2px]">
@@ -67,15 +61,11 @@ export function HeroSection() {
             // LCP halaman adalah teks hero, bukan avatar 64px ini.
           />
         </div>
-      </m.div>
+      </div>
 
       {/* Status badge "Open to Work" — tampil hanya jika SHOW_OPEN_TO_WORK aktif */}
       {SHOW_OPEN_TO_WORK && (
-        <m.div
-          initial={{ opacity: 1, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.0 }}
-        >
+        <div className="animate-in slide-in-from-top-2 duration-400">
           <span className="inline-flex items-center gap-2 rounded-full border border-green-500/30 bg-green-500/10 px-3 py-1 text-xs font-medium text-green-800 dark:text-green-400">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />
@@ -83,16 +73,11 @@ export function HeroSection() {
             </span>
             {t("openToWork") as string}
           </span>
-        </m.div>
+        </div>
       )}
 
       {/* Heading + typewriter */}
-      <m.div
-        initial={{ opacity: 1, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.08 }}
-        className="flex flex-col gap-2"
-      >
+      <div className="flex flex-col gap-2 animate-in fade-in-0 slide-in-from-bottom-5 duration-500 [animation-delay:80ms] [animation-fill-mode:backwards]">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
           {t("greeting")}
         </h1>
@@ -103,26 +88,16 @@ export function HeroSection() {
             <span className="animate-[blink_1s_step-end_infinite]">|</span>
           </span>
         </p>
-      </m.div>
+      </div>
 
       {/* Description — elemen LCP: tanpa opacity-0 awal agar teks
           langsung terpaint SSR; animasi geser saja yang tersisa. */}
-      <m.p
-        initial={{ opacity: 1, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.15 }}
-        className="text-sm text-muted-foreground leading-relaxed"
-      >
+      <p className="text-sm text-muted-foreground leading-relaxed animate-in slide-in-from-bottom-3 duration-500 [animation-delay:150ms] [animation-fill-mode:backwards]">
         {t("heroDesc")}
-      </m.p>
+      </p>
 
       {/* Action buttons */}
-      <m.div
-        initial={{ opacity: 1, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.22 }}
-        className="flex flex-wrap gap-3"
-      >
+      <div className="flex flex-wrap gap-3 animate-in fade-in-0 slide-in-from-bottom-3 duration-500 [animation-delay:220ms] [animation-fill-mode:backwards]">
         <Link
           href="/project"
           className="inline-flex items-center rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
@@ -135,36 +110,29 @@ export function HeroSection() {
         >
           {t("viewBlog")}
         </a>
-      </m.div>
+      </div>
 
       {/* Social links — staggered */}
-      <m.div
-        initial={{ opacity: 1, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.3 }}
-        className="flex items-center gap-3 flex-wrap"
-      >
+      <div className="flex items-center gap-3 flex-wrap animate-in fade-in-0 slide-in-from-bottom-3 duration-500 [animation-delay:300ms] [animation-fill-mode:backwards]">
         <span className="text-sm text-muted-foreground">{t("findMeOn")}</span>
         {SOCIAL_LINKS.map(({ path, href, label }, i) => (
-          <m.a
+          <a
             key={label}
             href={href}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={label}
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.3, delay: 0.35 + i * 0.06 }}
+            style={{ animationDelay: `${350 + i * 60}ms` }}
             className={cn(
-              "flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground hover:scale-110"
+              "flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground hover:scale-110 animate-in fade-in-0 zoom-in-50 duration-300 [animation-fill-mode:backwards]"
             )}
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
               <path d={path} />
             </svg>
-          </m.a>
+          </a>
         ))}
-      </m.div>
+      </div>
     </section>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { m, AnimatePresence } from "framer-motion";
 import { ChevronDown, ChevronUp, Palette } from "lucide-react";
 import {
   SiReact, SiNextdotjs, SiTypescript, SiJavascript, SiVuedotjs,
@@ -539,22 +538,18 @@ export function SkillsSection() {
         <MarqueeRow skills={row3} colored={colored} />
       </div>
 
-      {/* Expandable grid */}
-      <AnimatePresence>
-        {expanded && (
-          <m.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25 }}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 overflow-hidden"
-          >
+      {/* Expandable grid — transisi grid-rows CSS */}
+      <div
+        className={`grid transition-all duration-250 ${expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+      >
+        <div className="overflow-hidden" inert={!expanded}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CATEGORIES.map((cat) => (
               <CategoryCard key={cat.name} category={cat} />
             ))}
-          </m.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { m } from "framer-motion";
 import { MapPin, Calendar, Clock, ChevronDown, ChevronUp } from "lucide-react";
 
 interface Experience {
@@ -110,11 +109,9 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
   const isCurrent = !exp.endDate;
 
   return (
-    <m.div
-      initial={{ opacity: 0, x: -10 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.4, delay: index * 0.08 }}
-      className="relative flex gap-4 pl-2"
+    <div
+      style={{ animationDelay: `${index * 80}ms` }}
+      className="relative flex gap-4 pl-2 animate-in fade-in-0 slide-in-from-left-2 duration-400 [animation-fill-mode:backwards]"
     >
       {/* Timeline dot */}
       <div className="relative flex flex-col items-center">
@@ -173,13 +170,9 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
         </button>
 
         {open && (
-          <m.ul
+          <ul
             id={`exp-highlights-${index}`}
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex flex-col gap-1.5 mt-1"
+            className="flex flex-col gap-1.5 mt-1 animate-in fade-in-0 slide-in-from-top-1 duration-200"
           >
             {(locale === "id" ? exp.highlights : exp.highlightsEn).map((h, i) => (
               <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
@@ -187,10 +180,10 @@ function ExperienceItem({ exp, index }: { exp: Experience; index: number }) {
                 {h}
               </li>
             ))}
-          </m.ul>
+          </ul>
         )}
       </div>
-    </m.div>
+    </div>
   );
 }
 
