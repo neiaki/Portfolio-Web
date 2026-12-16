@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { ArrowLeft, ExternalLink, Code2 } from "lucide-react";
 import { MainLayout } from "@/components/layout/main-layout";
 import { Badge } from "@/components/ui/badge";
+import { TechBrandIcon } from "@/components/project/tech-pill";
 import { Lightbox } from "@/components/ui/lightbox";
 import { getProjectBySlug, getProjects } from "@/lib/data";
 import type { Metadata } from "next";
@@ -123,6 +124,7 @@ export default async function ProjectDetailPage({ params }: Props) {
           <div className="flex flex-wrap gap-2">
             {project.tech_stack.map((tech) => (
               <Badge key={tech} variant="outline" className="text-xs">
+                <TechBrandIcon tech={tech} />
                 {tech}
               </Badge>
             ))}

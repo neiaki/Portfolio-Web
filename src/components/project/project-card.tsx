@@ -5,35 +5,12 @@ import { Link } from "@/lib/i18n-client";
 import { useTranslations } from "@/lib/i18n-client";
 import { Globe, Code2 } from "lucide-react";
 import type { Project } from "@/types/database";
+import { TechPill } from "@/components/project/tech-pill";
 
 interface ProjectCardProps {
   project: Project;
   locale: string;
   featured?: boolean;
-}
-
-const TECH_COLORS: Record<string, string> = {
-  "Next.js":      "bg-foreground/8 text-foreground",
-  "TypeScript":   "bg-blue-500/10 text-blue-400",
-  "React":        "bg-cyan-500/10 text-cyan-400",
-  "Go":           "bg-sky-500/10 text-sky-400",
-  "Python":       "bg-yellow-500/10 text-yellow-400",
-  "Tailwind CSS": "bg-teal-500/10 text-teal-400",
-  "Supabase":     "bg-emerald-500/10 text-emerald-400",
-  "Docker":       "bg-blue-600/10 text-blue-400",
-  "PostgreSQL":   "bg-indigo-500/10 text-indigo-400",
-  "Blender":      "bg-orange-500/10 text-orange-400",
-  "Arch Linux":   "bg-sky-400/10 text-sky-300",
-  "Hyprland":     "bg-purple-500/10 text-purple-400",
-};
-
-function TechPill({ tech }: { tech: string }) {
-  const cls = TECH_COLORS[tech] ?? "bg-muted text-muted-foreground";
-  return (
-    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${cls}`}>
-      {tech}
-    </span>
-  );
 }
 
 export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
