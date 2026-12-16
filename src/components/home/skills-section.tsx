@@ -356,18 +356,22 @@ function SkillChip({
   skill,
   colored = false,
   onToggle,
+  tabIndex,
 }: {
   skill: Skill;
   colored?: boolean;
   onToggle?: (name: string) => void;
+  tabIndex?: number;
 }) {
   const Icon = skill.icon;
-  // Toggle warna per chip hanya pada salinan pertama marquee dan pada
-  // grid kategori. Salinan kedua marquee berada di dalam aria-hidden
-  // sehingga tetap span non-interaktif: tidak ada elemen focusable di
-  // dalamnya dan total tab stop sama dengan jumlah skill unik, bukan
-  // berlipat. Warna per skill dikendalikan Set bersama dari SkillsSection
-  // sehingga kedua salinan selalu sinkron.
+  // Salinan kedua marquee berada di dalam aria-hidden, tetapi marquee
+  // menggerakkan kedua salinan bergantian melalui posisi yang sama,
+  // jadi salinan duplikat ikut dirender sebagai tombol agar klik mouse
+  // selalu mengenai elemen hidup. Komprominya: salinan duplikat hanya
+  // untuk klik mouse dengan tabIndex -1, tidak masuk urutan Tab;
+  // pengguna keyboard memakai salinan pertama. Warna per skill
+  // dikendalikan Set bersama dari SkillsSection sehingga kedua salinan
+  // selalu sinkron.
   const className = onToggle
     ? "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground select-none transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     : "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground select-none";
@@ -385,6 +389,7 @@ function SkillChip({
     return (
       <button
         type="button"
+        tabIndex={tabIndex}
         aria-pressed={colored}
         onClick={(e) => {
           onToggle(skill.name);
@@ -503,6 +508,10 @@ function MarqueeRow({
           />
         ))}
       </div>
+      {/* Saat tak terlihat (tidak group-hover, tidak focus-visible,
+          tidak userPaused) tombol tidak boleh mencegat klik di tepi
+          kanan baris, jadi pointer-events mati; ketiga keadaan itu
+          menghidupkannya kembali bersama tampilannya. */}
       <button
         type="button"
         aria-pressed={userPaused}
@@ -518,13 +527,19 @@ function MarqueeRow({
           // (detail 0) mempertahankan fokus.
           if (e.detail > 0) e.currentTarget.blur();
         }}
-        className={`absolute right-2 top-1/2 z-10 inline-flex h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-muted-foreground shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70 ${userPaused ? "opacity-100" : "opacity-0"}`}
+        className={`absolute right-2 top-1/2 z-10 inline-flex h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-muted-foreground shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70 [@media(hover:none)]:pointer-events-auto ${userPaused ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none group-hover:pointer-events-auto focus-visible:pointer-events-auto"}`}
       >
         {userPaused ? "▶" : "❚❚"}
       </button>
       <div className={`flex shrink-0 gap-2 ${cls}`} style={trackStyle} aria-hidden>
         {skills.map((s) => (
-          <SkillChip key={`b-${s.name}`} skill={s} colored={coloredNames.has(s.name)} />
+          <SkillChip
+            key={`b-${s.name}`}
+            skill={s}
+            colored={coloredNames.has(s.name)}
+            onToggle={onToggleSkill}
+            tabIndex={-1}
+          />
         ))}
       </div>
     </div>
