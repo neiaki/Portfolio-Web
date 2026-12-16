@@ -355,34 +355,57 @@ const [row1, row2, row3] = chunk(UNIQUE, PER_ROW);
 function SkillChip({
   skill,
   colored = false,
+  onToggle,
 }: {
   skill: Skill;
   colored?: boolean;
+  onToggle?: (name: string) => void;
 }) {
   const Icon = skill.icon;
-  // Marquee adalah dekorasi bergerak: chip SENGAJA non-interaktif (span).
-  // Toggle per-chip lama berarti 153 tab-stop keyboard + elemen focusable
-  // di dalam aria-hidden. Warna brand dikendalikan satu toggle global.
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground select-none">
+  // Toggle warna per chip hanya pada salinan pertama marquee dan pada
+  // grid kategori. Salinan kedua marquee berada di dalam aria-hidden
+  // sehingga tetap span non-interaktif: tidak ada elemen focusable di
+  // dalamnya dan total tab stop sama dengan jumlah skill unik, bukan
+  // berlipat. Warna per skill dikendalikan Set bersama dari SkillsSection
+  // sehingga kedua salinan selalu sinkron.
+  const className = onToggle
+    ? "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground select-none transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    : "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground select-none";
+  const content = (
+    <>
       <Icon
         className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-colors"
         style={colored ? { color: skill.color } : undefined}
         aria-hidden="true"
       />
       {skill.name}
-    </span>
+    </>
   );
+  if (onToggle) {
+    return (
+      <button
+        type="button"
+        aria-pressed={colored}
+        onClick={() => onToggle(skill.name)}
+        className={className}
+      >
+        {content}
+      </button>
+    );
+  }
+  return <span className={className}>{content}</span>;
 }
 
 function MarqueeRow({
   skills,
   reverse = false,
-  colored = false,
+  coloredNames,
+  onToggleSkill,
 }: {
   skills: Skill[];
   reverse?: boolean;
-  colored?: boolean;
+  coloredNames: ReadonlySet<string>;
+  onToggleSkill?: (name: string) => void;
 }) {
   const tMarquee = useTranslations("common");
   const cls = reverse ? "animate-marquee-reverse" : "animate-marquee";
@@ -466,7 +489,12 @@ function MarqueeRow({
     >
       <div className={`flex shrink-0 gap-2 ${cls}`} style={trackStyle}>
         {skills.map((s) => (
-          <SkillChip key={`a-${s.name}`} skill={s} colored={colored} />
+          <SkillChip
+            key={`a-${s.name}`}
+            skill={s}
+            colored={coloredNames.has(s.name)}
+            onToggle={onToggleSkill}
+          />
         ))}
       </div>
       <button
@@ -486,14 +514,22 @@ function MarqueeRow({
       </button>
       <div className={`flex shrink-0 gap-2 ${cls}`} style={trackStyle} aria-hidden>
         {skills.map((s) => (
-          <SkillChip key={`b-${s.name}`} skill={s} colored={colored} />
+          <SkillChip key={`b-${s.name}`} skill={s} colored={coloredNames.has(s.name)} />
         ))}
       </div>
     </div>
   );
 }
 
-function CategoryCard({ category, colored = false }: { category: Category; colored?: boolean }) {
+function CategoryCard({
+  category,
+  coloredNames,
+  onToggleSkill,
+}: {
+  category: Category;
+  coloredNames: ReadonlySet<string>;
+  onToggleSkill?: (name: string) => void;
+}) {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
       <div className="flex items-center justify-between">
@@ -505,17 +541,36 @@ function CategoryCard({ category, colored = false }: { category: Category; color
       <div className="flex flex-wrap gap-1.5">
         {category.skills.map((skill) => {
           const Icon = skill.icon;
-          return (
-            <span
-              key={skill.name}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground transition-colors cursor-default"
-            >
+          const isColored = coloredNames.has(skill.name);
+          const className = onToggleSkill
+            ? "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            : "inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs text-foreground transition-colors cursor-default";
+          const content = (
+            <>
               <Icon
                 className="h-3 w-3 shrink-0"
-                style={colored ? { color: skill.color } : undefined}
+                style={isColored ? { color: skill.color } : undefined}
                 aria-hidden="true"
               />
               {skill.name}
+            </>
+          );
+          if (onToggleSkill) {
+            return (
+              <button
+                key={skill.name}
+                type="button"
+                aria-pressed={isColored}
+                onClick={() => onToggleSkill(skill.name)}
+                className={className}
+              >
+                {content}
+              </button>
+            );
+          }
+          return (
+            <span key={skill.name} className={className}>
+              {content}
             </span>
           );
         })}
@@ -527,7 +582,19 @@ function CategoryCard({ category, colored = false }: { category: Category; color
 export function SkillsSection() {
   const t = useTranslations("home");
   const [expanded, setExpanded] = useState(false);
-  const [colored, setColored] = useState(false);
+  const [coloredNames, setColoredNames] = useState<Set<string>>(() => new Set());
+  const allColored = UNIQUE.every((s) => coloredNames.has(s.name));
+  const toggleSkillColor = (name: string) => {
+    setColoredNames((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) {
+        next.delete(name);
+      } else {
+        next.add(name);
+      }
+      return next;
+    });
+  };
 
   return (
     <section className="flex flex-col gap-4 animate-in fade-in duration-200">
@@ -541,10 +608,14 @@ export function SkillsSection() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button
-            onClick={() => setColored((p) => !p)}
-            aria-pressed={colored}
+            onClick={() =>
+              setColoredNames(
+                allColored ? new Set<string>() : new Set(UNIQUE.map((s) => s.name)),
+              )
+            }
+            aria-pressed={allColored}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              colored
+              allColored
                 ? "border-primary/50 bg-primary/10 text-primary hover:border-primary/70"
                 : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary"
             }`}
@@ -565,9 +636,9 @@ export function SkillsSection() {
 
       {/* 3-row marquee */}
       <div className="flex flex-col gap-2 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
-        <MarqueeRow skills={row1} colored={colored} />
-        <MarqueeRow skills={row2} reverse colored={colored} />
-        <MarqueeRow skills={row3} colored={colored} />
+        <MarqueeRow skills={row1} coloredNames={coloredNames} onToggleSkill={toggleSkillColor} />
+        <MarqueeRow skills={row2} reverse coloredNames={coloredNames} onToggleSkill={toggleSkillColor} />
+        <MarqueeRow skills={row3} coloredNames={coloredNames} onToggleSkill={toggleSkillColor} />
       </div>
 
       {/* Expandable grid — transisi grid-rows CSS */}
@@ -577,7 +648,12 @@ export function SkillsSection() {
         <div className="overflow-hidden" inert={!expanded}>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {CATEGORIES.map((cat) => (
-              <CategoryCard key={cat.name} category={cat} colored={colored} />
+              <CategoryCard
+                key={cat.name}
+                category={cat}
+                coloredNames={coloredNames}
+                onToggleSkill={toggleSkillColor}
+              />
             ))}
           </div>
         </div>
