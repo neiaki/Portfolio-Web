@@ -4,15 +4,22 @@ import type { LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { MainLayout } from "@/components/layout/main-layout";
 import { BookCard, type BookCardLabels } from "@/components/books/book-card";
-import {
-  formatMonthYear,
-  localeTagFor,
-} from "@/components/document/document-sections";
+import { localeTagFor } from "@/components/document/document-sections";
 import { coverUrlFor, getCatalogBooks, groupBooksByStatus, wikipediaUrl } from "@/lib/books";
 import { pageMetadata } from "@/lib/seo";
 import type { BookStatus, CatalogBook } from "@/data/books";
 
 type Props = { params: Promise<{ locale: string }> };
+
+// Tanggal selesai pada kartu memakai nama bulan panjang agar terbaca utuh
+// ("September 2021" di kedua locale); helper bersama formatMonthYear
+// memakai bulan pendek untuk CV dan sengaja tidak diubah di sini.
+function formatFinishedMonthYear(value: string, locale: string): string {
+  return new Date(`${value}-01`).toLocaleDateString(localeTagFor(locale), {
+    month: "long",
+    year: "numeric",
+  });
+}
 
 type BookSection = {
   status: BookStatus;
@@ -106,7 +113,7 @@ export default async function BooksPage({ params }: Props) {
                     wikipediaUrl={wikipediaUrl(book, locale)}
                     finishedAtDisplay={
                       book.finishedAt
-                        ? formatMonthYear(book.finishedAt, localeTagFor(locale))
+                        ? formatFinishedMonthYear(book.finishedAt, locale)
                         : undefined
                     }
                     labels={cardLabels}

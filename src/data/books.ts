@@ -49,5 +49,5 @@ export interface ArchiveBookEntry extends Omit<CatalogBook, "status"> {
 export const ARCHIVE_BOOKS: ArchiveBookEntry[] = [
   // Artikel Indonesia "Atomic_Habits" tidak ada (404 terverifikasi), jadi
   // wikipediaId sengaja dikosongkan — resolver jatuh ke artikel Inggris.
-  { title: "Atomic Habits", author: "James Clear", status: "finished", isbn: "9780735211292", wikipediaEn: "Atomic_Habits" },
+  { title: "Atomic Habits", author: "James Clear", status: "finished", isbn: "9780735211292", wikipediaEn: "Atomic_Habits", finishedAt: "2021-09" },
 ];
