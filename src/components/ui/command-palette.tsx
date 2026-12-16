@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { useTranslations } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme";
 import { Command } from "cmdk";
-import { Home, FolderOpen, Newspaper, Award, Coffee, Search, Code2, Layers, Moon, Sun, Clock, ScrollText, LineChart, Check } from "lucide-react";
+import { Home, FolderOpen, Newspaper, Award, Coffee, Search, Code2, Layers, Moon, Sun, Clock, ScrollText, LineChart, Check, BookOpen } from "lucide-react";
 import { CERTIFICATES } from "@/data/certificates";
 import { THEMES } from "@/lib/themes";
 import type { Project } from "@/types/database";
@@ -22,6 +22,7 @@ const PAGES: PageDef[] = [
   { labelKey: "certificates", href: "/certificates",  icon: Award,      shortcut: "4", descKey: "certificatesDesc" },
   { labelKey: "uses",         href: "/uses",          icon: Layers,     shortcut: "5", descKey: "usesDesc"       },
   { labelKey: "donate",       href: "/donate",        icon: Coffee,     shortcut: "6", descKey: "donateDesc"     },
+  { labelKey: "books",        href: "/books",         icon: BookOpen,   shortcut: "7", descKey: "booksDesc"      },
   { labelKey: "changelog",    href: "/changelog",     icon: ScrollText, shortcut: "",  descKey: "changelogDesc"  },
 ];
 

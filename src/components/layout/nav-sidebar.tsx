@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link, { useLinkStatus } from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme";
 import {
@@ -13,7 +13,6 @@ import {
   Award,
   Coffee,
   Layers,
-  BookOpen,
   Moon,
   Sun,
   ChevronRight,
@@ -46,7 +45,6 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/certificates", labelKey: "certificates", icon: Award,      shortcut: "4" },
       { href: "/uses",         labelKey: "uses",         icon: Layers,      shortcut: "5" },
       { href: "/donate",       labelKey: "donate",       icon: Coffee,      shortcut: "6" },
-      { href: "/books",        labelKey: "books",        icon: BookOpen,    shortcut: "7" },
     ],
   },
 ];
@@ -54,7 +52,6 @@ const NAV_GROUPS: NavGroup[] = [
 export function NavSidebar() {
   const t = useTranslations("nav");
   const pathname = usePathname();
-  const router = useRouter();
   const { mode, toggleMode } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -67,31 +64,11 @@ export function NavSidebar() {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === "L") {
         e.preventDefault();
         toggleMode();
-        return;
-      }
-      // Cmd/Ctrl+digit 1-6 adalah milik command palette: handler bubble
-      // palette yang menutup palette lalu router.push(PAGES[idx].href).
-      // Handler sidebar ini hanya mengklaim Books (href "/books") pada
-      // indeksnya di NAV_GROUPS, dan hanya cabang itu yang dijalankan
-      // pada fase capture agar Cmd+7 mendahului pemetaan indeks palette
-      // (PAGES[6] masih changelog). Daftar PAGES palette belum memuat
-      // Books karena file di components/ui tidak disentuh pada tugas ini;
-      // digit 1-6 sengaja dibiarkan lolos tanpa preventDefault atau
-      // stopPropagation dari sini.
-      if (e.metaKey || e.ctrlKey) {
-        const idx = parseInt(e.key, 10) - 1;
-        const items = NAV_GROUPS.flatMap((group) => group.items);
-        const item = idx >= 0 && idx < items.length ? items[idx] : undefined;
-        if (item && item.href === "/books") {
-          e.preventDefault();
-          e.stopPropagation();
-          router.push(item.href);
-        }
       }
     };
-    window.addEventListener("keydown", handler, true);
-    return () => window.removeEventListener("keydown", handler, true);
-  }, [toggleMode, router]);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [toggleMode]);
 
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/" || pathname === "/id" || pathname === "/en";

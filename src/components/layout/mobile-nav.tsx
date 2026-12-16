@@ -6,7 +6,7 @@ import { useTranslations } from "@/lib/i18n-client";
 import { useTheme } from "@/lib/theme";
 
 type ThemeMode = "dark" | "light";
-import { Home, FolderOpen, Newspaper, Award, Coffee, Search, Moon, Sun, BarChart3, BookOpen } from "lucide-react";
+import { Home, FolderOpen, Newspaper, Award, Coffee, Search, Moon, Sun, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "./language-switcher";
 
@@ -17,7 +17,6 @@ const NAV_ITEMS = [
   { href: "/tools",        labelKey: "tools"        as const, icon: BarChart3 },
   { href: "/certificates", labelKey: "certificates" as const, icon: Award },
   { href: "/donate",       labelKey: "donate"       as const, icon: Coffee },
-  { href: "/books",        labelKey: "books"        as const, icon: BookOpen },
 ];
 
 function triggerSearch() {
