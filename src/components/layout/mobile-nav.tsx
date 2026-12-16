@@ -28,7 +28,7 @@ export function MobileNav() {
   const { mode, toggleMode } = useTheme();
 
   return (
-    <header className="sticky top-0 z-50 flex items-center justify-between border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur-md lg:hidden">
+    <header className="print:hidden sticky top-0 z-50 flex items-center justify-between border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur-md lg:hidden">
       <span className="font-semibold text-sm text-foreground tracking-tight">nateeki</span>
 
       <div className="flex items-center gap-0.5">
@@ -71,7 +71,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label={t("mobileNavLabel")}
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur-md pb-safe lg:hidden"
+      className="print:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur-md pb-safe lg:hidden"
     >
       <div className="flex">
         {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {

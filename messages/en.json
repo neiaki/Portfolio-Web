@@ -280,5 +280,17 @@
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
     "allRights": "All rights reserved."
+  },
+  "document": {
+    "cvTitle": "CV",
+    "cvDescription": "Curriculum vitae of Febiyanto Rizki Qurbandi — work experience, skills, education, selected projects, and certifications.",
+    "portfolioTitle": "Portfolio",
+    "portfolioDescription": "Portfolio of Febiyanto Rizki Qurbandi — selected projects, work experience, skills, and certifications.",
+    "print": "Print / Save as PDF",
+    "summary": "Summary",
+    "selectedProjects": "Selected Projects",
+    "contact": "Contact",
+    "website": "Website",
+    "sourceCode": "Source code"
   }
 }

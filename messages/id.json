@@ -280,5 +280,17 @@
     "privacy": "Kebijakan Privasi",
     "terms": "Ketentuan Layanan",
     "allRights": "Hak cipta dilindungi."
+  },
+  "document": {
+    "cvTitle": "CV",
+    "cvDescription": "Curriculum vitae Febiyanto Rizki Qurbandi — pengalaman kerja, skill, pendidikan, proyek pilihan, dan sertifikasi.",
+    "portfolioTitle": "Portofolio",
+    "portfolioDescription": "Portofolio Febiyanto Rizki Qurbandi — proyek pilihan, pengalaman kerja, skill, dan sertifikasi.",
+    "print": "Cetak / Simpan sebagai PDF",
+    "summary": "Ringkasan",
+    "selectedProjects": "Proyek Pilihan",
+    "contact": "Kontak",
+    "website": "Situs web",
+    "sourceCode": "Kode sumber"
   }
 }

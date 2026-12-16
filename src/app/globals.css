@@ -817,3 +817,68 @@ html.hero-ready .hero-anim-zoom {
 .animate-gradient {
   animation: gradient 8s linear infinite;
 }
+
+/* ─── Print: dokumen CV/portfolio ───
+   Chrome layout disembunyikan lewat `print:hidden`; aturan di sini menjaga
+   lembar dokumen tetap utuh — item tidak terpotong di tengah halaman dan
+   warna latar/teks dokumen ikut tercetak apa adanya. */
+@page {
+  /* Margin halaman khusus cetak: lebih ramping dari default browser agar
+     isi dokumen mendapat ruang vertikal lebih banyak per halaman. */
+  margin: 12mm;
+}
+@media print {
+  body {
+    background: #fff !important;
+  }
+  /* Overlay boot fixed ikut terpotong ke PDF bila pengguna mencetak
+     sebelum animasi loader selesai; sumbernya komponen ui yang tidak
+     disentuh, jadi disembunyikan lewat aturan cetak global ini. */
+  [data-loader] {
+    display: none !important;
+  }
+  .document-sheet {
+    background: #fff !important;
+    color: #171717 !important;
+    box-shadow: none !important;
+    /* Ruang halaman sudah disediakan margin @page, jadi padding lembar
+       dan jarak antar-seksi dipadatkan agar CV muat dua halaman. */
+    padding: 0 !important;
+    gap: 0.75rem !important;
+  }
+  /* Teks isi dokumen sedikit dikecilkan khusus cetak; tampilan layar
+     tidak berubah karena aturan ini hanya hidup di media print. */
+  .document-sheet .text-sm {
+    font-size: 0.8125rem !important;
+  }
+  .document-sheet p,
+  .document-sheet li,
+  .document-sheet dd {
+    line-height: 1.4 !important;
+  }
+  .document-sheet * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Seksi dokumen adalah flex container di layar; Chromium mengabaikan
+     break-after pada anak flex saat mencetak, jadi seksi dibuat block
+     khusus print dan jarak heading-isinya dipindah ke margin bawah. */
+  .document-sheet section {
+    display: block !important;
+  }
+  /* Heading seksi tidak boleh terdampar sendirian di dasar halaman
+     sementara isinya mulai di halaman berikutnya. */
+  .document-sheet h2 {
+    break-after: avoid;
+    break-inside: avoid;
+    margin-bottom: 0.5rem;
+  }
+  /* Thumbnail setinggi porsi halaman membuat entri portfolio selalu
+     terdorong ke halaman baru; batasi tingginya khusus cetak saja. */
+  .document-thumb {
+    height: 8rem;
+  }
+  .document-entry {
+    break-inside: avoid;
+  }
+}
