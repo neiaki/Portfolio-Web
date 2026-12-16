@@ -1,0 +1,117 @@
+import { getTranslations } from "next-intl/server";
+import { BookCheck, BookOpenText, Hourglass } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { Metadata } from "next";
+import { MainLayout } from "@/components/layout/main-layout";
+import { BookCard, type BookCardLabels } from "@/components/books/book-card";
+import {
+  formatMonthYear,
+  localeTagFor,
+} from "@/components/document/document-sections";
+import { coverUrlFor, getCatalogBooks, groupBooksByStatus } from "@/lib/books";
+import { pageMetadata } from "@/lib/seo";
+import type { BookStatus, CatalogBook } from "@/data/books";
+
+type Props = { params: Promise<{ locale: string }> };
+
+type BookSection = {
+  status: BookStatus;
+  icon: LucideIcon;
+  title: string;
+  emptyMessage: string;
+  books: CatalogBook[];
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "books" });
+  return pageMetadata(locale, "/books", t("title"), t("description"));
+}
+
+export default async function BooksPage({ params }: Props) {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "books" });
+  // Judul seksi reading memakai ulang label widget yang sudah ada.
+  const tw = await getTranslations({ locale, namespace: "widgets" });
+
+  const books = getCatalogBooks();
+  const grouped = groupBooksByStatus(books);
+
+  const sections: BookSection[] = [
+    {
+      status: "reading",
+      icon: BookOpenText,
+      title: tw("nowReadingTitle"),
+      emptyMessage: t("emptyReading"),
+      books: grouped.reading,
+    },
+    {
+      status: "finished",
+      icon: BookCheck,
+      title: t("finished"),
+      emptyMessage: t("emptyFinished"),
+      books: grouped.finished,
+    },
+    {
+      status: "on-hold",
+      icon: Hourglass,
+      title: t("onHold"),
+      emptyMessage: t("emptyOnHold"),
+      books: grouped["on-hold"],
+    },
+  ];
+
+  const cardLabels: BookCardLabels = {
+    finished: t("finished"),
+    finishedAt: t("finishedAt"),
+    stoppedAt: t("stoppedAt"),
+  };
+
+  return (
+    <MainLayout>
+      <div className="flex flex-col gap-8">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t("summary", {
+              count: books.length,
+              reading: grouped.reading.length,
+              finished: grouped.finished.length,
+              onHold: grouped["on-hold"].length,
+            })}
+          </p>
+        </div>
+
+        {sections.map(({ status, icon: Icon, title, emptyMessage, books: sectionBooks }) => (
+          <section key={status} className="flex flex-col gap-3">
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <Icon className="h-5 w-5 text-primary" />
+              {title}
+            </h2>
+            {sectionBooks.length === 0 ? (
+              <div className="rounded-xl border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
+                {emptyMessage}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {sectionBooks.map((book) => (
+                  <BookCard
+                    key={`${book.status}-${book.title}`}
+                    book={book}
+                    coverUrl={coverUrlFor(book.isbn)}
+                    finishedAtDisplay={
+                      book.finishedAt
+                        ? formatMonthYear(book.finishedAt, localeTagFor(locale))
+                        : undefined
+                    }
+                    labels={cardLabels}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </MainLayout>
+  );
+}

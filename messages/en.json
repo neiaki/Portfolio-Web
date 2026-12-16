@@ -5,6 +5,7 @@
     "blog": "Blog",
     "tools": "Tools",
     "certificates": "Certificates",
+    "books": "Books",
     "changelog": "Changelog",
     "search": "Search…",
     "darkMode": "Dark Mode",
@@ -217,6 +218,18 @@
     "verificationUnavailable": "Verification link not available for this certificate.",
     "viewCertificate": "View certificate: {title}",
     "viewDetails": "View details: {title}"
+  },
+  "books": {
+    "title": "Books",
+    "description": "Every book I have read, am currently reading, or stopped partway through.",
+    "finished": "Finished",
+    "onHold": "On Hold",
+    "stoppedAt": "Stopped at",
+    "finishedAt": "Finished",
+    "emptyReading": "Nothing here right now — the next book has not been picked yet.",
+    "emptyFinished": "No finished books recorded yet.",
+    "emptyOnHold": "Nothing on hold — every book I started was finished.",
+    "summary": "{count, plural, one {# book} other {# books}} in the catalog · {reading} reading · {finished} finished · {onHold} on hold"
   },
   "common": {
     "error": "Something went wrong.",

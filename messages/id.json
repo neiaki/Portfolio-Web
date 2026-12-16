@@ -5,6 +5,7 @@
     "blog": "Blog",
     "tools": "Tools",
     "certificates": "Sertifikat",
+    "books": "Buku",
     "changelog": "Changelog",
     "search": "Cari…",
     "darkMode": "Mode Gelap",
@@ -217,6 +218,18 @@
     "verificationUnavailable": "Tautan verifikasi tidak tersedia untuk sertifikat ini.",
     "viewCertificate": "Lihat sertifikat: {title}",
     "viewDetails": "Lihat detail: {title}"
+  },
+  "books": {
+    "title": "Buku",
+    "description": "Semua buku yang pernah saya baca, sedang saya baca, atau berhenti di tengah jalan.",
+    "finished": "Selesai Dibaca",
+    "onHold": "Berhenti di Tengah",
+    "stoppedAt": "Berhenti di",
+    "finishedAt": "Selesai",
+    "emptyReading": "Belum ada buku yang sedang dibaca — buku berikutnya belum dipilih.",
+    "emptyFinished": "Belum ada buku selesai yang tercatat.",
+    "emptyOnHold": "Tidak ada buku yang tertunda — semua buku yang dimulai sudah selesai dibaca.",
+    "summary": "{count} buku dalam katalog · {reading} sedang dibaca · {finished} selesai dibaca · {onHold} berhenti di tengah"
   },
   "common": {
     "error": "Terjadi kesalahan.",
