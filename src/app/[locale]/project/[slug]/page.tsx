@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { ArrowLeft, ExternalLink, Code2 } from "lucide-react";
 import { MainLayout } from "@/components/layout/main-layout";
 import { Badge } from "@/components/ui/badge";
-import { TechBrandIcon } from "@/components/project/tech-pill";
+import { TechBrandIcon, techPillBackgroundStyle } from "@/components/project/tech-pill";
 import { resolveTechBrand } from "@/lib/tech-brand";
 import { Lightbox } from "@/components/ui/lightbox";
 import { getProjectBySlug, getProjects } from "@/lib/data";
@@ -125,12 +125,8 @@ export default async function ProjectDetailPage({ params }: Props) {
           <div className="flex flex-wrap gap-2">
             {project.tech_stack.map((tech) => {
               const brand = resolveTechBrand(tech);
-              const style =
-                brand && brand.color !== "currentColor"
-                  ? { backgroundColor: `${brand.color}1A` }
-                  : undefined;
               return (
-                <Badge key={tech} variant="outline" className="text-xs" style={style}>
+                <Badge key={tech} variant="outline" className="text-xs" style={techPillBackgroundStyle(brand)}>
                   <TechBrandIcon tech={tech} />
                   {tech}
                 </Badge>
