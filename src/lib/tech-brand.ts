@@ -1,24 +1,166 @@
 import type { IconType } from "react-icons";
-import { SiDocker, SiNextdotjs, SiTailwindcss } from "react-icons/si";
+import {
+  SiArchlinux,
+  SiAstro,
+  SiBlender,
+  SiBun,
+  SiCplusplus,
+  SiCss,
+  SiDart,
+  SiDocker,
+  SiDrizzle,
+  SiExpress,
+  SiFlutter,
+  SiGo,
+  SiGnubash,
+  SiHtml5,
+  SiHyprland,
+  SiJavascript,
+  SiKotlin,
+  SiMdx,
+  SiMongodb,
+  SiMysql,
+  SiNextdotjs,
+  SiNodedotjs,
+  SiOpenjdk,
+  SiPhp,
+  SiPostgresql,
+  SiPrisma,
+  SiPython,
+  SiReact,
+  SiRedis,
+  SiRuby,
+  SiRust,
+  SiSass,
+  SiShadcnui,
+  SiSupabase,
+  SiSvelte,
+  SiSwift,
+  SiTailwindcss,
+  SiThreedotjs,
+  SiTypescript,
+  SiVuedotjs,
+  SiZsh,
+} from "react-icons/si";
 
 export interface TechBrand {
   icon: IconType;
   color: string;
 }
 
-// Fill resmi Simple Icons untuk nextdotjs adalah #000000 monokrom; currentColor
-// adalah pemakaian varian monokrom resmi itu mengikuti preseden CURR di
-// skills-section, agar logo terbaca di tema gelap maupun terang.
+// currentColor hanya untuk logo monokrom gelap resmi yang tak terbaca pada
+// tema gelap (fill resminya hitam di Simple Icons), mengikuti preseden
+// Next.js sebelumnya; entri lain memakai hex resmi masing-masing.
+const BRANDS: Record<string, TechBrand> = {
+  typescript: { icon: SiTypescript, color: "#3178C6" },
+  javascript: { icon: SiJavascript, color: "#F7DF1E" },
+  html5: { icon: SiHtml5, color: "#E34F26" },
+  css: { icon: SiCss, color: "#663399" },
+  gnubash: { icon: SiGnubash, color: "#4EAA25" },
+  zsh: { icon: SiZsh, color: "#F15A24" },
+  docker: { icon: SiDocker, color: "#2496ED" },
+  nextdotjs: { icon: SiNextdotjs, color: "currentColor" },
+  tailwindcss: { icon: SiTailwindcss, color: "#06B6D4" },
+  react: { icon: SiReact, color: "#61DAFB" },
+  go: { icon: SiGo, color: "#00ADD8" },
+  python: { icon: SiPython, color: "#3776AB" },
+  supabase: { icon: SiSupabase, color: "#3FCF8E" },
+  postgresql: { icon: SiPostgresql, color: "#4169E1" },
+  blender: { icon: SiBlender, color: "#E87D0D" },
+  archlinux: { icon: SiArchlinux, color: "#1793D1" },
+  hyprland: { icon: SiHyprland, color: "#58E1FF" },
+  threedotjs: { icon: SiThreedotjs, color: "currentColor" },
+  mdx: { icon: SiMdx, color: "currentColor" },
+  bun: { icon: SiBun, color: "currentColor" },
+  drizzle: { icon: SiDrizzle, color: "#C5F74F" },
+  prisma: { icon: SiPrisma, color: "currentColor" },
+  dart: { icon: SiDart, color: "#0175C2" },
+  flutter: { icon: SiFlutter, color: "#02569B" },
+  vuedotjs: { icon: SiVuedotjs, color: "#4FC08D" },
+  nodedotjs: { icon: SiNodedotjs, color: "#5FA04E" },
+  express: { icon: SiExpress, color: "currentColor" },
+  php: { icon: SiPhp, color: "#777BB4" },
+  rust: { icon: SiRust, color: "currentColor" },
+  kotlin: { icon: SiKotlin, color: "#7F52FF" },
+  swift: { icon: SiSwift, color: "#F05138" },
+  openjdk: { icon: SiOpenjdk, color: "currentColor" },
+  mysql: { icon: SiMysql, color: "#4479A1" },
+  mongodb: { icon: SiMongodb, color: "#47A248" },
+  redis: { icon: SiRedis, color: "#FF4438" },
+  cplusplus: { icon: SiCplusplus, color: "#00599C" },
+  ruby: { icon: SiRuby, color: "#CC342D" },
+  sass: { icon: SiSass, color: "#CC6699" },
+  astro: { icon: SiAstro, color: "#BC52EE" },
+  svelte: { icon: SiSvelte, color: "#FF3E00" },
+  shadcnui: { icon: SiShadcnui, color: "currentColor" },
+};
+
+// Alias persis sesudah normalisasi ke kunci BRANDS di atas.
+const ALIASES: Record<string, string> = {
+  typescript: "typescript",
+  javascript: "javascript",
+  html: "html5",
+  html5: "html5",
+  css: "css",
+  css3: "css",
+  shell: "gnubash",
+  bash: "gnubash",
+  zsh: "zsh",
+  react: "react",
+  go: "go",
+  golang: "go",
+  python: "python",
+  supabase: "supabase",
+  postgresql: "postgresql",
+  postgres: "postgresql",
+  blender: "blender",
+  "arch linux": "archlinux",
+  hyprland: "hyprland",
+  "three.js": "threedotjs",
+  threejs: "threedotjs",
+  mdx: "mdx",
+  bun: "bun",
+  drizzle: "drizzle",
+  "drizzle orm": "drizzle",
+  prisma: "prisma",
+  dart: "dart",
+  flutter: "flutter",
+  vue: "vuedotjs",
+  "vue.js": "vuedotjs",
+  "node.js": "nodedotjs",
+  nodejs: "nodedotjs",
+  node: "nodedotjs",
+  express: "express",
+  "express.js": "express",
+  php: "php",
+  rust: "rust",
+  kotlin: "kotlin",
+  swift: "swift",
+  java: "openjdk",
+  mysql: "mysql",
+  mongodb: "mongodb",
+  redis: "redis",
+  "c++": "cplusplus",
+  ruby: "ruby",
+  sass: "sass",
+  scss: "sass",
+  astro: "astro",
+  svelte: "svelte",
+  shadcn: "shadcnui",
+  "shadcn/ui": "shadcnui",
+};
+
+// Buang sufiks versi di akhir: spasi diikuti angka atau v diikuti angka,
+// mis. "Next.js 16" menjadi "next.js" dan "Tailwind v4" menjadi "tailwind".
+function normalizeTech(tech: string): string {
+  return tech.trim().toLowerCase().replace(/\s+v?\d+(?:\.\d+)*$/, "");
+}
+
 export function resolveTechBrand(tech: string): TechBrand | null {
-  const normalized = tech.trim().toLowerCase();
-  if (normalized.startsWith("next")) {
-    return { icon: SiNextdotjs, color: "currentColor" };
-  }
-  if (normalized.includes("tailwind")) {
-    return { icon: SiTailwindcss, color: "#06B6D4" };
-  }
-  if (normalized.includes("docker")) {
-    return { icon: SiDocker, color: "#2496ED" };
-  }
-  return null;
+  const normalized = normalizeTech(tech);
+  if (normalized.includes("docker")) return BRANDS.docker;
+  if (normalized.includes("tailwind")) return BRANDS.tailwindcss;
+  if (normalized.startsWith("next")) return BRANDS.nextdotjs;
+  const brandKey = ALIASES[normalized];
+  return brandKey ? BRANDS[brandKey] : null;
 }
