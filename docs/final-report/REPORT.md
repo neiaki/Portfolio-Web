@@ -14,7 +14,7 @@
 - Snapshot pembanding: tag `pre-swarm-audit-20261214` (= commit `59655da`
   "feat: Go backend service, project cleanup, and UI fixes").
 - Versi final yang dibandingkan: HEAD `57a6852`.
-- Jendela perubahan: **86 commit. 197 file berubah. +10.536 / −2.560 baris**
+- Jendela perubahan: **89 commit (termasuk commit dokumentasi ini). 199 file berubah. +10.704 / −2.567 baris**
   (`git diff pre-swarm-audit-20261214 HEAD`).
 - Metode screenshot: prod build kedua versi (original via `next start`
   karena snapshot belum punya output standalone; final via standalone),
@@ -48,7 +48,7 @@ Catatan basis skor: skor di atas berasal dari audit menyeluruh ulang
 (12 auditor) pada HEAD `4dda5ff` plus konfirmasi terarah tiap domain
 pasca-perbaikan di HEAD `02a3427`. Gate sesi utama terkini di HEAD
 `72d8168`: tsc bersih, Vitest 67/67 (14 file, coverage di atas threshold
-CI 14/13/12/14, nol PARSE_ERROR), Go vet + 115 test race hijau, build
+CI 14/13/12/14, nol PARSE_ERROR), Go vet + 116 test race hijau (termasuk recently-played network test) + E2E smoke 8/8 hijau di dev & prod, build
 prod standalone hijau + guard CI anti-duplikat chunk lolos, Docker
 image web/api terverifikasi auditor deployment (skor 9,3). Performa
 dibatasi tradeoff yang disengaja: nonce CSP per-request mengharuskan
@@ -58,7 +58,7 @@ Plafon jujur tanpa redesign itu ±8,5 menurut auditor performa.
 
 ## Semua perubahan sejak snapshot
 
-### Commit (86)
+### Commit (88)
 
 | Commit | Isi |
 |---|---|
@@ -157,6 +157,9 @@ Plafon jujur tanpa redesign itu ±8,5 menurut auditor performa.
 | `2b38fd9` | docs: report addendum — official brand assets pass, stats to HEAD 57a6852 |
 | `d63b397` | fix(skills): full swarm re-audit — official paths for outdated icons, hex corrections, presentation fixes |
 | `46adcda` | docs: report addendum — swarm re-audit v2 corrections, stats to HEAD 5dbce57 (86 commits) |
+
+| `b483629` | docs: final report — visual 9.2, WakaTime resolved, stats to HEAD 5dbce57 + docs commits |
+| `43593f4` | test+refactor: zero remaining as-any in src, Spotify recently-played network test, browser E2E smoke suite |
 
 ### Perbaikan & pekerjaan per area
 
