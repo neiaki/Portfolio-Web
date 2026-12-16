@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata(locale, "/privacy", locale === "id" ? "Kebijakan Privasi" : "Privacy Policy", locale === "id" ? "Cara situs ini menangani data: penayangan blog, formulir kontak, dan preferensi lokal." : "How this site handles data: blog views, contact form submissions, and local preferences.");
 }
 
-const UPDATED = "2026-12-14";
+const UPDATED = "2026-12-17";
 
 export default async function PrivacyPage({ params }: Props) {
   const { locale } = await params;
@@ -30,20 +30,20 @@ export default async function PrivacyPage({ params }: Props) {
 
         <Section title={id ? "1. Data yang Dikumpulkan" : "1. Data We Collect"}>
           {id
-            ? "Situs ini adalah portofolio pribadi dan tidak memerlukan registrasi akun. Data yang mungkin dikumpulkan terbatas pada: (a) jumlah view per artikel blog (anonim, dihitung per alamat IP untuk mencegah spam), (b) isi formulir kontak yang kamu kirim secara sukarela, dan (c) preferensi tema serta bahasa yang disimpan di localStorage browser kamu."
-            : "This site is a personal portfolio and does not require account registration. Data that may be collected is limited to: (a) per-article blog view counts (anonymous, deduplicated by IP to prevent spam), (b) contact form content you voluntarily submit, and (c) theme and language preferences stored in your browser's localStorage."}
+            ? "Situs ini adalah portofolio pribadi dan tidak memerlukan registrasi akun. Data yang mungkin dikumpulkan terbatas pada: (a) jumlah view per artikel blog (anonim, dihitung sekali per sesi browser menggunakan sessionStorage), (b) isi formulir kontak yang kamu kirim secara sukarela, dan (c) preferensi tema yang disimpan di localStorage browser kamu serta preferensi bahasa pada cookie fungsional."
+            : "This site is a personal portfolio and does not require account registration. Data that may be collected is limited to: (a) per-article blog view counts (anonymous, counted once per browser session using sessionStorage), (b) contact form content you voluntarily submit, and (c) theme preferences stored in your browser's localStorage and your language preference in a functional cookie."}
         </Section>
 
         <Section title={id ? "2. Layanan Pihak Ketiga" : "2. Third-Party Services"}>
           {id
-            ? "Beberapa konten ditampilkan via API pihak ketiga: Spotify (lagu yang sedang diputar), WakaTime (statistik coding), GitHub (aktivitas repo), OpenRouter (ringkasan penggunaan token), serta data pasar dari CoinGecko dan Yahoo Finance. Penyimpanan data menggunakan Supabase, dan seluruh pemanggilan API dilayani backend Go self-hosted di server yang sama. Layanan-layanan ini punya kebijakan privasi masing-masing."
-            : "Some content is displayed via third-party APIs: Spotify (now playing), WakaTime (coding stats), GitHub (repo activity), OpenRouter (token usage summary), and market data from CoinGecko and Yahoo Finance. Data storage uses Supabase, and all API calls are served by a self-hosted Go backend on the same server. These services have their own privacy policies."}
+            ? "Beberapa konten ditampilkan via API pihak ketiga: Spotify (lagu yang sedang diputar), WakaTime (statistik coding), GitHub (aktivitas repo), OpenRouter (ringkasan penggunaan token), OpenLibrary (sampul buku), serta data pasar dari CoinGecko dan Yahoo Finance. Penyimpanan data menggunakan Supabase, dan seluruh pemanggilan API dilayani backend Go self-hosted di server yang sama. Layanan-layanan ini punya kebijakan privasi masing-masing."
+            : "Some content is displayed via third-party APIs: Spotify (now playing), WakaTime (coding stats), GitHub (repo activity), OpenRouter (token usage summary), OpenLibrary (book covers), and market data from CoinGecko and Yahoo Finance. Data storage uses Supabase, and all API calls are served by a self-hosted Go backend on the same server. These services have their own privacy policies."}
         </Section>
 
         <Section title={id ? "3. Cookies & Penyimpanan Lokal" : "3. Cookies & Local Storage"}>
           {id
-            ? "Situs ini tidak menggunakan cookie pelacakan iklan. Hanya cookie fungsional (deteksi bahasa via next-intl) dan localStorage untuk menyimpan preferensi tema gelap/terang."
-            : "This site does not use advertising tracking cookies. Only functional cookies (language detection via next-intl) and localStorage for saving your dark/light theme preference."}
+            ? "Situs ini tidak menggunakan cookie pelacakan iklan. Hanya cookie fungsional (deteksi bahasa via next-intl) dan penyimpanan browser: localStorage untuk preferensi tema dan pintasan keyboard, serta sessionStorage untuk status sementara per sesi seperti posisi scroll dan penghitung view blog."
+            : "This site does not use advertising tracking cookies. Only a functional cookie (language detection via next-intl) and browser storage: localStorage for theme and keyboard-shortcut preferences, and sessionStorage for temporary per-session state such as scroll position and the blog view counter."}
         </Section>
 
         <Section title={id ? "4. Formulir Kontak" : "4. Contact Form"}>
