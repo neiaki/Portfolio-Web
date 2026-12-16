@@ -4,27 +4,7 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { GraduationCap } from "lucide-react";
 
-const EDUCATION = [
-  {
-    institution: "Universitas Pamulang (UNPAM)",
-    degree: "S1 Teknik Informatika",
-    startDate: "2023-09",
-    endDate: null,
-    gpa: "3.55",
-    description: "Accredited B program at UNPAM Viktor Campus, Tangerang Selatan. Focused on software engineering, algorithms, and system development.",
-    descriptionId: "Program terakreditasi B di Kampus UNPAM Viktor, Tangerang Selatan. Fokus pada rekayasa perangkat lunak, algoritma, dan pengembangan sistem.",
-    logo: "/images/education/unpam.png",
-  },
-  {
-    institution: "SMA Negeri 10 Tangerang Selatan",
-    degree: "Ilmu Pengetahuan Sosial (IPS)",
-    startDate: "2018-07",
-    endDate: "2021-06",
-    description: "Accredited A state high school in Bintaro Sector 9, Ciputat. Focused on economics, sociology, geography, and history.",
-    descriptionId: "Sekolah menengah negeri terakreditasi A di Bintaro Sektor 9, Ciputat. Fokus pada ekonomi, sosiologi, geografi, dan sejarah.",
-    logo: "/images/education/sman10-tangsel.png",
-  },
-];
+import { EDUCATION } from "@/data/profile";
 
 function formatDate(date: string, locale = "en-US") {
   return new Date(date).toLocaleDateString(locale, {

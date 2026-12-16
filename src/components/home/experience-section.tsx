@@ -3,74 +3,8 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { MapPin, Calendar, Clock, ChevronDown, ChevronUp } from "lucide-react";
-
-interface Experience {
-  company: string;
-  position: string;
-  location: string;
-  startDate: string;
-  endDate: string | null;
-  highlights: string[];
-  highlightsEn: string[];
-}
-
-const EXPERIENCES: Experience[] = [
-  {
-    company: "PT. Teknologi Nusantara Digital",
-    position: "Full Stack Developer",
-    location: "Tangerang Selatan, Banten",
-    startDate: "2024-03",
-    endDate: null,
-    highlights: [
-      "Membangun dan memelihara aplikasi web internal menggunakan Next.js, TypeScript, dan PostgreSQL",
-      "Memimpin migrasi dari CMS lama ke arsitektur headless modern",
-      "Mengimplementasikan CI/CD pipeline dan code review workflow",
-      "Berkolaborasi lintas tim untuk delivery fitur dalam sprint 2 mingguan",
-    ],
-    highlightsEn: [
-      "Building and maintaining internal web applications with Next.js, TypeScript, and PostgreSQL",
-      "Led the migration from a legacy CMS to a modern headless architecture",
-      "Implemented CI/CD pipelines and code-review workflows",
-      "Collaborated cross-functionally to deliver features in two-week sprints",
-    ],
-  },
-  {
-    company: "Freelance",
-    position: "Web & Mobile Developer",
-    location: "Remote",
-    startDate: "2022-08",
-    endDate: "2024-02",
-    highlights: [
-      "Menyelesaikan 10+ proyek klien: company profile, e-commerce, REST API, dan mobile app",
-      "Stack utama: React, Node.js, Flutter, dan Supabase",
-      "Desain dan implementasi sistem autentikasi dan manajemen database",
-      "Pengelolaan proyek end-to-end dari requirement gathering sampai deployment",
-    ],
-    highlightsEn: [
-      "Delivered 10+ client projects: company profiles, e-commerce, REST APIs, and mobile apps",
-      "Core stack: React, Node.js, Flutter, and Supabase",
-      "Designed and implemented authentication systems and database management",
-      "Managed projects end-to-end, from requirements gathering to deployment",
-    ],
-  },
-  {
-    company: "PT. Solusi Kreatif Indonesia",
-    position: "Junior Frontend Developer",
-    location: "Jakarta Selatan, DKI Jakarta",
-    startDate: "2021-07",
-    endDate: "2022-07",
-    highlights: [
-      "Mengembangkan UI component dan landing page untuk produk SaaS",
-      "Kolaborasi dengan tim desain untuk implementasi Figma design ke React + Tailwind CSS",
-      "Menulis unit test dan memastikan aksesibilitas (a11y) komponen",
-    ],
-    highlightsEn: [
-      "Built UI components and landing pages for SaaS products",
-      "Collaborated with the design team to implement Figma designs in React + Tailwind CSS",
-      "Wrote unit tests and ensured component accessibility (a11y)",
-    ],
-  },
-];
+import { EXPERIENCES } from "@/data/profile";
+import type { Experience } from "@/data/profile";
 
 function formatDate(date: string, locale = "en-US") {
   return new Date(date + "-01").toLocaleDateString(locale, {
