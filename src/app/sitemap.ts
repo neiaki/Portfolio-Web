@@ -16,7 +16,7 @@ function languagesFor(path: string) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes = ["/", "/project", "/blog", "/certificates", "/tools", "/contact", "/donate", "/uses", "/changelog", "/privacy", "/terms"];
+  const staticRoutes = ["/", "/project", "/blog", "/certificates", "/books", "/tools", "/contact", "/donate", "/uses", "/changelog", "/privacy", "/terms"];
 
   const entries: MetadataRoute.Sitemap = [];
 
