@@ -99,6 +99,39 @@ func spotifyCfg() config.Config {
 	return config.Config{SpotifyClientID: "cid", SpotifyClientSecret: "secret", SpotifyRefreshToken: "refresh123"}
 }
 
+// Token sukses tapi recently-played gagal jaringan SETELAH
+// currently-playing kosong (204): tetap upstream_error jujur,
+// bukan configured:true kosong.
+func TestSpotifyRecentJaringanGagalUpstreamError(t *testing.T) {
+	tokenMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token":"tok123","expires_in":3600}`))
+	}))
+	defer tokenMock.Close()
+	apiMock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "currently-playing") {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if hj, ok := w.(http.Hijacker); ok {
+			conn, _, _ := hj.Hijack()
+			_ = conn.Close()
+			return
+		}
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer apiMock.Close()
+
+	srv := newTestServer(t, spotifyCfg())
+	srv.spotifyAccountBase = tokenMock.URL
+	srv.spotifyAPIBase = apiMock.URL
+
+	rec := do(t, srv, http.MethodGet, "/api/spotify", nil, nil)
+	if rec.Code != http.StatusOK || rec.Body.String() != `{"isPlaying":false,"configured":false,"reason":"upstream_error"}` {
+		t.Fatalf("recent jaringan gagal harus upstream_error jujur, dapat %d %s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestSpotifySedangDiputar(t *testing.T) {
 	mock := spotifyMock(t, true)
 	defer mock.Close()

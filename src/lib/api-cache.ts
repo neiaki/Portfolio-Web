@@ -55,8 +55,15 @@ export async function setCached<T>(key: string, data: T, ttlSeconds: number): Pr
   try {
     const { createAdminClient } = await import("@/lib/supabase/admin");
     const supabase = createAdminClient();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase.from("api_cache") as any).upsert(
+    // Tabel api_cache tidak ada di Database types hasil generate —
+    // bentuk minimal struktural untuk upsert ini saja.
+    const table = supabase.from("api_cache") as unknown as {
+      upsert: (
+        row: { key: string; data: Json; expires_at: string },
+        opts: { onConflict: string },
+      ) => Promise<unknown>;
+    };
+    await table.upsert(
       {
         key,
         data: data as unknown as Json,

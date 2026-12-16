@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:e2e": "python3 e2e/smoke.py"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

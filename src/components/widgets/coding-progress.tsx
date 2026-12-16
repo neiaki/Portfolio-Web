@@ -158,7 +158,10 @@ export function CodingProgress() {
     return [...startPad, ...filteredData];
   }, []);
 
-  const renderBlock = useCallback((block: React.ReactElement, activity: Activity) => {
+  // Activity dari react-activity-calendar (level: number) berbeda tipe
+  // dari Activity react-github-calendar (level: 0|1|2|3|4) — cukup
+  // bentuk struktural yang benar-benar dibaca di sini.
+  const renderBlock = useCallback((block: React.ReactElement, activity: { date: string; count: number }) => {
     const label = activity.count === 0
       ? t("ghNoContributions", { date: activity.date })
       : t("ghContributionsOn", {
@@ -301,10 +304,8 @@ export function CodingProgress() {
                 blockRadius={7}
                 showColorLegend={false}
                 showTotalCount={false}
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                transformData={(data) => captureGH(padData(data as any)) as any}
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                renderBlock={renderBlock as any}
+                transformData={(data) => captureGH(padData(data))}
+                renderBlock={renderBlock}
                 style={{ width: "100%" }}
               />
             </div>
