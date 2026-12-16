@@ -8,6 +8,9 @@ export type BookCardLabels = {
   finished: string;
   finishedAt: string;
   stoppedAt: string;
+  // Label tautan cover dari server; opsional agar pemanggil lama tanpa
+  // label ini tetap memakai judul buku sebagai aria-label.
+  wikipediaCover?: string;
 };
 
 type BookCardProps = {
@@ -15,6 +18,9 @@ type BookCardProps = {
   // URL cover di-resolve server (lib/books memuat fs) — kartu client hanya
   // menampilkan hasilnya, bukan membaca file apa pun.
   coverUrl: string | null;
+  // URL Wikipedia sudah di-resolve server sesuai locale halaman; kartu
+  // hanya membungkus cover dengannya.
+  wikipediaUrl: string;
   // finishedAt ("YYYY-MM") yang sudah diformat server sesuai locale.
   finishedAtDisplay?: string;
   // Label diteruskan sebagai string dari halaman server supaya kartu tidak
@@ -34,31 +40,39 @@ function ProgressBar({ progress }: { progress: number }) {
   );
 }
 
-export function BookCard({ book, coverUrl, finishedAtDisplay, labels }: BookCardProps) {
+export function BookCard({ book, coverUrl, wikipediaUrl, finishedAtDisplay, labels }: BookCardProps) {
   // Bila cover gagal dimuat (mis. diblokir CSP/network), tampilkan
   // placeholder ikon — jangan ikon gambar rusak + teks alt yang terpotong.
   const [coverError, setCoverError] = useState(false);
 
   return (
     <div className="rounded-xl border border-border bg-card p-4 flex gap-3">
-      {coverUrl && !coverError ? (
-        // Host cover.openlibrary.org hanya diizinkan CSP; next/image
-        // butuh remotePattern tambahan, jadi img polos mengikuti preseden
-        // widget now-reading.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={coverUrl}
-          alt={book.title}
-          loading="lazy"
-          decoding="async"
-          onError={() => setCoverError(true)}
-          className="h-24 w-[68px] rounded object-cover border border-border shrink-0"
-        />
-      ) : (
-        <div className="h-24 w-[68px] rounded border border-border bg-muted shrink-0 flex items-center justify-center">
-          <BookOpenText className="h-6 w-6 text-muted-foreground" />
-        </div>
-      )}
+      <a
+        href={wikipediaUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={labels.wikipediaCover ? `${labels.wikipediaCover}: ${book.title}` : book.title}
+        className="shrink-0 transition-opacity hover:opacity-80"
+      >
+        {coverUrl && !coverError ? (
+          // Host cover.openlibrary.org hanya diizinkan CSP; next/image
+          // butuh remotePattern tambahan, jadi img polos mengikuti preseden
+          // widget now-reading. Fallback onError tetap di dalam tautan.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverUrl}
+            alt={book.title}
+            loading="lazy"
+            decoding="async"
+            onError={() => setCoverError(true)}
+            className="h-24 w-[68px] rounded object-cover border border-border"
+          />
+        ) : (
+          <div className="h-24 w-[68px] rounded border border-border bg-muted flex items-center justify-center">
+            <BookOpenText className="h-6 w-6 text-muted-foreground" />
+          </div>
+        )}
+      </a>
       <div className="flex flex-1 flex-col gap-1 min-w-0">
         {book.url ? (
           <a

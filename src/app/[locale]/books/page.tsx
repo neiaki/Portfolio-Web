@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { BookCheck, BookOpenText, Hourglass } from "lucide-react";
+import { BookCheck, BookOpen, BookOpenText, Hourglass } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { MainLayout } from "@/components/layout/main-layout";
@@ -8,7 +8,7 @@ import {
   formatMonthYear,
   localeTagFor,
 } from "@/components/document/document-sections";
-import { coverUrlFor, getCatalogBooks, groupBooksByStatus } from "@/lib/books";
+import { coverUrlFor, getCatalogBooks, groupBooksByStatus, wikipediaUrl } from "@/lib/books";
 import { pageMetadata } from "@/lib/seo";
 import type { BookStatus, CatalogBook } from "@/data/books";
 
@@ -46,18 +46,18 @@ export default async function BooksPage({ params }: Props) {
       books: grouped.reading,
     },
     {
-      status: "finished",
-      icon: BookCheck,
-      title: t("finished"),
-      emptyMessage: t("emptyFinished"),
-      books: grouped.finished,
-    },
-    {
       status: "on-hold",
       icon: Hourglass,
       title: t("onHold"),
       emptyMessage: t("emptyOnHold"),
       books: grouped["on-hold"],
+    },
+    {
+      status: "finished",
+      icon: BookCheck,
+      title: t("finished"),
+      emptyMessage: t("emptyFinished"),
+      books: grouped.finished,
     },
   ];
 
@@ -65,12 +65,16 @@ export default async function BooksPage({ params }: Props) {
     finished: t("finished"),
     finishedAt: t("finishedAt"),
     stoppedAt: t("stoppedAt"),
+    wikipediaCover: t("wikipediaCover"),
   };
 
   return (
     <MainLayout>
       <div className="flex flex-col gap-8">
-        <div>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-border bg-card">
+            <BookOpen className="h-8 w-8 text-primary" aria-hidden />
+          </div>
           <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">
             {t("summary", {
@@ -99,6 +103,7 @@ export default async function BooksPage({ params }: Props) {
                     key={`${book.status}-${book.title}`}
                     book={book}
                     coverUrl={coverUrlFor(book.isbn)}
+                    wikipediaUrl={wikipediaUrl(book, locale)}
                     finishedAtDisplay={
                       book.finishedAt
                         ? formatMonthYear(book.finishedAt, localeTagFor(locale))

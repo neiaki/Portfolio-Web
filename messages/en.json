@@ -40,6 +40,7 @@
     "usesDesc": "My setup",
     "donateDesc": "Support my work",
     "changelogDesc": "What's new",
+    "booksDesc": "Books I have read, am reading, or stopped partway through.",
     "mobileNavLabel": "Mobile navigation",
     "mainNavigation": "Main navigation",
     "sidebarLabel": "Sidebar"
@@ -229,7 +230,8 @@
     "emptyReading": "Nothing here right now — the next book has not been picked yet.",
     "emptyFinished": "No finished books recorded yet.",
     "emptyOnHold": "Nothing on hold — every book I started was finished.",
-    "summary": "{count, plural, one {# book} other {# books}} in the catalog · {reading} reading · {finished} finished · {onHold} on hold"
+    "summary": "{count, plural, one {# book} other {# books}} in the catalog · {reading} reading · {onHold} on hold · {finished} finished",
+    "wikipediaCover": "Wikipedia article for"
   },
   "common": {
     "error": "Something went wrong.",

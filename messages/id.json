@@ -39,6 +39,7 @@
     "usesDesc": "Setup saya",
     "donateDesc": "Dukung saya",
     "changelogDesc": "Yang baru",
+    "booksDesc": "Buku yang pernah saya baca, sedang saya baca, atau berhenti di tengah jalan.",
     "lightMode": "Mode Terang",
     "mobileNavLabel": "Navigasi seluler",
     "mainNavigation": "Navigasi utama",
@@ -229,7 +230,8 @@
     "emptyReading": "Belum ada buku yang sedang dibaca — buku berikutnya belum dipilih.",
     "emptyFinished": "Belum ada buku selesai yang tercatat.",
     "emptyOnHold": "Tidak ada buku yang tertunda — semua buku yang dimulai sudah selesai dibaca.",
-    "summary": "{count} buku dalam katalog · {reading} sedang dibaca · {finished} selesai dibaca · {onHold} berhenti di tengah"
+    "summary": "{count} buku dalam katalog · {reading} sedang dibaca · {onHold} berhenti di tengah · {finished} selesai dibaca",
+    "wikipediaCover": "Artikel Wikipedia untuk"
   },
   "common": {
     "error": "Terjadi kesalahan.",
