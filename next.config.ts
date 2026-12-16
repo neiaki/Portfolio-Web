@@ -56,6 +56,14 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   experimental: {
+    // 404 global di-bypass dari layout: struktur kita memakai segment
+    // dinamis tingkat atas ([locale]) sebagai pemilik <html>/<body>,
+    // kasus yang memang disebut dokumen global-not-found.
+    globalNotFound: true,
+    // unauthorized() dari next/navigation hanya boleh dipakai bila flag
+    // ini aktif — tanpa itu panggilan unauthorized() melempar error
+    // eksperimental dan jatuh ke boundary 500, bukan halaman 401.
+    authInterrupts: true,
     // SRI: hash build-time untuk script/style — CSP statis tanpa nonce
     // pada route statis (lihat proxy.ts untuk route dinamis ber-nonce).
     sri: {
