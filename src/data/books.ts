@@ -21,6 +21,11 @@ export interface CatalogBook {
   stoppedAt?: string;
   // Bulan selesai dibaca format "YYYY-MM" untuk finished.
   finishedAt?: string;
+  // Slug artikel Wikipedia per bahasa (mis. "Atomic_Habits"), bukan URL
+  // penuh, supaya resolver bisa memilih locale artikel yang benar dan
+  // jatuh ke bahasa lain bila artikel tidak ada di locale halaman.
+  wikipediaEn?: string;
+  wikipediaId?: string;
 }
 
 // Bentuk entri arsip sama dengan CatalogBook, tetapi status reading
@@ -30,7 +35,9 @@ export interface ArchiveBookEntry extends Omit<CatalogBook, "status"> {
 }
 
 // Cara menambah buku: salin satu contoh di bawah sebagai entri baru, isi
-// field secukupnya (isbn/url/progress/stoppedAt/finishedAt semua opsional).
+// field secukupnya (isbn/url/progress/stoppedAt/finishedAt/wikipediaEn/
+// wikipediaId semua opsional; slug Wikipedia hanya diisi bila artikelnya
+// benar-benar ada di bahasa itu).
 // Buku yang sedang dibaca JANGAN ditambah di sini — statusnya berasal dari
 // content/now-reading.json.
 //
@@ -39,4 +46,8 @@ export interface ArchiveBookEntry extends Omit<CatalogBook, "status"> {
 //
 // Contoh on-hold:
 // { title: "Contoh Buku Berhenti", author: "Nama Penulis", status: "on-hold", stoppedAt: "Bab 5", progress: 30 }
-export const ARCHIVE_BOOKS: ArchiveBookEntry[] = [];
+export const ARCHIVE_BOOKS: ArchiveBookEntry[] = [
+  // Artikel Indonesia "Atomic_Habits" tidak ada (404 terverifikasi), jadi
+  // wikipediaId sengaja dikosongkan — resolver jatuh ke artikel Inggris.
+  { title: "Atomic Habits", author: "James Clear", status: "finished", isbn: "9780735211292", wikipediaEn: "Atomic_Habits" },
+];

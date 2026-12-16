@@ -12,11 +12,36 @@ export function coverUrlFor(isbn?: string): string | null {
   return `https://covers.openlibrary.org/b/isbn/${clean}-M.jpg`;
 }
 
+// Resolver murni tautan cover ke Wikipedia: locale halaman didahulukan,
+// lalu bahasa lain sebagai fallback karena tidak semua buku punya artikel
+// di kedua bahasa (mis. Atomic Habits tidak ada artikel Indonesianya).
+// Bila dua slug absen, cover tetap bisa diklik menuju pencarian Wikipedia
+// locale tujuan, bukan tautan mati. Fungsi ini tidak melakukan jaringan.
+export function wikipediaUrl(book: CatalogBook, locale: string): string {
+  const candidates =
+    locale === "id"
+      ? [
+          { slug: book.wikipediaId, lang: "id" },
+          { slug: book.wikipediaEn, lang: "en" },
+        ]
+      : [
+          { slug: book.wikipediaEn, lang: "en" },
+          { slug: book.wikipediaId, lang: "id" },
+        ];
+  for (const { slug, lang } of candidates) {
+    const clean = slug?.trim();
+    if (clean) {
+      return `https://${lang}.wikipedia.org/wiki/${encodeURI(clean)}`;
+    }
+  }
+  return `https://${locale}.wikipedia.org/w/index.php?search=${encodeURIComponent(book.title)}`;
+}
+
 // Validasi payload content/now-reading.json mentah di batas file: JSON dari
 // disk tidak dipercaya tipenya. Title/author wajib string non-kosong dan
-// progress wajib angka (di-clamp 0-100); isbn/url hanya dipakai bila string
-// non-kosong. Hasil tidak valid menjadi null agar pemanggil cukup melewati
-// buku hari ini, bukan crash halaman.
+// progress wajib angka (di-clamp 0-100); isbn/url/wikipedia_en/wikipedia_id
+// hanya dipakai bila string non-kosong. Hasil tidak valid menjadi null agar
+// pemanggil cukup melewati buku hari ini, bukan crash halaman.
 export function parseCurrentBook(raw: unknown): CatalogBook | null {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     return null;
@@ -40,6 +65,14 @@ export function parseCurrentBook(raw: unknown): CatalogBook | null {
     typeof data.url === "string" && data.url.trim() !== ""
       ? data.url.trim()
       : undefined;
+  const wikipediaEn =
+    typeof data.wikipedia_en === "string" && data.wikipedia_en.trim() !== ""
+      ? data.wikipedia_en.trim()
+      : undefined;
+  const wikipediaId =
+    typeof data.wikipedia_id === "string" && data.wikipedia_id.trim() !== ""
+      ? data.wikipedia_id.trim()
+      : undefined;
 
   return {
     title,
@@ -48,6 +81,8 @@ export function parseCurrentBook(raw: unknown): CatalogBook | null {
     progress,
     ...(isbn ? { isbn } : {}),
     ...(url ? { url } : {}),
+    ...(wikipediaEn ? { wikipediaEn } : {}),
+    ...(wikipediaId ? { wikipediaId } : {}),
   };
 }
 

@@ -3,6 +3,7 @@ import {
   coverUrlFor,
   groupBooksByStatus,
   parseCurrentBook,
+  wikipediaUrl,
 } from "@/lib/books";
 import type { CatalogBook } from "@/data/books";
 
@@ -38,6 +39,37 @@ describe("parseCurrentBook", () => {
   it("isbn/url non-string atau kosong dihilangkan, bukan menggagalkan parse", () => {
     expect(
       parseCurrentBook({ title: "A", author: "B", progress: 10, isbn: 123, url: "" }),
+    ).toEqual({ title: "A", author: "B", status: "reading", progress: 10 });
+  });
+
+  it("field wikipedia_en/wikipedia_id valid diteruskan ke wikipediaEn/wikipediaId", () => {
+    expect(
+      parseCurrentBook({
+        title: "The Psychology of Money",
+        author: "Morgan Housel",
+        progress: 43,
+        wikipedia_en: "The_Psychology_of_Money",
+        wikipedia_id: "The_Psychology_of_Money",
+      }),
+    ).toEqual({
+      title: "The Psychology of Money",
+      author: "Morgan Housel",
+      status: "reading",
+      progress: 43,
+      wikipediaEn: "The_Psychology_of_Money",
+      wikipediaId: "The_Psychology_of_Money",
+    });
+  });
+
+  it("field wikipedia bertipe salah atau kosong dihilangkan, bukan menggagalkan parse", () => {
+    expect(
+      parseCurrentBook({
+        title: "A",
+        author: "B",
+        progress: 10,
+        wikipedia_en: 123,
+        wikipedia_id: "  ",
+      }),
     ).toEqual({ title: "A", author: "B", status: "reading", progress: 10 });
   });
 
@@ -84,6 +116,51 @@ describe("groupBooksByStatus", () => {
       finished: [],
       "on-hold": [],
     });
+  });
+});
+
+describe("wikipediaUrl", () => {
+  const book = (overrides: Partial<CatalogBook>): CatalogBook => ({
+    title: "Some Book",
+    author: "Penulis",
+    status: "finished",
+    ...overrides,
+  });
+
+  it("locale id dengan kedua slug memilih artikel Indonesia", () => {
+    expect(
+      wikipediaUrl(
+        book({ wikipediaEn: "Some_Book", wikipediaId: "Buku_Ini" }),
+        "id",
+      ),
+    ).toBe("https://id.wikipedia.org/wiki/Buku_Ini");
+  });
+
+  it("locale id hanya dengan slug Inggris jatuh ke artikel Inggris", () => {
+    expect(wikipediaUrl(book({ wikipediaEn: "Atomic_Habits" }), "id")).toBe(
+      "https://en.wikipedia.org/wiki/Atomic_Habits",
+    );
+  });
+
+  it("locale Inggris hanya dengan slug Indonesia jatuh ke artikel Indonesia", () => {
+    expect(wikipediaUrl(book({ wikipediaId: "Buku_Ini" }), "en")).toBe(
+      "https://id.wikipedia.org/wiki/Buku_Ini",
+    );
+  });
+
+  it("kedua slug absen memilih URL pencarian Wikipedia locale tujuan", () => {
+    expect(wikipediaUrl(book({ title: "Some Book" }), "en")).toBe(
+      "https://en.wikipedia.org/w/index.php?search=Some%20Book",
+    );
+    expect(wikipediaUrl(book({ title: "Some Book" }), "id")).toBe(
+      "https://id.wikipedia.org/w/index.php?search=Some%20Book",
+    );
+  });
+
+  it("slug berspasi dirakit dengan encodeURI", () => {
+    expect(wikipediaUrl(book({ wikipediaEn: "Judul Buku" }), "en")).toBe(
+      "https://en.wikipedia.org/wiki/Judul%20Buku",
+    );
   });
 });
 
