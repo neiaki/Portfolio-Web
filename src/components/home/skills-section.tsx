@@ -386,7 +386,13 @@ function SkillChip({
       <button
         type="button"
         aria-pressed={colored}
-        onClick={() => onToggle(skill.name)}
+        onClick={(e) => {
+          onToggle(skill.name);
+          // Klik pointer (detail > 0): lepas fokus agar focusPaused di
+          // baris tidak menahan animasi setelah pointer pergi. Aktivasi
+          // keyboard (detail 0) tetap fokus supaya baris pause terbaca.
+          if (e.detail > 0) e.currentTarget.blur();
+        }}
         className={className}
       >
         {content}
@@ -501,12 +507,16 @@ function MarqueeRow({
         type="button"
         aria-pressed={userPaused}
         aria-label={userPaused ? tMarquee("resumeAnimation") : tMarquee("pauseAnimation")}
-        onClick={() => {
+        onClick={(e) => {
           const next = !userPaused;
           setUserPaused(next);
           // Resume eksplisit: menang atas hover/fokus sampai
           // pointer/fokus meninggalkan baris.
           setExplicitRun(!next);
+          // Sama seperti SkillChip: klik pointer melepas fokus agar
+          // focusPaused tidak menahan baris setelah resume; keyboard
+          // (detail 0) mempertahankan fokus.
+          if (e.detail > 0) e.currentTarget.blur();
         }}
         className={`absolute right-2 top-1/2 z-10 inline-flex h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 px-3 text-xs font-medium text-muted-foreground shadow-sm transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-70 ${userPaused ? "opacity-100" : "opacity-0"}`}
       >
