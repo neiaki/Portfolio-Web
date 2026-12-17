@@ -6,12 +6,17 @@ import { useEffect, useState } from "react";
  * Hook count-up bersama (sebelumnya disalin di 4 widget dengan perilaku
  * sedikit berbeda). Menghormati prefers-reduced-motion: nilai langsung
  * ke target tanpa animasi. Selalu cancel rAF saat unmount/berubah.
+ *
+ * runKey opsional: bila berubah selama active, animasi mulai lagi dari 0
+ * walau target tetap (mis. pathname berganti pada widget sidebar yang
+ * persisten). Pemakai lama yang tidak mengisi runKey tidak berubah perilakunya.
  */
 export function useCountUp(
   target: number,
   duration: number,
   active: boolean,
   decimals = 0,
+  runKey?: string | number | null,
 ) {
   const [val, setVal] = useState(0);
 
@@ -42,7 +47,7 @@ export function useCountUp(
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [active, target, duration, decimals]);
+  }, [active, target, duration, decimals, runKey]);
 
   return val;
 }
