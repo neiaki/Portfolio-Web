@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "@/lib/i18n-client";
 import { useCountUp } from "@/hooks/use-count-up";
 import { RefreshCcw } from "lucide-react";
@@ -21,33 +20,53 @@ function formatTokens(n: number, localeTag: string): string {
   return n.toLocaleString(localeTag);
 }
 
+// Cache sesi modul: MainLayout dirender per halaman sehingga widget ini
+// remount tiap navigasi situs (terukur di browser: node kartu berganti
+// dan data terambil lagi). Cache ini mengingat data terakhir sesi ini
+// agar remount langsung menampilkan nilai akhir di tempat, tanpa
+// animasi ulang dari nol dan tanpa skeleton.
+let cachedUsage: RouterUsage | null = null;
+
 export function RouterUsageWidget() {
   const t = useTranslations("widgets");
   const localeTag = useLocale() === "id" ? "id-ID" : "en-US";
-  const [usage, setUsage] = useState<RouterUsage | null>(null);
-  const [done, setDone] = useState(false);
+  const [usage, setUsage] = useState<RouterUsage | null>(() => cachedUsage);
+  const [done, setDone] = useState(() => cachedUsage !== null);
+  // Bila cache sesi ada, pemuatan ini bukan yang pertama: tampilkan
+  // nilai akhir langsung (animasi hanya pada pemuatan pertama situs).
+  // Ref menangkap status saat mount pertama instance ini saja.
+  const holdFinal = useRef(cachedUsage !== null).current;
 
   useEffect(() => {
     fetchJson<RouterUsage>("/api/router-usage")
-      .then(setUsage)
-      .catch(() => setUsage(null))
+      .then((u) => {
+        if (u?.configured) cachedUsage = u;
+        setUsage(u);
+      })
+      .catch(() => {})
       .finally(() => setDone(true));
   }, []);
 
-  // Hook animasi wajib sebelum early return mana pun. runKey pathname membuat
-  // angka menghitung ulang tiap pindah rute walau data yang sama di state.
-  const pathname = usePathname();
-  const animActive = done && !!usage?.configured;
+  // Hook animasi wajib sebelum early return mana pun. animateOnce membuat
+  // animasi hanya berjalan pada pemuatan pertama; navigasi atau perubahan
+  // data sesudahnya langsung menampilkan nilai akhir tanpa replay.
+  const animActive = done && !!usage?.configured && !holdFinal;
   const promptShareTarget =
     usage && usage.totalTokens > 0
       ? (usage.promptTokens / usage.totalTokens) * 100
       : 0;
-  const animTotal = useCountUp(usage?.totalTokens ?? 0, 1200, animActive, 0, pathname);
-  const animCost = useCountUp(usage?.cost ?? 0, 1200, animActive, 2, pathname);
-  const animRequests = useCountUp(usage?.requests ?? 0, 1200, animActive, 0, pathname);
-  const animPrompt = useCountUp(usage?.promptTokens ?? 0, 1200, animActive, 0, pathname);
-  const animShare = useCountUp(promptShareTarget, 1200, animActive, 0, pathname);
-  const shareShown = Math.round(Math.min(100, Math.max(0, animShare)));
+  const animTotal = useCountUp(usage?.totalTokens ?? 0, 1200, animActive, 0, undefined, true);
+  const animCost = useCountUp(usage?.cost ?? 0, 1200, animActive, 2, undefined, true);
+  const animRequests = useCountUp(usage?.requests ?? 0, 1200, animActive, 0, undefined, true);
+  const animPrompt = useCountUp(usage?.promptTokens ?? 0, 1200, animActive, 0, undefined, true);
+  const animShare = useCountUp(promptShareTarget, 1200, animActive, 0, undefined, true);
+  // Remount dari cache sesi: nilai akhir langsung, tanpa animasi.
+  const shownTotal = holdFinal ? (usage?.totalTokens ?? 0) : animTotal;
+  const shownCost = holdFinal ? (usage?.cost ?? 0) : animCost;
+  const shownRequests = holdFinal ? (usage?.requests ?? 0) : animRequests;
+  const shownPrompt = holdFinal ? (usage?.promptTokens ?? 0) : animPrompt;
+  const shownShareRaw = holdFinal ? promptShareTarget : animShare;
+  const shareShown = Math.round(Math.min(100, Math.max(0, shownShareRaw)));
 
   // Loading: skeleton setinggi kartu final (sidebar tidak melompat).
   // Null hanya bila fetch selesai dan memang tidak terkonfigurasi.
@@ -70,7 +89,7 @@ export function RouterUsageWidget() {
   }
   if (!usage || !usage.configured) return null;
 
-  const cost = animCost.toLocaleString(localeTag, {
+  const cost = shownCost.toLocaleString(localeTag, {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 2,
@@ -97,7 +116,7 @@ export function RouterUsageWidget() {
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {formatTokens(animTotal, localeTag)}
+            {formatTokens(shownTotal, localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsageTokens")}</span>
         </div>
@@ -107,13 +126,13 @@ export function RouterUsageWidget() {
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {animRequests.toLocaleString(localeTag)}
+            {shownRequests.toLocaleString(localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsageRequests")}</span>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {formatTokens(animPrompt, localeTag)}
+            {formatTokens(shownPrompt, localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsagePrompt")}</span>
         </div>
@@ -130,7 +149,7 @@ export function RouterUsageWidget() {
         >
           <div
             className="h-full rounded-full bg-primary"
-            style={{ width: `${Math.min(100, Math.max(0, animShare))}%` }}
+            style={{ width: `${Math.min(100, Math.max(0, shownShareRaw))}%` }}
           />
         </div>
         <p className="text-[10px] text-muted-foreground">
