@@ -159,6 +159,7 @@
     "notPlaying": "Tidak ada yang diputar",
     "progress": "progres",
     "weatherTitle": "Cuaca",
+    "humidity": "Kelembaban",
     "feelsLike": "Terasa {temp}°C",
     "nowReadingTitle": "Sedang Dibaca",
     "duolingoTitle": "Progres Duolingo",
@@ -184,7 +185,8 @@
     "startedCount": "{count} dimulai",
     "uncorrectedSpeed": "Tanpa koreksi",
     "typingStability": "Stabilitas mengetik",
-    "routerUsageDays": "{days} hari"
+    "routerUsageDays": "{days} hari",
+    "routerUsagePromptShare": "{percent}% token prompt"
   },
   "shortcuts": {
     "title": "Shortcut Keyboard",

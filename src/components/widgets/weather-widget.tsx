@@ -1,7 +1,9 @@
 "use client";
 
 import { fetchJson } from "@/lib/fetch-json";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useCountUp } from "@/hooks/use-count-up";
 import { useTranslations } from "@/lib/i18n-client";
 import { Cloud, Droplets, MapPin, Thermometer } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,6 +26,19 @@ export function WeatherWidget() {
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
+
+  // Animasi ulang tiap pindah rute (sidebar persisten) dan saat data tiba.
+  // Decimals suhu mengikuti digit desimal target akhir agar teks diam
+  // sama persis dengan reprentasi temp_c sebelumnya.
+  const pathname = usePathname();
+  const tempTarget = weather?.temp_c ?? 0;
+  const tempStr = String(tempTarget);
+  const tempDot = tempStr.indexOf(".");
+  const tempDecimals = tempDot >= 0 ? tempStr.length - tempDot - 1 : 0;
+  const animTemp = useCountUp(tempTarget, 1200, !!weather, tempDecimals, pathname);
+  const animHumidity = useCountUp(weather?.humidity ?? 0, 1200, !!weather, 0, pathname);
+  const humidityShown = Math.round(animHumidity);
+  const humidityBar = Math.min(100, Math.max(0, animHumidity));
 
   return (
     <div className="rounded-xl border border-border bg-card p-4 flex flex-col gap-3">
@@ -48,8 +63,21 @@ export function WeatherWidget() {
         </div>
       ) : weather ? (
         <div className="flex flex-col gap-1">
-          <p className="text-3xl font-bold text-foreground">{weather.temp_c}°C</p>
+          <p className="text-3xl font-bold text-foreground">{animTemp}°C</p>
           <p className="text-xs text-muted-foreground">{weather.desc}</p>
+          <div
+            className="h-1 rounded-full bg-muted overflow-hidden"
+            role="progressbar"
+            aria-label={t("humidity")}
+            aria-valuenow={humidityShown}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${humidityBar}%` }}
+            />
+          </div>
           <div className="flex items-center gap-4 mt-1 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <Thermometer className="h-3 w-3" />
@@ -57,7 +85,7 @@ export function WeatherWidget() {
             </span>
             <span className="flex items-center gap-1">
               <Droplets className="h-3 w-3" />
-              {weather.humidity}%
+              {humidityShown}%
             </span>
           </div>
         </div>

@@ -159,6 +159,7 @@
     "notPlaying": "Not playing",
     "progress": "progress",
     "weatherTitle": "Weather",
+    "humidity": "Humidity",
     "feelsLike": "Feels {temp}°C",
     "nowReadingTitle": "Now Reading",
     "duolingoTitle": "Duolingo Progress",
@@ -184,7 +185,8 @@
     "startedCount": "{count} started",
     "uncorrectedSpeed": "Uncorrected speed",
     "typingStability": "Typing stability",
-    "routerUsageDays": "{days}d"
+    "routerUsageDays": "{days}d",
+    "routerUsagePromptShare": "{percent}% prompt tokens"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "@/lib/i18n-client";
+import { useCountUp } from "@/hooks/use-count-up";
 import { RefreshCcw } from "lucide-react";
 import type { RouterUsage } from "@/app/api/router-usage/route";
 import { fetchJson } from "@/lib/fetch-json";
@@ -32,6 +34,21 @@ export function RouterUsageWidget() {
       .finally(() => setDone(true));
   }, []);
 
+  // Hook animasi wajib sebelum early return mana pun. runKey pathname membuat
+  // angka menghitung ulang tiap pindah rute walau data yang sama di state.
+  const pathname = usePathname();
+  const animActive = done && !!usage?.configured;
+  const promptShareTarget =
+    usage && usage.totalTokens > 0
+      ? (usage.promptTokens / usage.totalTokens) * 100
+      : 0;
+  const animTotal = useCountUp(usage?.totalTokens ?? 0, 1200, animActive, 0, pathname);
+  const animCost = useCountUp(usage?.cost ?? 0, 1200, animActive, 2, pathname);
+  const animRequests = useCountUp(usage?.requests ?? 0, 1200, animActive, 0, pathname);
+  const animPrompt = useCountUp(usage?.promptTokens ?? 0, 1200, animActive, 0, pathname);
+  const animShare = useCountUp(promptShareTarget, 1200, animActive, 0, pathname);
+  const shareShown = Math.round(Math.min(100, Math.max(0, animShare)));
+
   // Loading: skeleton setinggi kartu final (sidebar tidak melompat).
   // Null hanya bila fetch selesai dan memang tidak terkonfigurasi.
   if (!done) {
@@ -53,7 +70,7 @@ export function RouterUsageWidget() {
   }
   if (!usage || !usage.configured) return null;
 
-  const cost = usage.cost.toLocaleString(localeTag, {
+  const cost = animCost.toLocaleString(localeTag, {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 2,
@@ -80,7 +97,7 @@ export function RouterUsageWidget() {
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {formatTokens(usage.totalTokens, localeTag)}
+            {formatTokens(animTotal, localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsageTokens")}</span>
         </div>
@@ -90,16 +107,35 @@ export function RouterUsageWidget() {
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {usage.requests.toLocaleString(localeTag)}
+            {animRequests.toLocaleString(localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsageRequests")}</span>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-muted/60 px-2.5 py-2">
           <span className="text-base font-bold tabular-nums text-foreground">
-            {formatTokens(usage.promptTokens, localeTag)}
+            {formatTokens(animPrompt, localeTag)}
           </span>
           <span className="text-[10px] text-muted-foreground">{t("routerUsagePrompt")}</span>
         </div>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <div
+          className="h-1 rounded-full bg-muted overflow-hidden"
+          role="progressbar"
+          aria-label={t("routerUsagePromptShare", { percent: shareShown })}
+          aria-valuenow={shareShown}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="h-full rounded-full bg-primary"
+            style={{ width: `${Math.min(100, Math.max(0, animShare))}%` }}
+          />
+        </div>
+        <p className="text-[10px] text-muted-foreground">
+          {t("routerUsagePromptShare", { percent: shareShown })}
+        </p>
       </div>
 
       {usage.updatedAt && (
