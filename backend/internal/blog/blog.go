@@ -13,6 +13,8 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 )
 
 // PostMeta adalah metadata satu artikel — bentuk JSON-nya sama persis
@@ -34,6 +36,41 @@ type PostMeta struct {
 // Store membaca artikel dari satu folder.
 type Store struct {
 	Dir string // mis. "content/blog"
+
+	// cache menyimpan hasil parse per path file. mu hanya melindungi
+	// map; entri di dalamnya tidak pernah termutasi setelah terbit
+	// karena semua nilai yang keluar adalah hasil clone.
+	// Keduanya sengaja boleh nol (zero value tetap bisa dipakai):
+	// map diinisialisasi malas di bawah mu saat entri pertama masuk.
+	mu    sync.Mutex
+	cache map[string]cachedPost
+}
+
+// cachedPost adalah satu entri cache hasil parse satu file.
+// modTime+size dari stat dipakai untuk memvalidasi entri pada
+// setiap panggilan, supaya perubahan file selalu terbaca segar.
+type cachedPost struct {
+	modTime time.Time
+	size    int64
+	meta    PostMeta
+}
+
+// clonePostMeta menyalin nilai meta beserta slice Tags dan
+// AvailableLocales-nya, agar pemanggil — termasuk GetLocale yang
+// mengisi AvailableLocales — tidak bisa memutasi entri cache
+// lewat slice yang sama.
+func clonePostMeta(m PostMeta) PostMeta {
+	if m.Tags != nil {
+		tags := make([]string, len(m.Tags))
+		copy(tags, m.Tags)
+		m.Tags = tags
+	}
+	if m.AvailableLocales != nil {
+		locales := make([]string, len(m.AvailableLocales))
+		copy(locales, m.AvailableLocales)
+		m.AvailableLocales = locales
+	}
+	return m
 }
 
 // NewStore membuat store untuk folder content/blog.
@@ -75,6 +112,26 @@ func (s *Store) getAt(dir, slug, locale string) (*PostMeta, bool) {
 	if !ok {
 		return nil, false
 	}
+	// Stat segar di setiap panggilan (padanan statSync di lib/blog.ts):
+	// kegagalan stat sama dengan kegagalan ReadFile dulu — tidak ada,
+	// tidak mengisi cache. Cache hanya dipakai bila size dan ModTime
+	// entri sama persis dengan stat sekarang.
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, false
+	}
+	s.mu.Lock()
+	if ent, hit := s.cache[path]; hit && ent.size == info.Size() && ent.modTime.Equal(info.ModTime()) {
+		meta := clonePostMeta(ent.meta)
+		s.mu.Unlock()
+		return &meta, true
+	}
+	s.mu.Unlock()
+
+	// Kunci sengaja dilepas selama baca+parse: dua goroutine bisa sama-
+	// sama parse file yang sama, tapi entri yang tersimpan divalidasi
+	// stat lagi di panggilan berikutnya sehingga hasil dobel tidak
+	// pernah basi.
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, false
@@ -83,7 +140,18 @@ func (s *Store) getAt(dir, slug, locale string) (*PostMeta, bool) {
 	if !found {
 		return nil, false
 	}
-	return meta, true
+	s.mu.Lock()
+	if s.cache == nil {
+		s.cache = make(map[string]cachedPost)
+	}
+	s.cache[path] = cachedPost{
+		modTime: info.ModTime(),
+		size:    info.Size(),
+		meta:    clonePostMeta(*meta),
+	}
+	s.mu.Unlock()
+	cloned := clonePostMeta(*meta)
+	return &cloned, true
 }
 
 // GetLocale memilih varian seperti pickVariant di lib/blog.ts: EN
