@@ -95,20 +95,16 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
     return projects.find((p) => p.slug === slug) ?? null;
   }
 
+  // Slug diturunkan dari getProjects() yang sudah ter-cache 900 detik.
+  // Query Supabase per slug dibayar ulang tiap render padahal daftar
+  // yang sama sudah ter-cache, dan host yang unreachable gagal lambat.
   try {
-    const { createClient } = await import("./supabase/server");
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .eq("slug", slug)
-      .single();
+    const projects = await getProjects();
+    const project = projects.find((p) => p.slug === slug);
+    if (project) return project;
 
-    if (error) {
-      const projects = await getGithubProjectsCached();
-      return projects.find((p) => p.slug === slug) ?? null;
-    }
-    return data;
+    const githubProjects = await getGithubProjectsCached();
+    return githubProjects.find((p) => p.slug === slug) ?? null;
   } catch {
     const projects = await getGithubProjectsCached();
     return projects.find((p) => p.slug === slug) ?? null;
