@@ -29,18 +29,43 @@ export interface Post extends PostMeta {
   content: string;
 }
 
+// Cache hasil parse per path absolut: build dan request API berulang
+// memanggil getAllPosts/getPostBySlug untuk file yang sama, jadi parse
+// ulang gray-matter + hitung kata dibuang. Validasi mtimeMs + size dari
+// statSync menjaga kesegaran tanpa membaca isi file saat tidak berubah.
+const postCache = new Map<
+  string,
+  { mtimeMs: number; size: number; post: Post }
+>();
+
+// Salinan dangkal + tags baru agar pemanggil tidak bisa memutasi entri cache.
+function clonePost(post: Post): Post {
+  return { ...post, tags: [...post.tags] };
+}
+
 function parsePostAt(dir: string, slug: string, locale: PostLocale): Post | null {
   if (!/^[a-z0-9-]+$/i.test(slug)) return null;
   const filePath = path.join(dir, `${slug}.mdx`);
   if (!filePath.startsWith(CONTENT_DIR + path.sep)) return null;
-  if (!fs.existsSync(filePath)) return null;
+
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(filePath);
+  } catch {
+    return null;
+  }
+
+  const cached = postCache.get(filePath);
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return clonePost(cached.post);
+  }
 
   const raw = fs.readFileSync(filePath, "utf-8");
   const { data, content } = matter(raw);
 
   const wordCount = content.trim().split(/\s+/).length;
 
-  return {
+  const post: Post = {
     slug,
     title: String(data.title ?? ""),
     description: String(data.description ?? ""),
@@ -51,6 +76,8 @@ function parsePostAt(dir: string, slug: string, locale: PostLocale): Post | null
     locale,
     content,
   };
+  postCache.set(filePath, { mtimeMs: stat.mtimeMs, size: stat.size, post });
+  return clonePost(post);
 }
 
 // Logika murni pemilihan varian — diekspor agar bisa diuji unit
