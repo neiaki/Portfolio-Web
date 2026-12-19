@@ -1,4 +1,4 @@
-import type { Project, Certificate } from "@/types/database";
+import type { Project, Certificate, Database } from "@/types/database";
 import { CERTIFICATES } from "@/data/certificates";
 import { getGithubProjectsCached } from "@/lib/github";
 
@@ -64,8 +64,13 @@ async function fetchProjects(): Promise<Project[]> {
   if (!isSupabaseConfigured) return getGithubProjectsCached();
 
   try {
-    const { createClient } = await import("./supabase/server");
-    const supabase = await createClient();
+    // Bacaan publik anon tidak butuh cookie sesi; klien ber-cookie memaksa route dinamis.
+    const { createClient } = await import("@supabase/supabase-js");
+    const supabase = createClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
     const { data, error } = await supabase
       .from("projects")
       .select("*")
@@ -118,8 +123,13 @@ async function fetchCertificates(): Promise<Certificate[]> {
   if (!isSupabaseConfigured) return CERTIFICATES;
 
   try {
-    const { createClient } = await import("./supabase/server");
-    const supabase = await createClient();
+    // Bacaan publik anon tidak butuh cookie sesi; klien ber-cookie memaksa route dinamis.
+    const { createClient } = await import("@supabase/supabase-js");
+    const supabase = createClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
     const { data, error } = await supabase
       .from("certificates")
       .select("*")
