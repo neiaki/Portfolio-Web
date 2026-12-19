@@ -28,7 +28,36 @@ async function fetchFromGoBackend<T>(path: string): Promise<T | null> {
   }
 }
 
-export async function getProjects(): Promise<Project[]> {
+// Cache proses per daftar dengan TTL 900 detik — sama dengan jalur Go
+// (publicCacheHeaders 900) dan fallback GitHub (withCache 900s), supaya
+// paritasnya tidak berubah. Tanpa cache ini, query Supabase yang gagal
+// lambat (sekitar 7 detik per render) dibayar ulang pada setiap request
+// dalam satu proses, padahal hasil akhirnya sama.
+// Promise yang reject langsung dikeluarkan dari cache: kegagalan tidak
+// boleh disimpan, panggilan berikutnya harus mencoba lagi.
+// Setiap panggilan menerima salinan dangkal agar mutasi array oleh
+// pemanggil tidak meracuni cache; elemennya tetap dianggap read-only.
+const LIST_CACHE_TTL_MS = 900_000;
+
+function createListCache<T>(load: () => Promise<T[]>): () => Promise<T[]> {
+  let entry: { promise: Promise<T[]>; startedAt: number } | null = null;
+
+  return async () => {
+    const now = Date.now();
+    if (!entry || now - entry.startedAt >= LIST_CACHE_TTL_MS) {
+      const current = { promise: load(), startedAt: now };
+      entry = current;
+      current.promise.catch(() => {
+        if (entry === current) entry = null;
+      });
+    }
+
+    const data = await entry.promise;
+    return [...data];
+  };
+}
+
+async function fetchProjects(): Promise<Project[]> {
   const fromGo = await fetchFromGoBackend<Project[]>("/api/projects");
   if (fromGo) return fromGo;
 
@@ -48,6 +77,8 @@ export async function getProjects(): Promise<Project[]> {
     return getGithubProjectsCached();
   }
 }
+
+export const getProjects = createListCache(fetchProjects);
 
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
   if (backendApiUrl) {
@@ -84,7 +115,7 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
   }
 }
 
-export async function getCertificates(): Promise<Certificate[]> {
+async function fetchCertificates(): Promise<Certificate[]> {
   const fromGo = await fetchFromGoBackend<Certificate[]>("/api/certificates");
   if (fromGo) return fromGo;
 
@@ -104,3 +135,5 @@ export async function getCertificates(): Promise<Certificate[]> {
     return CERTIFICATES;
   }
 }
+
+export const getCertificates = createListCache(fetchCertificates);
