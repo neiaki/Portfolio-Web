@@ -222,6 +222,24 @@ def normalize_row(cloud_base, table, row):
     return out
 
 
+def contained_dest(files_root, bucket, key):
+    """Path tujuan unduhan yang wajib berada di dalam root bucket.
+
+    Kunci objek berasal dari URL penyimpanan pada baris cloud dan sudah
+    di-unquote oleh cloud_file_ref, jadi segmen ".." hasil dekode tidak
+    boleh luput ke luar FILES_ROOT. Gagal tertutup: lempar ValueError
+    sebelum fetch apa pun dilakukan.
+    """
+    root = Path(files_root).resolve()
+    bucket_root = (root / bucket).resolve()
+    if bucket_root.parent != root:
+        raise ValueError(f"bucket di luar files root: {bucket!r}")
+    dest = (bucket_root / key).resolve()
+    if dest != bucket_root and bucket_root not in dest.parents:
+        raise ValueError(f"kunci penyimpanan keluar dari root bucket: {key!r}")
+    return dest
+
+
 def download_referenced_files(cloud, cloud_base, files_root, table, raw_row):
     """Unduh objek cloud yang dirujuk row mentah sebelum row diterapkan."""
     downloaded = 0
@@ -233,7 +251,7 @@ def download_referenced_files(cloud, cloud_base, files_root, table, raw_row):
             if not ref:
                 continue
             bucket, key = ref
-            dest = files_root / bucket / key
+            dest = contained_dest(files_root, bucket, key)
             if dest.is_file() and dest.stat().st_size > 0:
                 continue
             quoted = "/".join(

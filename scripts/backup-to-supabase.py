@@ -81,12 +81,24 @@ class Cloud:
             detail = e.read()[:300].decode("utf-8", "replace")
             raise RuntimeError(f"{method} {path} HTTP {e.code}: {detail}") from e
 
-    def list_buckets(self):
+    def buckets_info(self):
         _, raw = self.request("GET", "/storage/v1/bucket")
-        return [b.get("id") for b in json.loads(raw)]
+        return {b.get("id"): b.get("public") for b in json.loads(raw)}
+
+    def _require_private(self, info):
+        # Bucket backup berisi dump database; visibilitas publik apa pun
+        # (atau tidak terverifikasi) harus menggagalkan backup, bukan
+        # sekadar dicatat. Hanya False eksplisit yang diterima.
+        if info.get(BUCKET) is not False:
+            raise RuntimeError(
+                f"bucket {BUCKET} tidak terverifikasi privat "
+                f"(public={info.get(BUCKET)!r}); backup ditolak"
+            )
 
     def ensure_bucket(self):
-        if BUCKET in self.list_buckets():
+        info = self.buckets_info()
+        if BUCKET in info:
+            self._require_private(info)
             return "exists"
         try:
             self.request(
@@ -95,6 +107,7 @@ class Cloud:
             return "created"
         except RuntimeError as e:
             if "already exists" in str(e) or "409" in str(e):
+                self._require_private(self.buckets_info())
                 return "exists"
             raise
 
