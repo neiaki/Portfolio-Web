@@ -196,7 +196,7 @@ services:
         condition: service_started
     healthcheck:
       # Aset statis murah — jangan pukul halaman termahal (/) tiap 30 dtk.
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/favicon.ico"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/favicon.ico"]
       interval: 30s
       timeout: 10s
       retries: 5

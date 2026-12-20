@@ -208,8 +208,13 @@ export function proxy(request: NextRequest) {
   // /robots.txt, /sitemap.xml, /manifest.webmanifest, dan probe 404
   // berekstensi itu) tetap dilindungi CSP, tapi TIDAK melewati intl
   // middleware: route-route itu tinggal di luar [locale] dan rewrite
-  // locale hanya akan membuatnya 404.
-  if (/\.(?:xml|txt|json|webmanifest|map)$/.test(request.nextUrl.pathname)) {
+  // locale hanya akan membuatnya 404. Prefix /files/ diperlakukan sama:
+  // berkas itu disajikan backend lewat rewrite beforeFiles, dan intl
+  // yang menambahkan prefix locale akan membuatnya gagal cocok.
+  if (
+    request.nextUrl.pathname.startsWith("/files/") ||
+    /\.(?:xml|txt|json|webmanifest|map)$/.test(request.nextUrl.pathname)
+  ) {
     const response = NextResponse.next();
     // File data tidak butuh nonce/hash script — CSP statis polos cukup.
     response.headers.set("Content-Security-Policy", buildCSP(undefined, []));
