@@ -48,6 +48,9 @@ const backendPaths = [
   "/api/market/commodities",
   "/api/market/crypto",
   "/api/market/etf",
+  // Berkas statis (sertifikat/gambar) dari backend Go: /files/certificates/*
+  // dan /files/projects/* — pola destination yang sama dengan /api di bawah.
+  "/files/:path*",
 ];
 
 const nextConfig: NextConfig = {

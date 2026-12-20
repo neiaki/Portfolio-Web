@@ -23,6 +23,11 @@ type Config struct {
 	// Default "content" relatif terhadap working directory proses.
 	ContentDir string
 
+	// FilesDir adalah folder berkas statis yang disajikan di /files/*
+	// (subfolder certificates/ dan projects/). Env FILES_DIR, default
+	// "files" relatif terhadap working directory proses.
+	FilesDir string
+
 	// Supabase: URL/key anon dipakai untuk baca publik (PostgREST),
 	// service role hanya untuk RPC increment view + tabel api_cache.
 	SupabaseURL            string
@@ -95,6 +100,7 @@ func Load() Config {
 	return Config{
 		Port:       envFirst("API_PORT", "PORT"),
 		ContentDir: detectContentDir(),
+		FilesDir:   envDefault("FILES_DIR", "files"),
 
 		SupabaseURL:            strings.TrimRight(envFirst("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"), "/"),
 		SupabaseAnonKey:        envFirst("SUPABASE_ANON_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY"),

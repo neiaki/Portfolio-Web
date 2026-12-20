@@ -104,6 +104,10 @@ func New(cfg config.Config, supa *supabase.Client, c *cache.Cache, l *ratelimit.
 func (s *Server) Mux() http.Handler {
 	mux := http.NewServeMux()
 
+	// Berkas statis publik dari FILES_DIR (/files/certificates/<kunci>,
+	// /files/projects/<kunci>) — pengganti bucket Supabase Storage.
+	mux.HandleFunc("GET /files/{path...}", s.files)
+
 	// Liveness probe untuk Docker/Coolify healthcheck.
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
@@ -195,7 +199,9 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		var outWriter http.ResponseWriter = rec
 		var gzw *gzipResponseWriter
-		if r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		// /files/ dilewati: berkas (PDF/gambar) umumnya sudah terkompresi,
+		// dan gzip akan merusak semantik respons Range penampil PDF.
+		if r.Method == http.MethodGet && !strings.HasPrefix(r.URL.Path, "/files/") && strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
 			gz := gzip.NewWriter(rec)
 			gzw = &gzipResponseWriter{ResponseWriter: rec, gz: gz}
 			outWriter = gzw
