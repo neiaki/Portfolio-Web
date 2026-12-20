@@ -3,17 +3,123 @@
 # Semua secret diisi di UI Coolify (Environment > Secrets) — JANGAN hardcode di sini.
 #
 # Arsitektur:
-#   Browser ──► web (Next.js :3000) ──rewrite /api/*──► api (Go :8080)
-#                    │  server component juga fetch   │
-#                    │  http://api:8080 langsung      ├─ Supabase (PostgREST)
-#                    │  (lib/data.ts)                 └─ API eksternal (Spotify,
-#   /api/og tetap di Next.js (render gambar edge)          Yahoo, CoinGecko, ...)
+#   Browser ──► web (Next.js :3000) ──rewrite /api/*, /files/*──► api (Go :8080)
+#                    │  server component juga fetch             │ server-side
+#                    │  http://api:8080 langsung (lib/data.ts)  ▼
+#                    └────────────────────► postgrest-proxy (strip /rest/v1)
+#                                              ──► postgrest ──► db (PostgreSQL)
+#   /api/og tetap di Next.js (render gambar edge)
 #
-# Rollback darurat: set BACKEND_API_URL="" di UI Coolify (interpolasi
+# Rollback darurat backend: set BACKEND_API_URL="" di UI Coolify (interpolasi
 # ${BACKEND_API_URL-http://api:8080} mempertahankan string kosong), lalu
 # REBUILD + redeploy service web — rewrite dibake saat build, restart saja
 # tidak cukup. Route TypeScript lama di src/app/api/** yang akan melayani.
+#
+# Rollback database ke Supabase cloud: isi NEXT_PUBLIC_SUPABASE_URL,
+# NEXT_PUBLIC_SUPABASE_ANON_KEY, dan SUPABASE_SERVICE_ROLE_KEY kembali ke
+# nilai cloud, lalu REBUILD web (NEXT_PUBLIC_* dibake saat build) + restart
+# api. Nilai cloud hanya untuk pengembangan lokal dan rollback ini; pada
+# aplikasi VPS ini biarkan NEXT_PUBLIC_SUPABASE_URL kosong agar default
+# internal (postgrest-proxy) yang dipakai, dan dua variabel key diisi JWT
+# internal bertanda tangan POSTGREST_JWT_SECRET (bukan key cloud).
 services:
+  # PostgreSQL internal: TANPA ports publik, hanya jaringan Docker.
+  # Kredensial wajib dari env Coolify/VPS — jangan hardcode di file ini.
+  db:
+    image: postgres:17.12-alpine3.24
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-portfolio}"
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?wajib diisi di Coolify/env VPS}"
+      POSTGRES_AUTHENTICATOR_PASSWORD: "${POSTGRES_AUTHENTICATOR_PASSWORD:?wajib diisi di Coolify/env VPS}"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      # Init sekali saat volume kosong, urut nama file:
+      # 01_roles.sql, 02_schema.sql, 03_grants.sql (lainnya diabaikan).
+      - ./db:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-portfolio}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          # Cap saja, bukan reservasi: DB portfolio jauh di bawah angka
+          # ini, tetapi Postgres tidak bisa menghabiskan RAM VPS sendiri.
+          memory: 384M
+
+  # PostgREST: melayani tabel di root (/projects). Prefix /rest/v1 yang
+  # dipakai kode di-strip oleh postgrest-proxy di bawah.
+  postgrest:
+    image: postgrest/postgrest:v14.18
+    expose:
+      - "3000"
+    environment:
+      PGRST_DB_URI: "postgres://authenticator:${POSTGRES_AUTHENTICATOR_PASSWORD:?wajib diisi}@db:5432/${POSTGRES_DB:-portfolio}"
+      PGRST_DB_SCHEMAS: "public"
+      PGRST_DB_ANON_ROLE: "anon"
+      PGRST_JWT_SECRET: "${POSTGREST_JWT_SECRET:?wajib diisi di Coolify/env VPS (min 32 karakter)}"
+      PGRST_ADMIN_SERVER_PORT: "3001"
+    volumes:
+      # Hanya untuk proses `postgrest --ready` pada healthcheck.
+      - ./db/postgrest-ready.conf:/ready.conf:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready", "/ready.conf"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+  # Strip prefix /rest/v1 -> / untuk PostgREST (pola nginx resmi PostgREST).
+  # Satu-satunya jalan masuk ke postgrest dari web/api.
+  postgrest-proxy:
+    image: nginx:1.29.4-alpine
+    expose:
+      - "3000"
+    volumes:
+      - ./db/postgrest-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      postgrest:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 32M
   web:
     build:
       context: .
@@ -24,7 +130,7 @@ services:
         BACKEND_API_URL: "${BACKEND_API_URL-http://api:8080}"
         VCS_REVISION: "${VCS_REVISION:-}"
         NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL}"
-        NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
+        NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:-http://postgrest-proxy:3000}"
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
         NEXT_PUBLIC_ETH_ADDRESS: "${NEXT_PUBLIC_ETH_ADDRESS}"
         NEXT_PUBLIC_KOFI_USERNAME: "${NEXT_PUBLIC_KOFI_USERNAME}"
@@ -34,9 +140,11 @@ services:
     expose:
       - "3000"
     environment:
-      # --- Supabase (cloud) ---
-      # Kode membaca NEXT_PUBLIC_SUPABASE_ANON_KEY (== publishable key di Supabase baru).
-      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL}"
+      # --- Database internal PostgREST (default) / Supabase cloud (rollback) ---
+      # Kode Supabase menunjuk URL ini; kosong di Coolify = internal proxy.
+      # NEXT_PUBLIC_SUPABASE_ANON_KEY di VPS diisi JWT role anon bertanda
+      # tangan POSTGREST_JWT_SECRET, bukan publishable key cloud.
+      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:-http://postgrest-proxy:3000}"
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
       # Opsional di web (jalur fallback TS): untuk tulis api_cache. Service `api`
       # adalah pemakai utamanya. Server-only — jangan commit nilainya.
@@ -75,8 +183,16 @@ services:
     # service_started (bukan healthy): bila api mati — skenario rollback
     # utama — web tetap harus bisa start; API yang mati dilaporkan
     # jujur oleh halaman (fallback), bukan memblokir seluruh situs.
+    # Berlaku juga untuk db/postgrest/proxy: web hanya menunggu started,
+    # bukan healthy. Gerbang sehat penuh ada pada service api.
     depends_on:
       api:
+        condition: service_started
+      db:
+        condition: service_started
+      postgrest:
+        condition: service_started
+      postgrest-proxy:
         condition: service_started
     healthcheck:
       # Aset statis murah — jangan pukul halaman termahal (/) tiap 30 dtk.
@@ -109,10 +225,14 @@ services:
     environment:
       API_PORT: "8080"
       CONTENT_DIR: "/app/content"
-      # --- Supabase (cloud) ---
-      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:?wajib diisi}"
+      # --- Database internal PostgREST (default) / Supabase cloud (rollback) ---
+      # Kosong di Coolify = internal proxy. Key di VPS = JWT internal
+      # (anon/service_role) bertanda tangan POSTGREST_JWT_SECRET.
+      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:-http://postgrest-proxy:3000}"
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY:?wajib diisi}"
       SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
+      # Berkas statis /files/* dari volume VPS (bucket certificates/projects).
+      FILES_DIR: "/app/files"
       # Peer proxy (container web) dalam CIDR ini saja yang XFF-nya dihormati.
       TRUSTED_PROXY_CIDRS: "${TRUSTED_PROXY_CIDRS-172.16.0.0/12}"
       # --- External API (isi di Coolify Secrets) ---
@@ -131,6 +251,17 @@ services:
       OPENROUTER_MANAGEMENT_KEY: "${OPENROUTER_MANAGEMENT_KEY}"
       MEDIUM_USERNAME: "${MEDIUM_USERNAME:-nateeki}"
       DEVTO_USERNAME: "${DEVTO_USERNAME:-nateeki}"
+    volumes:
+      - files_data:/app/files
+    # api adalah pembaca/penulis database utama, jadi ia menuntut
+    # rantai database sehat (web sengaja hanya service_started).
+    depends_on:
+      db:
+        condition: service_healthy
+      postgrest:
+        condition: service_healthy
+      postgrest-proxy:
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${API_PORT:-$${PORT:-8080}}/healthz || exit 1"]
@@ -147,3 +278,10 @@ services:
       resources:
         limits:
           memory: 256M
+
+volumes:
+  # Data PostgreSQL internal (service db). Kosong = dibuat compose/Coolify.
+  db_data:
+  # Berkas bucket certificates/ dan projects/ untuk /files/* (service api).
+  # Salinan asli tetap ada di Supabase Storage pada fase migrasi ini.
+  files_data:
