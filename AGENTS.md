@@ -25,6 +25,7 @@ BASE_URL=http://localhost:8080 bash backend/scripts/smoke.sh   # smoke live back
 ```
 
 - Belum ada script lint.
+- Push yang mengubah `.github/workflows/*` ditolak token OAuth `gh` tanpa scope `workflow` (`repo` saja tidak cukup) — push via SSH sekali jalan: `git push git@github.com:neiaki/Portfolio-Web.git master:master`, atau perbaiki sekali dengan `gh auth refresh -s workflow`.
 - Urutan bukti sebelum selesai: `typecheck` → `test` → `go vet`/`go test -race` → `build` (build ikut memverifikasi CSP hash + prerender).
 - CI (`.github/workflows/ci.yml`, trigger push `master` + PR): job `verify` (typecheck, test coverage, build, cek duplikat bundle, smoke Docker web/api), job `backend` (`go vet`, `go test -race`, build image api + validasi compose + smoke), job `parity` (paritas Go vs TS).
 - **Validasi compose di env bersih wajib dummy untuk SEMUA var `${VAR:?…}`**: `POSTGRES_PASSWORD`, `POSTGRES_AUTHENTICATOR_PASSWORD`, `POSTGREST_JWT_SECRET` (≥32 karakter), `PGADMIN_DEFAULT_EMAIL`, `PGADMIN_DEFAULT_PASSWORD`, plus `NEXT_PUBLIC_SUPABASE_URL/ANON_KEY`, `FMP_API_KEY`, `WEB3FORMS_ACCESS_KEY` — tanpa itu `docker compose config` exit ≠ 0 (CI sudah menyediakannya; shell dev lokal tertolong `.env.local`).
