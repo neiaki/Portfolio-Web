@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# PR yang di-push ulang membatalkan run lama (hemat menit CI); push ke
+# master tidak pernah dibatalkan agar run di branch utama selalu utuh.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -29,7 +35,7 @@ jobs:
       - name: Build image backend & validasi compose
         run: |
           docker build --build-arg VCS_REVISION="${{ github.sha }}" -f backend/Dockerfile -t ekiportfolio-api:ci .
-          NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy FMP_API_KEY=dummy WEB3FORMS_ACCESS_KEY=dummy docker compose config -q
+          NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy FMP_API_KEY=dummy WEB3FORMS_ACCESS_KEY=dummy POSTGRES_PASSWORD=dummy POSTGRES_AUTHENTICATOR_PASSWORD=dummy POSTGREST_JWT_SECRET=01234567890123456789012345678901 PGADMIN_DEFAULT_EMAIL=dummy@example.com PGADMIN_DEFAULT_PASSWORD=dummy docker compose config -q
 
       - name: Smoke-run image backend (Docker)
         run: |

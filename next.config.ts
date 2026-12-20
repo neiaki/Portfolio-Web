@@ -100,6 +100,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // AVIF lebih kecil dari WebP untuk foto/thumbnail besar; tanpa ini
+    // optimizer hanya menghasilkan WebP (default Next).
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { hostname: "avatars.githubusercontent.com" },
       { hostname: "res.cloudinary.com" },

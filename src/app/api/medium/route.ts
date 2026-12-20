@@ -32,6 +32,7 @@ export async function GET() {
     const res = await fetch(`https://medium.com/feed/@${MEDIUM_USERNAME}`, {
       next: { revalidate },
       headers: { "User-Agent": "Mozilla/5.0 (compatible; RSS reader)" },
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) {
       return NextResponse.json(

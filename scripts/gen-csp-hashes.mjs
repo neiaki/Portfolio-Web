@@ -59,6 +59,14 @@ for (const [k, v] of Object.entries(routes).sort()) {
   out.routes[k] = [...new Set(v)].sort();
   total += out.routes[k].length;
 }
+// Nol file HTML berarti build tidak menghasilkan output yang bisa
+// di-hash — gagal keras di sini, jangan menulis file kosong yang
+// diam-diam memblokir semua script inline route statis (fail-closed
+// yang terlihat seperti situs rusak tanpa pesan yang jelas).
+if (files === 0 || Object.keys(routes).length === 0) {
+  console.error("[csp-hashes] tidak ada route locale ber-hash di .next/server/app — build gagal agar CSP tidak kosong");
+  process.exit(1);
+}
 writeFileSync(
   join(process.cwd(), "public/csp-hashes.json"),
   JSON.stringify(out, null, 2) + "\n",

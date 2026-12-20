@@ -35,6 +35,7 @@ function hashesForRoute(locale: "en" | "id", barePath: string): string[] {
 // tak dikenal/404 — memakai nonce per-request seperti sebelumnya.
 const STATIC_PREFIXES = [
   "/blog",
+  "/books",
   "/tools",
   "/contact",
   "/donate",
@@ -264,10 +265,14 @@ export function proxy(request: NextRequest) {
   // revalidasi (deploy baru langsung terlihat; 304 murah), s-maxage
   // besar menghemat di CDN/kache bersama.
   if (!nonce) {
-    response.headers.set(
-      "Cache-Control",
-      "public, max-age=0, s-maxage=31536000, stale-while-revalidate=604800",
-    );
+    // /books mutable (now-reading.json berubah di tempat, bukan
+    // halaman immutable per-slug seperti blog) — cache bersama jangan
+    // sepanjang halaman statis lain; 1 jam tetap memangkas render
+    // per-request tanpa menyajikan daftar basi seharian penuh.
+    const cacheControl = barePath.startsWith("/books")
+      ? "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"
+      : "public, max-age=0, s-maxage=31536000, stale-while-revalidate=604800";
+    response.headers.set("Cache-Control", cacheControl);
   }
 
   return response;

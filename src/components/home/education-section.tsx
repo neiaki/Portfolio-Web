@@ -1,7 +1,5 @@
-"use client";
-
 import Image from "next/image";
-import { useLocale, useTranslations } from "@/lib/i18n-client";
+import { getTranslations } from "next-intl/server";
 import { GraduationCap } from "lucide-react";
 
 import { EDUCATION } from "@/data/profile";
@@ -13,9 +11,11 @@ function formatDate(date: string, locale = "en-US") {
   });
 }
 
-export function EducationSection() {
-  const t = useTranslations("home");
-  const locale = useLocale();
+// RSC (seperti about-section): seksi ini murni presentasional, jadi
+// judul + isi ikut HTML awal — terindeks crawler dan terlihat tanpa JS,
+// tidak lagi lewat dynamic(ssr:false) + skeleton.
+export async function EducationSection({ locale }: { locale: string }) {
+  const t = await getTranslations({ locale, namespace: "home" });
   const localeTag = locale === "id" ? "id-ID" : "en-US";
 
   return (

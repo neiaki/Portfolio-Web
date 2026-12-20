@@ -9,6 +9,7 @@ export async function GET() {
       {
         headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json" },
         next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(10_000),
       }
     );
     if (!res.ok) throw new Error("Duolingo fetch failed");

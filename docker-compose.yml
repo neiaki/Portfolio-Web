@@ -14,6 +14,10 @@
 # ${BACKEND_API_URL-http://api:8080} mempertahankan string kosong), lalu
 # REBUILD + redeploy service web — rewrite dibake saat build, restart saja
 # tidak cukup. Route TypeScript lama di src/app/api/** yang akan melayani.
+# Saat rollback, pasang kembali secret fallback TS ke environment service
+# web (SUPABASE_SERVICE_ROLE_KEY, OPENROUTER_MANAGEMENT_KEY, FMP_API_KEY,
+# WEB3FORMS_ACCESS_KEY, SPOTIFY_*, WAKATIME_*, GITHUB_TOKEN, BRILLIANT_*):
+# pada mode normal secret itu hanya dikirim ke service api.
 #
 # Rollback database ke Supabase cloud: isi NEXT_PUBLIC_SUPABASE_URL,
 # NEXT_PUBLIC_SUPABASE_ANON_KEY, dan SUPABASE_SERVICE_ROLE_KEY kembali ke
@@ -146,9 +150,10 @@ services:
       # tangan POSTGREST_JWT_SECRET, bukan publishable key cloud.
       NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:-http://postgrest-proxy:3000}"
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY}"
-      # Opsional di web (jalur fallback TS): untuk tulis api_cache. Service `api`
-      # adalah pemakai utamanya. Server-only — jangan commit nilainya.
-      SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
+      # SUPABASE_SERVICE_ROLE_KEY sengaja TIDAK dikirim ke web pada mode
+      # normal: semua route TS yang memakainya sudah di-rewrite ke Go.
+      # Template rollback — uncomment baris ini saat rollback:
+      # SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
 
       # --- Backend Go ---
       # Dipakai lib/data.ts (fetch server-side) saat runtime.
@@ -157,25 +162,28 @@ services:
       NEXT_PUBLIC_ETH_ADDRESS: "${NEXT_PUBLIC_ETH_ADDRESS}"
       NEXT_PUBLIC_KOFI_USERNAME: "${NEXT_PUBLIC_KOFI_USERNAME}"
       NEXT_PUBLIC_TRAKTEER_USERNAME: "${NEXT_PUBLIC_TRAKTEER_USERNAME}"
-      OPENROUTER_MANAGEMENT_KEY: "${OPENROUTER_MANAGEMENT_KEY}"
       MEDIUM_USERNAME: "${MEDIUM_USERNAME:-nateeki}"
       DEVTO_USERNAME: "${DEVTO_USERNAME:-nateeki}"
 
-      # --- External API untuk jalur fallback TS (isi di Coolify Secrets) ---
-      FMP_API_KEY: "${FMP_API_KEY}"                 # AUM ETF
-      WEB3FORMS_ACCESS_KEY: "${WEB3FORMS_ACCESS_KEY}" # contact form
-      SPOTIFY_CLIENT_ID: "${SPOTIFY_CLIENT_ID}"
-      SPOTIFY_CLIENT_SECRET: "${SPOTIFY_CLIENT_SECRET}"
-      SPOTIFY_REFRESH_TOKEN: "${SPOTIFY_REFRESH_TOKEN}"
-      WAKATIME_API_KEY: "${WAKATIME_API_KEY}"
-      WAKATIME_OAUTH_TOKEN: "${WAKATIME_OAUTH_TOKEN}"
-      GITHUB_TOKEN: "${GITHUB_TOKEN}"               # read-only, fallback projects
-      # Rate-limit TS (jalur fallback bila Go mati) memakai model trusted-proxy yang sama.
+      # Secret upstream jalur fallback TS (FMP, Web3Forms, Spotify,
+      # WakaTime, GitHub, Brilliant) sengaja TIDAK dikirim ke web pada
+      # mode normal — route-nya di-rewrite ke Go.
+      # Template rollback — uncomment semua baris ini saat rollback:
+      # FMP_API_KEY: "${FMP_API_KEY}"
+      # WEB3FORMS_ACCESS_KEY: "${WEB3FORMS_ACCESS_KEY}"
+      # SPOTIFY_CLIENT_ID: "${SPOTIFY_CLIENT_ID}"
+      # SPOTIFY_CLIENT_SECRET: "${SPOTIFY_CLIENT_SECRET}"
+      # SPOTIFY_REFRESH_TOKEN: "${SPOTIFY_REFRESH_TOKEN}"
+      # WAKATIME_API_KEY: "${WAKATIME_API_KEY}"
+      # WAKATIME_OAUTH_TOKEN: "${WAKATIME_OAUTH_TOKEN}"
+      # GITHUB_TOKEN: "${GITHUB_TOKEN}"
+      # OPENROUTER_MANAGEMENT_KEY: "${OPENROUTER_MANAGEMENT_KEY}"
+      # BRILLIANT_STREAK: "${BRILLIANT_STREAK}"
+      # BRILLIANT_TOTAL_XP: "${BRILLIANT_TOTAL_XP}"
+      # BRILLIANT_LESSONS_COMPLETED: "${BRILLIANT_LESSONS_COMPLETED}"
+      # BRILLIANT_COURSES_JSON: '${BRILLIANT_COURSES_JSON}'
+      # Rate-limit /api/og (tetap di web) memakai model trusted-proxy ini.
       TRUSTED_PROXY_CIDRS: "${TRUSTED_PROXY_CIDRS-172.16.0.0/12}"
-      BRILLIANT_STREAK: "${BRILLIANT_STREAK}"
-      BRILLIANT_TOTAL_XP: "${BRILLIANT_TOTAL_XP}"
-      BRILLIANT_LESSONS_COMPLETED: "${BRILLIANT_LESSONS_COMPLETED}"
-      BRILLIANT_COURSES_JSON: '${BRILLIANT_COURSES_JSON}'
       NEXT_PUBLIC_SITE_URL: "${NEXT_PUBLIC_SITE_URL}" # https://domain-anda
 
       NODE_ENV: "production"

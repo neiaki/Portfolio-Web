@@ -81,11 +81,11 @@ export async function GET() {
     const [marketsRes, trendingRes, globalRes, fngRes] = await Promise.all([
       fetch(
         "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&page=1&sparkline=true&price_change_percentage=24h,7d",
-        { next: { revalidate: 60 } }
+        { next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) }
       ),
-      fetch("https://api.coingecko.com/api/v3/search/trending", { next: { revalidate: 60 } }),
-      fetch("https://api.coingecko.com/api/v3/global", { next: { revalidate: 60 } }),
-      fetch("https://api.alternative.me/fng/?limit=1", { next: { revalidate: 300 } }),
+      fetch("https://api.coingecko.com/api/v3/search/trending", { next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) }),
+      fetch("https://api.coingecko.com/api/v3/global", { next: { revalidate: 60 }, signal: AbortSignal.timeout(10_000) }),
+      fetch("https://api.alternative.me/fng/?limit=1", { next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }),
     ]);
 
     if (!marketsRes.ok) throw new Error("CoinGecko markets error");

@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const res = await fetch(
       "https://wttr.in/Tangerang+Selatan?format=j1",
-      { next: { revalidate: 1800 } }
+      { next: { revalidate: 1800 }, signal: AbortSignal.timeout(10_000) }
     );
     if (!res.ok) throw new Error("wttr.in error");
     const data = await res.json();

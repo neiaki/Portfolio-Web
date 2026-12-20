@@ -12,6 +12,10 @@ const isSupabaseConfigured =
 // Supabase → fallback GitHub/statis). Kegagalan backend TIDAK fatal:
 // fungsi-fungsi di bawah jatuh ke jalur TypeScript lama (rollback aman
 // tanpa rebuild — cukup matikan proses Go / kosongkan env).
+// Catatan: fallback tanpa Go itu terdegradasi — GitHub tanpa token
+// (60 req/jam, tertolong cache 900 dtk) dan api-cache memory-only tanpa
+// service role. Fallback penuh butuh secret TS di env web (runbook
+// rollback di header docker-compose.yml).
 const backendApiUrl = process.env.BACKEND_API_URL?.replace(/\/+$/, "");
 
 async function fetchFromGoBackend<T>(path: string): Promise<T | null> {

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { selectDocumentProjects } from "@/data/profile";
 import type { Project } from "@/types/database";

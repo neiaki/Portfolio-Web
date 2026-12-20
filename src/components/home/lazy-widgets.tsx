@@ -236,10 +236,6 @@ const CoursesSection = dynamic(
   () => import("@/components/home/courses-section").then((m) => m.CoursesSection),
   { ssr: false, loading: () => <SectionSkeleton className="h-80" /> },
 );
-const EducationSection = dynamic(
-  () => import("@/components/home/education-section").then((m) => m.EducationSection),
-  { ssr: false, loading: () => <SectionSkeleton className="h-72" /> },
-);
 const ContactSection = dynamic(
   () => import("@/components/home/contact-section").then((m) => m.ContactSection),
   { ssr: false, loading: () => <SectionSkeleton className="h-80" /> },
@@ -260,16 +256,6 @@ export function LazyCoursesSection() {
     <ErrorBoundary>
       <LazyOnView fallback={<SectionSkeleton className="h-80" />}>
         <CoursesSection />
-      </LazyOnView>
-    </ErrorBoundary>
-  );
-}
-
-export function LazyEducationSection() {
-  return (
-    <ErrorBoundary>
-      <LazyOnView fallback={<SectionSkeleton className="h-72" />}>
-        <EducationSection />
       </LazyOnView>
     </ErrorBoundary>
   );

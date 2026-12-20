@@ -76,7 +76,7 @@ async function fetchAum(symbols: string[]): Promise<Map<string, number>> {
     symbols.map(async (symbol) => {
       try {
         const url = `https://financialmodelingprep.com/stable/profile?symbol=${symbol}&apikey=${key}`;
-        const res = await fetch(url, { next: { revalidate: 3600 } });
+        const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10_000) });
         if (!res.ok) return null;
         const json = (await res.json()) as Array<{ symbol: string; marketCap: number }>;
         const mcap = json?.[0]?.marketCap;

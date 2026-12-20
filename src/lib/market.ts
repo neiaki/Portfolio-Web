@@ -28,9 +28,14 @@ type YahooChart = {
 export async function fetchQuote(symbol: string, fallbackName: string, preferProvidedName = false): Promise<Quote | null> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=7d`;
+    // Timeout hanya berlaku saat cache miss; saat revalidasi stale Next
+    // melepas signal (stale disajikan, refresh jalan di background) —
+    // upstream hang saat refresh tidak terpotong timeout ini. Berlaku
+    // sama untuk semua fetch bertimeout di route TS jalur rollback.
     const res = await fetch(url, {
       headers: { "User-Agent": "Mozilla/5.0" },
       next: { revalidate: 120 },
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
 

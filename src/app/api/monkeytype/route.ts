@@ -17,6 +17,7 @@ export async function GET() {
       {
         headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" },
         next: { revalidate: 1800 },
+        signal: AbortSignal.timeout(10_000),
       }
     );
     if (!res.ok) throw new Error("MonkeyType fetch failed");

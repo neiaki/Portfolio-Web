@@ -102,7 +102,22 @@ func (l *Limiter) Allow(key string, limit int, window time.Duration) bool {
 				}
 			}
 			if len(l.store) >= maxEntries {
-				return true
+				// Tetap penuh: keluarkan entri yang paling cepat
+				// kedaluwarsa, lalu catat key baru di bawah. Fail-open
+				// (return true tanpa mencatat) membiarkan rotasi IP
+				// melewati limit begitu map penuh — bypass IPv6 /64
+				// yang murah dibuat penyerang.
+				var oldestKey string
+				var oldestReset time.Time
+				found := false
+				for k, ent := range l.store {
+					if !found || ent.reset.Before(oldestReset) {
+						oldestKey, oldestReset, found = k, ent.reset, true
+					}
+				}
+				if found {
+					delete(l.store, oldestKey)
+				}
 			}
 		}
 		l.store[key] = &entry{count: 1, reset: now.Add(window)}

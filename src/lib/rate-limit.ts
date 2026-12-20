@@ -1,5 +1,10 @@
 const store = new Map<string, { count: number; reset: number }>();
 
+// Batas jumlah entri (cermin Go maxEntries): rotasi IP unik tidak boleh
+// menumbuhkan map tanpa batas. Saat penuh, entri yang paling cepat
+// kedaluwarsa dikeluarkan — bukan fail-open tanpa pencatatan.
+const MAX_ENTRIES = 10_000;
+
 // Purge expired entries setiap 5 menit — mencegah unbounded memory growth
 // saat server menerima banyak IP unik (misal traffic spike / scan)
 const purgeTimer = setInterval(() => {
@@ -192,6 +197,22 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
   const entry = store.get(key);
 
   if (!entry || now > entry.reset) {
+    if (!entry && store.size >= MAX_ENTRIES) {
+      for (const [k, ent] of store) {
+        if (now > ent.reset) store.delete(k);
+      }
+      if (store.size >= MAX_ENTRIES) {
+        let oldestKey = "";
+        let oldestReset = Infinity;
+        for (const [k, ent] of store) {
+          if (ent.reset < oldestReset) {
+            oldestKey = k;
+            oldestReset = ent.reset;
+          }
+        }
+        if (oldestKey) store.delete(oldestKey);
+      }
+    }
     store.set(key, { count: 1, reset: now + windowMs });
     return true;
   }

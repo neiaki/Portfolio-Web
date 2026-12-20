@@ -64,6 +64,9 @@ func main() {
 		Addr:              cfg.Addr(),
 		Handler:           srv.Mux(),
 		ReadHeaderTimeout: 5 * time.Second,
+		// Batasi waktu baca request penuh (header+body); body terbesar
+		// adalah POST /api/contact yang sudah dibatasi 16KB di handler.
+		ReadTimeout: 30 * time.Second,
 		// Endpoint market bisa menunggu upstream sampai puluhan detik
 		// saat cache cold; beri ruang 60 dtk untuk menulis respons.
 		WriteTimeout: 60 * time.Second,

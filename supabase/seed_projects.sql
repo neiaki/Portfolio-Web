@@ -37,23 +37,12 @@ create policy "Public read projects bucket"
   on storage.objects for select
   using (bucket_id = 'projects');
 
-drop policy if exists "Auth upload projects bucket" on storage.objects;
-create policy "Auth upload projects bucket"
-  on storage.objects for insert
-  to authenticated
-  with check (bucket_id = 'projects');
+-- Policy tulis untuk role `authenticated` SENGAJA tidak dibuat di sini:
+-- bucket projects bersifat publik-baca, dan write policy longgar seperti
+-- itu yang pernah ada sempat bertahan dari hardening 004 (lihat 007).
 
-drop policy if exists "Auth update projects bucket" on storage.objects;
-create policy "Auth update projects bucket"
-  on storage.objects for update
-  to authenticated
-  using (bucket_id = 'projects');
-
-drop policy if exists "Auth delete projects bucket" on storage.objects;
-create policy "Auth delete projects bucket"
-  on storage.objects for delete
-  to authenticated
-  using (bucket_id = 'projects');
+-- Seed lama yang masih memuat ketiga policy Auth di atas harus dijalankan
+-- ulang hanya setelah migration 007 diterapkan.
 
 -- Hapus data lama (opsional)
 -- truncate table projects restart identity;

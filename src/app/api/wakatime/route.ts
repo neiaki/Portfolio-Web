@@ -43,11 +43,12 @@ export async function GET() {
     const [summariesRes, allTimeRes] = await Promise.all([
       fetch(
         `https://wakatime.com/api/v1/users/current/summaries?start=${weekAgo}&end=${today}`,
-        { headers, next: { revalidate: 900 } }
+        { headers, next: { revalidate: 900 }, signal: AbortSignal.timeout(10_000) }
       ),
       fetch("https://wakatime.com/api/v1/users/current/all_time_since_today", {
         headers,
         next: { revalidate: 900 },
+        signal: AbortSignal.timeout(10_000),
       }),
     ]);
 

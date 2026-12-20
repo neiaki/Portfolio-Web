@@ -396,6 +396,14 @@ func (s *Server) projects(w http.ResponseWriter, r *http.Request) {
 func (s *Server) projectBySlug(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 
+	// Slug proyek yang sah selalu [a-z0-9-] (slugifyRepo) — slug berisi
+	// karakter filter PostgREST (koma/kurung) ditolak sebelum query,
+	// konsisten dengan validasi slug di /api/views.
+	if !slugViewsRe.MatchString(slug) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "project not found"})
+		return
+	}
+
 	if s.supabaseConfigured() {
 		row, found, err := s.supa.ProjectBySlug(r.Context(), slug)
 		if err == nil && found {

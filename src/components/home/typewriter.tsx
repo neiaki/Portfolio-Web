@@ -31,10 +31,16 @@ export function Typewriter({ roles }: { roles: string[] }) {
     return () => clearTimeout(timeout);
   }, [displayed, deleting, roleIdx, roles]);
 
+  // Animasi ketik + kursor disembunyikan dari screen reader (teks
+  // parsial berganti tiap 40–80ms tidak terbaca); daftar role lengkap
+  // dibaca sekali lewat teks sr-only di bawahnya.
   return (
     <>
-      {displayed}
-      <span className="animate-[blink_1s_step-end_infinite]">|</span>
+      <span aria-hidden="true">
+        {displayed}
+        <span className="animate-[blink_1s_step-end_infinite]">|</span>
+      </span>
+      <span className="sr-only">{roles.join(", ")}</span>
     </>
   );
 }

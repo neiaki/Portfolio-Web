@@ -2,10 +2,10 @@ import { MainLayout } from "@/components/layout/main-layout";
 import { FadeSection } from "@/components/layout/page-transition";
 import { HeroSection } from "@/components/home/hero-section";
 import { AboutSection } from "@/components/home/about-section";
+import { EducationSection } from "@/components/home/education-section";
 import {
   LazySkillsSection,
   LazyExperienceSection,
-  LazyEducationSection,
   LazyCodingProgress,
   LazyDuolingoProgress,
   BrilliantProgressSection,
@@ -33,7 +33,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             return null) — wrapper FadeSection di sini akan menyisakan
             slot kosong + gap ganda. Tambahkan lagi baris ini bila
             src/data/courses.ts sudah diisi course asli. */}
-        <FadeSection><LazyEducationSection /></FadeSection>
+        <FadeSection><EducationSection locale={locale} /></FadeSection>
         <FadeSection><LazyCodingProgress /></FadeSection>
         <FadeSection><LazyDuolingoProgress /></FadeSection>
         <FadeSection><BrilliantProgressSection /></FadeSection>

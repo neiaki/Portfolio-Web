@@ -39,7 +39,7 @@ export async function GET() {
   try {
     const res = await fetch(
       `https://dev.to/api/articles?username=${DEVTO_USERNAME}&per_page=10`,
-      { next: { revalidate } }
+      { next: { revalidate }, signal: AbortSignal.timeout(10_000) }
     );
 
     if (!res.ok) throw new Error(`Dev.to API error: ${res.status}`);

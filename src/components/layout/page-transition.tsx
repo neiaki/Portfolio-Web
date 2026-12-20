@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-// Sengaja tanpa framer-motion: stagger lama tidak berpengaruh pada
-// FadeSection (div polos IO/CSS di bawah) dan impor framer langsung
-// di file ini menduplikasi chunk bundle-nya di halaman blog
-// (entry kedua selain MotionProvider). Remount per-pathname via key
-// memberi perilaku yang sama: swap instan antar halaman.
+// Sengaja tanpa framer-motion (dependensinya sudah dihapus — tak
+// pernah ada importer MotionProvider di repo ini): stagger lama tidak
+// berpengaruh pada FadeSection (div polos IO/CSS di bawah).
+// Remount per-pathname via key memberi perilaku yang sama: swap
+// instan antar halaman.
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   // Penanda JS berhasil boot: mematikan animasi failsafe FadeSection di

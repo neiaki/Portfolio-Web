@@ -29,6 +29,11 @@ type BookSection = {
   books: CatalogBook[];
 };
 
+// Data hanya dari file lokal (content/now-reading.json + arsip statis)
+// yang ikut ter-build — render per-request tidak perlu. Perubahan data
+// selalu lewat commit + redeploy, jadi force-static aman di sini.
+export const dynamic = "force-static";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "books" });
