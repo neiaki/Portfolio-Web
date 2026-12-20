@@ -279,9 +279,48 @@ services:
         limits:
           memory: 256M
 
+  # pgAdmin4 internal (profil studio): HANYA bind loopback host
+  # 127.0.0.1:5433 — tidak pernah publish port publik. Dari luar VPS
+  # dijangkau lewat SSH tunnel (lihat db/README.md). Nyalakan dengan
+  # `docker compose --profile studio up -d studio`. Kredensial admin dari
+  # env VPS (PGADMIN_DEFAULT_EMAIL/PASSWORD); password database TIDAK
+  # disimpan di db/servers.json — dimasukkan pengguna saat membuka koneksi.
+  studio:
+    image: dpage/pgadmin4:9.20.0
+    profiles: ["studio"]
+    ports:
+      - "127.0.0.1:5433:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_DEFAULT_EMAIL:?wajib diisi di env VPS}"
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_DEFAULT_PASSWORD:?wajib diisi di env VPS}"
+    volumes:
+      - studio_data:/var/lib/pgadmin
+      - ./db/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:80/', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
 volumes:
   # Data PostgreSQL internal (service db). Kosong = dibuat compose/Coolify.
   db_data:
+  # Data pgAdmin4 profil studio (hanya saat profil studio aktif).
+  studio_data:
   # Berkas bucket certificates/ dan projects/ untuk /files/* (service api).
   # Salinan asli tetap ada di Supabase Storage pada fase migrasi ini.
   files_data:
