@@ -72,13 +72,13 @@ export async function HeroSection({ locale }: { locale: string }) {
       <div className="flex flex-wrap gap-3 hero-anim" style={{ "--hero-delay": "220ms", "--hero-from": "translateY(10px)" } as React.CSSProperties}>
         <Link
           href="/project"
-          className="inline-flex items-center rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+          className="inline-flex items-center rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
         >
           {t("viewProjects")}
         </Link>
         <a
           href="/blog"
-          className="inline-flex items-center rounded-full border border-border px-5 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+          className="inline-flex items-center rounded-full border border-border px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         >
           {t("viewBlog")}
         </a>

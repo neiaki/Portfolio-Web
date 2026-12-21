@@ -29,13 +29,13 @@ export function MobileNav() {
 
   return (
     <header className="print:hidden sticky top-0 z-50 flex items-center justify-between border-b border-border bg-background/80 px-4 py-2.5 backdrop-blur-md lg:hidden">
-      <span className="font-semibold text-sm text-foreground tracking-tight">nateeki</span>
+      <Link href="/" className="flex min-h-10 items-center font-semibold text-sm text-foreground tracking-tight" aria-label="nateeki — home">nateeki</Link>
 
       <div className="flex items-center gap-0.5">
         <button
           onClick={triggerSearch}
           aria-label={t("search")}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         >
           <Search className="h-4 w-4" />
         </button>
@@ -47,7 +47,7 @@ export function MobileNav() {
           aria-checked={mode === "dark"}
           onClick={() => toggleMode()}
           aria-label={mode === "dark" ? t("lightMode") : t("darkMode")}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
         >
           <Sun className="h-4 w-4 dark:hidden" />
           <Moon className="hidden h-4 w-4 dark:block" />
@@ -83,7 +83,7 @@ export function MobileBottomNav() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors",
-                active ? "text-primary" : "text-muted-foreground"
+                active ? "bg-primary/10 text-primary" : "text-muted-foreground"
               )}
             >
               {active && (
@@ -94,7 +94,7 @@ export function MobileBottomNav() {
                 style={{ transform: active ? "scale(1.1)" : "scale(1)" }}
                 strokeWidth={active ? 2.2 : 1.8}
               />
-              <span>{t(labelKey)}</span>
+              <span className="max-w-full truncate px-0.5">{t(labelKey)}</span>
             </Link>
           );
         })}

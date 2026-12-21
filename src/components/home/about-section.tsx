@@ -7,7 +7,7 @@ export async function AboutSection({ locale }: { locale: string }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold text-foreground">{t("aboutTitle")}</h2>
+      <h2 className="text-lg font-semibold text-foreground">{t("aboutTitle")}</h2>
 
       <p className="text-sm text-muted-foreground leading-relaxed">
         {t("aboutDesc")}

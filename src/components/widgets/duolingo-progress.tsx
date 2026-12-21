@@ -73,10 +73,10 @@ export function DuolingoProgress() {
       <div className="flex items-center gap-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="https://cdn.simpleicons.org/duolingo/58cc02" className="h-5 w-5" alt="Duolingo" loading="lazy" decoding="async" />
-        <h2 className="text-xl font-bold text-foreground">{t("duolingoTitle")}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("duolingoTitle")}</h2>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-5 flex flex-col gap-4">
+      <div className="rounded-2xl border border-border/40 bg-card p-5 flex flex-col gap-4">
         {loading ? (
           <>
             {/* Statistik final selalu 3 kolom (termasuk mobile) — jangan pakai

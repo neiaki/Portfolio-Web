@@ -116,14 +116,14 @@ export function MonkeyTypeWidget() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Keyboard className="h-4 w-4 text-primary" />
-          <h2 className="text-xl font-bold text-foreground">{t("monkeyTitle")}</h2>
+          <h2 className="text-lg font-semibold text-foreground">{t("monkeyTitle")}</h2>
         </div>
         <span className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
           <TrendingUp className="h-3 w-3" /> {t("personalBests")}
         </span>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
+      <div className="rounded-2xl border border-border/40 bg-card p-5 flex flex-col gap-4">
         {loading ? (
           <>
             <SkeletonStatGrid cols={3} count={6} />

@@ -103,10 +103,10 @@ export default function BrilliantProgress() {
         <span className="flex h-5 w-5 items-center justify-center rounded bg-primary/15 text-primary">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
-        <h2 className="text-xl font-bold text-foreground">{t("brilliantTitle")}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("brilliantTitle")}</h2>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-col gap-4 rounded-2xl border border-border/40 bg-card p-5">
         {loading ? (
           <>
             <SkeletonStatGrid cols={3} count={3} />

@@ -6,7 +6,7 @@ import { Send, CheckCircle, MessageSquare, Mail } from "lucide-react";
 import { SOCIAL_LINKS } from "@/lib/social-links";
 
 const inputCls =
-  "w-full rounded-lg border border-border bg-muted/40 px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-colors";
+  "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/20 transition-colors";
 
 export function ContactSection() {
   const t = useTranslations("contact");
@@ -34,8 +34,8 @@ export function ContactSection() {
   return (
     <section className="flex flex-col gap-4">
       {/* Heading */}
-      <div className="border-l-4 border-primary pl-4">
-        <h2 className="text-xl font-bold text-foreground">{t("title")}</h2>
+      <div>
+        <h2 className="text-lg font-semibold text-foreground">{t("title")}</h2>
         <p className="mt-0.5 text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
 
@@ -113,6 +113,23 @@ export function ContactSection() {
                   seluruh tree. Nilai awal kedua sisi selalu "" jadi aman. */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
+                  <label htmlFor={fieldId("name")} className="text-xs font-medium text-muted-foreground">{t("name")}</label>
+                  <input
+                    id={fieldId("name")}
+                    name="name"
+                    autoComplete="name"
+                    suppressHydrationWarning
+                    aria-invalid={status === "error" || undefined}
+                    aria-describedby={status === "error" ? fieldId("error") : undefined}
+                    type="text"
+                    required
+                    className={inputCls}
+                    placeholder={t("namePlaceholder")}
+                    value={form.name}
+                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
                   <label htmlFor={fieldId("email")} className="text-xs font-medium text-muted-foreground">{t("email")}</label>
                   <input
                     id={fieldId("email")}
@@ -127,23 +144,6 @@ export function ContactSection() {
                     placeholder={t("emailPlaceholder")}
                     value={form.email}
                     onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor={fieldId("name")} className="text-xs font-medium text-muted-foreground">{t("name")}</label>
-                  <input
-                      id={fieldId("name")}
-                      name="name"
-                      autoComplete="name"
-                      suppressHydrationWarning
-                      aria-invalid={status === "error" || undefined}
-                      aria-describedby={status === "error" ? fieldId("error") : undefined}
-                      type="text"
-                    required
-                    className={inputCls}
-                    placeholder={t("namePlaceholder")}
-                    value={form.name}
-                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   />
                 </div>
               </div>
@@ -170,7 +170,7 @@ export function ContactSection() {
                 type="submit"
                 suppressHydrationWarning
                 disabled={status === "sending"}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-80 disabled:opacity-50"
+                className="mt-1 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
                 {status === "sending" ? t("sending") : t("send")}

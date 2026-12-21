@@ -556,7 +556,7 @@ function CategoryCard({
   onToggleSkill?: (name: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+    <div className="flex flex-col gap-3 rounded-2xl border border-border/40 bg-card p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">{category.name}</h3>
         <span className="flex h-5 min-w-[20px] items-center justify-center rounded bg-muted px-1.5 text-[10px] font-bold text-muted-foreground">

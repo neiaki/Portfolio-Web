@@ -25,7 +25,7 @@ export async function EducationSection({ locale }: { locale: string }) {
         {EDUCATION.map((edu, i) => (
           <div
             key={i}
-            className="flex gap-3 rounded-xl border border-border bg-card p-4"
+            className="flex gap-3 rounded-2xl border border-border/40 bg-card p-5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white overflow-hidden">
               {edu.logo ? (

@@ -180,10 +180,10 @@ export function CodingProgress() {
     <section ref={sectionRef} className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <Code2 className="h-4 w-4 text-primary" />
-        <h2 className="text-xl font-bold text-foreground">{t("codingProgressTitle")}</h2>
+        <h2 className="text-lg font-semibold text-foreground">{t("codingProgressTitle")}</h2>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-3 sm:p-5 flex flex-col gap-4">
+      <div className="rounded-2xl border border-border/40 bg-card p-5 flex flex-col gap-4">
         {wakaFailed && !waka ? (
           <p role="status" className="py-8 text-center text-sm text-muted-foreground animate-in fade-in duration-200">
             {t("wakaUnavailable")}
