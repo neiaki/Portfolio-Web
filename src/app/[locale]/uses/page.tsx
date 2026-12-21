@@ -62,7 +62,7 @@ export default async function UsesPage({ params }: Props) {
           <div className="not-prose my-8 flex flex-col gap-2">
             <div className="relative overflow-hidden rounded-xl border border-border" style={{ aspectRatio: "16/9" }}>
               <Image
-                src="/images/desktop.png"
+                src="/images/desktop.webp"
                 alt={id ? "Desktop saya — Arch Linux + Hyprland" : "My desktop — Arch Linux + Hyprland"}
                 fill
                 sizes="(max-width: 1024px) 100vw, 672px"

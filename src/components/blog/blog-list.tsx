@@ -48,7 +48,7 @@ function ArticleCard({ article }: { article: Article }) {
             src={article.cover_image}
             alt={article.title}
             fill
-            sizes="(max-width: 640px) 100vw, 50vw"
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 470px"
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth / img.naturalHeight > 3) setStrip(true);

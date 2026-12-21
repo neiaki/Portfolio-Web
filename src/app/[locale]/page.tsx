@@ -3,9 +3,9 @@ import { FadeSection } from "@/components/layout/page-transition";
 import { HeroSection } from "@/components/home/hero-section";
 import { AboutSection } from "@/components/home/about-section";
 import { EducationSection } from "@/components/home/education-section";
+import { ExperienceSection } from "@/components/home/experience-section";
 import {
   LazySkillsSection,
-  LazyExperienceSection,
   LazyCodingProgress,
   LazyDuolingoProgress,
   BrilliantProgressSection,
@@ -28,7 +28,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </FadeSection>
 
         <FadeSection><LazySkillsSection /></FadeSection>
-        <FadeSection><LazyExperienceSection /></FadeSection>
+        <FadeSection><ExperienceSection /></FadeSection>
         {/* Courses: TIDAK dirender saat COURSES kosong (courses-section
             return null) — wrapper FadeSection di sini akan menyisakan
             slot kosong + gap ganda. Tambahkan lagi baris ini bila

@@ -104,9 +104,14 @@ let idleMountOrder = 0;
 function LazyOnView({
   children,
   fallback,
+  idleMount = true,
 }: {
   children: ReactNode;
   fallback: ReactNode;
+  // Widget berat (chunk besar + data) dimatikan idle-mount-nya:
+  // chunk hanya diunduh saat section benar-benar didekati viewport,
+  // bukan semua diunduh 1–3 dtk setelah load walau tak pernah scroll.
+  idleMount?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
@@ -133,18 +138,20 @@ function LazyOnView({
       const order = idleMountOrder++;
       timer = window.setTimeout(() => setShow(true), order * 150);
     };
-    const ric = window.requestIdleCallback?.bind(window);
-    if (ric) {
-      idleId = ric(mountViaIdle, { timeout: 3000 });
-    } else {
-      timer = window.setTimeout(mountViaIdle, 3000);
+    if (idleMount) {
+      const ric = window.requestIdleCallback?.bind(window);
+      if (ric) {
+        idleId = ric(mountViaIdle, { timeout: 3000 });
+      } else {
+        timer = window.setTimeout(mountViaIdle, 3000);
+      }
     }
     return () => {
       io.disconnect();
       if (idleId !== undefined) window.cancelIdleCallback(idleId);
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, []);
+  }, [idleMount]);
 
   return <div ref={ref}>{show ? children : fallback}</div>;
 }
@@ -175,7 +182,7 @@ const MonkeyTypeWidget = dynamic(
 export function LazySkillsSection() {
   return (
     <ErrorBoundary>
-      <LazyOnView fallback={<SkillsSkeleton />}>
+      <LazyOnView fallback={<SkillsSkeleton />} idleMount={false}>
         <SkillsSection />
       </LazyOnView>
     </ErrorBoundary>
@@ -185,7 +192,7 @@ export function LazySkillsSection() {
 export function LazyCodingProgress() {
   return (
     <ErrorBoundary>
-      <LazyOnView fallback={<CodingSkeleton />}>
+      <LazyOnView fallback={<CodingSkeleton />} idleMount={false}>
         <CodingProgress />
       </LazyOnView>
     </ErrorBoundary>
@@ -228,10 +235,6 @@ export function BrilliantProgressSection() {
   );
 }
 
-const ExperienceSection = dynamic(
-  () => import("@/components/home/experience-section").then((m) => m.ExperienceSection),
-  { ssr: false, loading: () => <SectionSkeleton className="h-96" /> },
-);
 const CoursesSection = dynamic(
   () => import("@/components/home/courses-section").then((m) => m.CoursesSection),
   { ssr: false, loading: () => <SectionSkeleton className="h-80" /> },
@@ -240,16 +243,6 @@ const ContactSection = dynamic(
   () => import("@/components/home/contact-section").then((m) => m.ContactSection),
   { ssr: false, loading: () => <SectionSkeleton className="h-80" /> },
 );
-
-export function LazyExperienceSection() {
-  return (
-    <ErrorBoundary>
-      <LazyOnView fallback={<SectionSkeleton className="h-96" />}>
-        <ExperienceSection />
-      </LazyOnView>
-    </ErrorBoundary>
-  );
-}
 
 export function LazyCoursesSection() {
   return (
@@ -274,7 +267,7 @@ export function LazyContactSection() {
 export function LazyMonkeyTypeWidget() {
   return (
     <ErrorBoundary>
-      <LazyOnView fallback={<MonkeySkeleton />}>
+      <LazyOnView fallback={<MonkeySkeleton />} idleMount={false}>
         <MonkeyTypeWidget />
       </LazyOnView>
     </ErrorBoundary>
