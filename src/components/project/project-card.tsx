@@ -29,7 +29,7 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
               alt={project.title}
               fill
               className="object-cover object-top transition-transform duration-500 group-hover:scale-105"
-              sizes="(max-width: 640px) 100vw, 50vw"
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 470px"
             />
           ) : (
             <div className="flex h-full items-center justify-center">
@@ -59,12 +59,12 @@ export function ProjectCard({ project, locale, featured }: ProjectCardProps) {
         {/* Tech stack pills */}
         {project.tech_stack.length > 0 && (
           <div className="flex flex-wrap gap-1.5 pt-0.5">
-            {project.tech_stack.slice(0, 4).map((tech) => (
+            {project.tech_stack.slice(0, 3).map((tech) => (
               <TechPill key={tech} tech={tech} />
             ))}
-            {project.tech_stack.length > 4 && (
+            {project.tech_stack.length > 3 && (
               <span className="rounded-full px-2.5 py-0.5 text-[11px] text-muted-foreground bg-muted">
-                +{project.tech_stack.length - 4}
+                +{project.tech_stack.length - 3}
               </span>
             )}
           </div>

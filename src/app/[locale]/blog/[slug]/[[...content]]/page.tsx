@@ -243,7 +243,8 @@ export default async function BlogPostPage({ params }: Props) {
 
           {/* MDX Content */}
           <article lang={post.locale} className="prose prose-sm max-w-none dark:prose-invert
-            prose-headings:font-semibold prose-headings:text-foreground
+            prose-headings:font-semibold prose-headings:text-foreground prose-headings:scroll-mt-20
+            prose-h2:text-xl prose-h2:mt-10 prose-h3:text-base prose-h3:mt-8
             prose-p:text-muted-foreground prose-p:leading-relaxed
             prose-a:text-primary prose-a:no-underline hover:prose-a:underline
             prose-strong:text-foreground

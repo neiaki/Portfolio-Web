@@ -570,6 +570,19 @@
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
+  /* Umpan balik tekan global: tombol menyusut sedikit saat ditekan (scale,
+     bukan layout) supaya klik terasa diterima — termasuk di layar sentuh
+     yang tidak punya hover. Di dalam @layer base agar utility transition-*
+     tetap menang; dimatikan untuk reduced-motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    button {
+      transition: scale 120ms ease-out;
+    }
+    button:active:not(:disabled),
+    [role="switch"]:active {
+      scale: 0.97;
+    }
+  }
 }
 
 /* Hormati prefers-reduced-motion: matikan animasi dekoratif/infinite

@@ -105,9 +105,7 @@ export default async function BooksPage({ params }: Props) {
               {title}
             </h2>
             {sectionBooks.length === 0 ? (
-              <div className="rounded-xl border border-border bg-card px-4 py-6 text-sm text-muted-foreground">
-                {emptyMessage}
-              </div>
+              <p className="text-sm text-muted-foreground">{emptyMessage}</p>
             ) : (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {sectionBooks.map((book) => (
