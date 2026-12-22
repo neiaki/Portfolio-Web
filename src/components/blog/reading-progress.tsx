@@ -44,7 +44,7 @@ export function ReadingProgress() {
   return (
     <div
       ref={barRef}
-      className="fixed top-[2px] left-0 z-[9998] h-[2px] w-full origin-left bg-purple-400/70 pointer-events-none"
+      className="fixed top-[2px] left-0 z-[9998] h-[2px] w-full origin-left bg-primary/70 pointer-events-none"
       style={{ transform: "scaleX(0)" }}
     />
   );

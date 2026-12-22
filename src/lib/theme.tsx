@@ -53,7 +53,9 @@ function applyTheme(id: ThemeId, animate = true) {
   // Fade singkat saat ganti tema — hanya pada pergantian eksplisit,
   // bukan sinkronisasi awal dari storage. Timer sebelumnya dibatalkan
   // agar toggle cepat beruntun tidak terpotong di tengah.
-  if (animate) {
+  // Reduced-motion: tanpa fade. Kelas theme-switching membawa transisi
+  // 0.25s !important yang menimpa kill-switch reduced-motion di globals.css.
+  if (animate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     root.classList.add("theme-switching");
     if (themeFadeTimer !== undefined) window.clearTimeout(themeFadeTimer);
     themeFadeTimer = window.setTimeout(

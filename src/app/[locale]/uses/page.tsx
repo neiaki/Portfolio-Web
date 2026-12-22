@@ -45,7 +45,8 @@ export default async function UsesPage({ params }: Props) {
           prose-headings:font-bold prose-headings:text-foreground prose-headings:mt-10 prose-headings:mb-4
           prose-p:text-muted-foreground prose-p:leading-relaxed
           prose-li:text-muted-foreground prose-li:leading-relaxed
-          prose-a:text-primary prose-a:no-underline hover:prose-a:underline
+          prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-a:font-medium
+          [&_li::marker]:text-primary
           prose-strong:text-foreground
           prose-hr:border-border
         ">

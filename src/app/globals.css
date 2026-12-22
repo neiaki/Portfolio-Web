@@ -840,6 +840,33 @@ html.hero-ready .hero-anim-zoom {
      isi dokumen mendapat ruang vertikal lebih banyak per halaman. */
   margin: 12mm;
 }
+/* Lembar dokumen (CV/portfolio) di mode gelap: kertas putih bawaan
+   menyilaukan di halaman gelap. Petakan kelas neutral dokumen ke token
+   tema, khusus layar + .dark (terpasang ThemeProvider di <html>).
+   Mode terang dan cetak tidak disentuh — blok print di bawah tetap
+   memaksa lembar putih. */
+@media screen {
+  .dark .document-sheet {
+    background: var(--card);
+    color: var(--card-foreground);
+    border-color: var(--border);
+  }
+  .dark .document-sheet .text-neutral-900,
+  .dark .document-sheet .text-neutral-800 {
+    color: var(--foreground);
+  }
+  .dark .document-sheet .text-neutral-700,
+  .dark .document-sheet .text-neutral-600 {
+    color: var(--muted-foreground);
+  }
+  .dark .document-sheet .border-neutral-200,
+  .dark .document-sheet .border-neutral-300 {
+    border-color: var(--border);
+  }
+  .dark .document-sheet .bg-neutral-100 {
+    background: var(--muted);
+  }
+}
 @media print {
   body {
     background: #fff !important;

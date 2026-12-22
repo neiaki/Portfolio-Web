@@ -7,9 +7,11 @@ import type { Heading } from "@/lib/mdx-utils";
 
 interface TableOfContentsProps {
   headings: Heading[];
+  // Varian ringkas di dalam <details> mobile sudah punya label sendiri.
+  hideLabel?: boolean;
 }
 
-export function TableOfContents({ headings }: TableOfContentsProps) {
+export function TableOfContents({ headings, hideLabel = false }: TableOfContentsProps) {
   const t = useTranslations("blog");
   const [activeId, setActiveId] = useState<string>("");
 
@@ -40,9 +42,11 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
-        {t("tocLabel")}
-      </h2>
+      {!hideLabel && (
+        <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+          {t("tocLabel")}
+        </h2>
+      )}
       {headings.map(({ id, text, level }) => (
         <a
           key={id}

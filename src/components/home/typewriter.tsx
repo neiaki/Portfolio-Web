@@ -38,7 +38,7 @@ export function Typewriter({ roles }: { roles: string[] }) {
     <>
       <span aria-hidden="true">
         {displayed}
-        <span className="animate-[blink_1s_step-end_infinite]">|</span>
+        <span className="animate-[blink_1s_step-end_infinite] motion-reduce:hidden">|</span>
       </span>
       <span className="sr-only">{roles.join(", ")}</span>
     </>

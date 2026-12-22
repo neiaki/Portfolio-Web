@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { ThemeProvider } from "@/lib/theme";
 import { Home } from "lucide-react";
@@ -17,15 +17,14 @@ const TERMINAL_LINES = [
 ];
 
 function TerminalLine({ text, delay }: { text: string; delay: number }) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(true), delay);
-    return () => clearTimeout(t);
-  }, [delay]);
-  if (!visible) return null;
   const isCmd = text.startsWith("$");
+  // Tanpa gate JS: baris selalu ter-render (terbaca tanpa JS/SSR),
+  // stagger hanya beranimasi bila html.hero-ready terpasang (globals.css).
   return (
-    <p className={`font-mono text-xs leading-relaxed ${isCmd ? "text-primary" : "text-muted-foreground"}`}>
+    <p
+      className={`hero-anim font-mono text-xs leading-relaxed ${isCmd ? "text-primary" : "text-muted-foreground"}`}
+      style={{ "--hero-delay": `${delay}ms` } as CSSProperties}
+    >
       {text}
     </p>
   );

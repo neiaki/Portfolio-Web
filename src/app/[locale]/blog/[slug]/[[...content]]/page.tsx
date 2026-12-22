@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, Calendar, Clock } from "lucide-react";
+import { ArrowLeft, Calendar, ChevronDown, Clock } from "lucide-react";
 import { MainLayout } from "@/components/layout/main-layout";
 import { TagChip } from "@/components/blog/tag-chip";
 import { BlogLanguageSwitcher } from "@/components/blog/blog-language-switcher";
@@ -240,6 +240,21 @@ export default async function BlogPostPage({ params }: Props) {
           </div>
 
           <hr className="border-border" />
+
+          {/* TOC mobile/tablet: rail desktop hanya tampil di xl+. Varian
+              <details> tertutup di bawah xl supaya artikel panjang tetap
+              bisa dilompati tanpa memakan ruang baca. */}
+          {headings.length > 0 && (
+            <details className="xl:hidden mb-6 rounded-xl border border-border bg-card px-4 py-3">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+                {t("tocLabel")}
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              </summary>
+              <div className="pt-3">
+                <TableOfContents headings={headings} hideLabel />
+              </div>
+            </details>
+          )}
 
           {/* MDX Content */}
           <article lang={post.locale} className="prose prose-sm max-w-none dark:prose-invert
