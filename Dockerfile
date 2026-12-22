@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # ---------- Stage 1: deps (Bun, frozen lockfile — sama persis dengan CI) ----------
-FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS deps
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS deps
 
 # sharp/unrs-resolver butuh build tool native saat install.
 RUN apk add --no-cache libc6-compat python3 make g++
@@ -10,10 +10,12 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-# ---------- Stage 2: builder (Node untuk next build) ----------
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS builder
+# ---------- Stage 2: builder (Bun untuk next build) ----------
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS builder
 
-RUN apk add --no-cache libc6-compat python3 make g++
+# nodejs hanya untuk script prebuild/gen-csp-hashes yang memanggil `node`
+# secara eksplisit; next build sendiri dijalankan runtime Bun.
+RUN apk add --no-cache libc6-compat python3 make g++ nodejs
 
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
@@ -50,10 +52,10 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_TRAKTEER_USERNAME=$NEXT_PUBLIC_TRAKTEER_USERNAME
 
 # prebuild (bump SW version) otomatis jalan sebelum `next build` via npm script.
-RUN npm run build
+RUN bun run build
 
-# ---------- Stage 3: runner ----------
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runner
+# ---------- Stage 3: runner (runtime Bun) ----------
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS runner
 
 WORKDIR /app
 
@@ -85,5 +87,5 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://127.0.0.1:${PORT:-3000}/favicon.ico >/dev/null 2>&1 || exit 1
 
-# Node langsung menjalankan server standalone (SIGTERM sampai tanpa npm).
-CMD ["node", "server.js"]
+# Bun langsung menjalankan server standalone (SIGTERM sampai tanpa npm).
+CMD ["bun", "server.js"]
